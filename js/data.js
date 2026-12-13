@@ -1,0 +1,423 @@
+// HOSTBOUND — content and balance data.
+// Everything tunable lives here or in TUNE (the dev panel edits TUNE live).
+
+export const DEV_BUILD = true; // set false for release: hides the dev tuning panel
+
+// Live tuning values. The dev panel (backtick key) edits these in place.
+export const TUNE = {
+  difficulty: 1,      // global multiplier on enemy HP, damage and count
+  enemyStats: 1,      // enemy HP and damage
+  enemyCount: 1,      // enemies per wave
+  startLE: 1000,      // life essence at run start
+  upkeep: 8,          // LE per in-game year while possessing
+  cooldowns: 1,       // multiplier on spell cooldowns
+  aging: 1,           // years per mission multiplier
+  whisperAccuracy: 0.7,
+  wagerMult: 1,       // multiplier on wager payouts
+  xpGain: 1,
+  gameSpeed: 1,
+  gore: 1,            // amount of blood and gibs
+};
+export const TUNE_DEFAULTS = { ...TUNE };
+
+export const TUNE_SPEC = [
+  ['difficulty', 'Global difficulty', 0.25, 3, 0.05, 'x'],
+  ['enemyStats', 'Enemy HP and damage', 0.25, 3, 0.05, 'x'],
+  ['enemyCount', 'Enemy count per wave', 0.5, 3, 0.05, 'x'],
+  ['startLE', 'Starting life essence', 200, 5000, 50, ''],
+  ['upkeep', 'Upkeep per year (LE)', 0, 50, 1, ''],
+  ['cooldowns', 'Spell cooldowns', 0, 3, 0.05, 'x'],
+  ['aging', 'Aging speed (years per mission)', 0.25, 3, 0.05, 'x'],
+  ['whisperAccuracy', 'Whisper accuracy', 0, 1, 0.05, '%'],
+  ['wagerMult', 'Wager multipliers', 0.5, 3, 0.05, 'x'],
+  ['xpGain', 'Worm XP gain', 0.5, 10, 0.1, 'x'],
+  ['gameSpeed', 'Game speed', 0.1, 3, 0.05, 'x'],
+  ['gore', 'Gore amount', 0, 3, 0.1, 'x'],
+];
+
+export const RULES = {
+  runYears: 250,
+  hostRealCapSec: 15 * 60,     // a host withers after 15 minutes of play
+  refundRate: 0.4,             // LE back when leaving a host in town
+  satDecayPerYear: 0.6,
+  titheEvery: 40,              // every N satisfaction gained → tithe
+  titheLE: 70,
+  lePerKill: 1,
+  wagerReturnBonus: 0.2,       // LE profit on a won wager (on top of the stake)
+  focusMax: 100,
+  focusRegen: 14,              // per second
+};
+
+export const STAT_KEYS = ['might', 'vigor', 'wits', 'grace', 'will'];
+export const STAT_NAMES = { might: 'Might', vigor: 'Vigor', wits: 'Wits', grace: 'Grace', will: 'Will' };
+export const STAT_DESC = {
+  might: 'Damage of every blow',
+  vigor: 'Health and endurance',
+  wits: 'Critical strikes and faster spell recovery',
+  grace: 'Speed of movement and attacks',
+  will: 'Resists the worm: raises upkeep',
+};
+
+// ---------- Whispers: world attributes ----------
+export const ATTRS = {
+  strong:     { text: 'Its people are strong of arm.',              opp: 'weak',       mod: { might: 4 } },
+  weak:       { text: 'Its people are thin-boned and weak.',        opp: 'strong',     mod: { might: -3 } },
+  clever:     { text: 'They are sharp and cunning of mind.',        opp: 'dull',       mod: { wits: 4 } },
+  dull:       { text: 'They are dull, slow of thought.',            opp: 'clever',     mod: { wits: -3 } },
+  longlived:  { text: 'They live to a great age.',                  opp: 'shortlived', life: 20 },
+  shortlived: { text: 'Few there see their fortieth winter.',       opp: 'longlived',  life: -16 },
+  swift:      { text: 'They move like thrown knives.',              opp: 'slow',       mod: { grace: 4 } },
+  slow:       { text: 'They are heavy-footed and slow.',            opp: 'swift',      mod: { grace: -3 } },
+  hardy:      { text: 'Their flesh knits fast and holds.',          opp: 'frail',      mod: { vigor: 4 } },
+  frail:      { text: 'Their bodies break like dry reeds.',         opp: 'hardy',      mod: { vigor: -3 } },
+  devout:     { text: 'They pray hard, and fight what rides them.', opp: 'hollow',     mod: { will: 5 } },
+  hollow:     { text: 'Their minds are hollow, easy to ride.',      opp: 'devout',     mod: { will: -4 } },
+};
+
+// ---------- Worlds ----------
+// palette: sky top, sky bottom, fog, ground, stone, accent (moon / light)
+export const WORLDS = [
+  {
+    id: 'oruth', name: 'Oruth', epithet: 'The Bell-Cities', attrs: ['strong', 'dull', 'devout'], life: [58, 80], tier: 2,
+    palette: { skyTop: 0x0b0f0e, skyBot: 0x26302c, fog: 0x1b2420, ground: 0x2f3532, stone: 0x4a5250, accent: 0x9fd3a8, cloth: 0x5a2020 },
+    style: 'spires', roster: { grunt: 4, archer: 2, zealot: 2, knight: 2, brute: 1 }, boss: 'bellAbbot',
+    lore: 'Towers of black bells ring every hour for a god that is not yours.',
+  },
+  {
+    id: 'vhal', name: 'Vhal Marrow', epithet: 'The Bone Marshes', attrs: ['hardy', 'shortlived', 'hollow'], life: [44, 62], tier: 1,
+    palette: { skyTop: 0x080b0a, skyBot: 0x1f2b22, fog: 0x18241c, ground: 0x263023, stone: 0x3a4436, accent: 0x7fbf8a, cloth: 0x3e5b4a },
+    style: 'marsh', roster: { ghoul: 4, grunt: 3, archer: 2, brute: 2 }, boss: 'motherHooks',
+    lore: 'Stilt-villages over black water, where the drowned are fished up and eaten.',
+  },
+  {
+    id: 'celest', name: 'Celestine Rot', epithet: 'The Rotting Choir', attrs: ['longlived', 'frail', 'clever'], life: [70, 96], tier: 3,
+    palette: { skyTop: 0x0d0c10, skyBot: 0x2b2830, fog: 0x221f26, ground: 0x302c33, stone: 0x56505a, accent: 0xc9c2b0, cloth: 0x6b1a1a },
+    style: 'cathedral', roster: { zealot: 3, grunt: 3, archer: 2, knight: 2 }, boss: 'choirColossus',
+    lore: 'An ancient choir sings without breath. Its singers rot but never stop.',
+  },
+  {
+    id: 'kharn', name: 'Kharn Ash', epithet: 'The Iron Steppe', attrs: ['swift', 'strong', 'shortlived'], life: [42, 60], tier: 2,
+    palette: { skyTop: 0x100b0a, skyBot: 0x3a2622, fog: 0x2a1c18, ground: 0x33282a, stone: 0x4d4040, accent: 0xd06a4a, cloth: 0x8e1b1b },
+    style: 'steppe', roster: { grunt: 3, zealot: 3, archer: 3, brute: 2 }, boss: 'rivalParasite',
+    lore: 'Ash-plains of horse-lords who burn their dead and their living.',
+  },
+  {
+    id: 'ysmere', name: 'Ysmere', epithet: 'The Drowned Abbeys', attrs: ['clever', 'slow', 'longlived'], life: [66, 90], tier: 3,
+    palette: { skyTop: 0x070b0d, skyBot: 0x1c2a2e, fog: 0x15222a, ground: 0x223036, stone: 0x3d4b52, accent: 0x8fc7c0, cloth: 0x2a3e44 },
+    style: 'abbey', roster: { grunt: 3, ghoul: 2, knight: 3, archer: 2 }, boss: 'motherHooks',
+    lore: 'Abbeys half sunk in a grey sea. The monks breathe water now.',
+  },
+  {
+    id: 'gallow', name: 'Gallow Reach', epithet: 'The Hanging Woods', attrs: ['hardy', 'dull', 'swift'], life: [50, 72], tier: 1,
+    palette: { skyTop: 0x0a0c09, skyBot: 0x262b1f, fog: 0x1d2118, ground: 0x2a2e22, stone: 0x434838, accent: 0xb5c46a, cloth: 0x4b3a20 },
+    style: 'woods', roster: { grunt: 4, ghoul: 3, brute: 2, archer: 1 }, boss: 'choirColossus',
+    lore: 'Every tree bears a hanged man. Some of them still kick.',
+  },
+  {
+    id: 'sepulch', name: 'Sepulchra', epithet: 'The City of Tombs', attrs: ['devout', 'frail', 'longlived'], life: [64, 88], tier: 2,
+    palette: { skyTop: 0x0c0a0c, skyBot: 0x2a2228, fog: 0x1f1a1e, ground: 0x2d282a, stone: 0x544a4e, accent: 0xd89a9a, cloth: 0x5a2030 },
+    style: 'tombs', roster: { knight: 3, zealot: 3, grunt: 2, archer: 2 }, boss: 'bellAbbot',
+    lore: 'A city where the dead outnumber the living a thousand to one, and vote.',
+  },
+];
+
+export const NAMES_FIRST = ['Aldric', 'Bertil', 'Cael', 'Dagny', 'Edda', 'Fenwick', 'Gisla', 'Hrothgar', 'Isolde', 'Jory', 'Kettil', 'Lioba', 'Marek', 'Nessa', 'Osric', 'Petra', 'Quill', 'Rowan', 'Sigrun', 'Tobin', 'Ulla', 'Vaclav', 'Wynn', 'Ysolt', 'Brannoc', 'Ciaran', 'Morwen', 'Thane', 'Agna', 'Ebbe'];
+export const NAMES_LAST = ['the Tanner', 'of the Ditch', 'Ashborn', 'Crowe', 'the Younger', 'Half-Hand', 'Mudfoot', 'the Pious', 'Greymantle', 'Bellwright', 'the Drowned', 'Gallowsby', 'Hookjaw', 'the Quiet', 'Saltmarrow', 'Thornwood', 'the Lame', 'Blackwater', 'Candlewick', 'of Nine Graves'];
+
+export const OMENS = [
+  'A crow followed the birth-cart for three days.',
+  'Born during an eclipse, with a caul over the face.',
+  'Survived a winter alone in a well.',
+  'Kills rats with bare hands. Laughs while doing it.',
+  'Has never once been seen to sleep.',
+  'Sings to the dead in the ossuary.',
+  'Was struck by lightning and kept walking.',
+  'Their mother died cursing their name.',
+  'Dogs will not go near them.',
+  'Wears a saint\'s finger on a cord.',
+  'Has a twin who was never found.',
+  'Drinks more than any three men.',
+  'Bears a brand they will not explain.',
+  'Once carried an ox out of a fire.',
+  'Speaks in their sleep in a tongue no one knows.',
+];
+
+// ---------- Host traits (hidden until revealed) ----------
+export const TRAITS = {
+  berserker: { name: 'Berserker', good: true,  desc: 'Never retreats. +25% damage, takes +10% damage.' },
+  ironHide:  { name: 'Iron Hide', good: true,  desc: 'Takes 20% less damage.' },
+  quick:     { name: 'Quick Hands', good: true, desc: 'Attacks 25% faster.' },
+  twinSoul:  { name: 'Twin Soul', good: true,  desc: 'Survives one death blow per life.' },
+  painDrunk: { name: 'Pain-Drunk', good: true, desc: 'Deals more damage the more wounded they are.' },
+  glutton:   { name: 'Glutton', good: true,    desc: 'Heals a little from every kill.' },
+  longArm:   { name: 'Long Reach', good: true, desc: '+35% melee reach.' },
+  brittle:   { name: 'Brittle Bones', good: false, desc: 'Takes 25% more damage.' },
+  devoutR:   { name: 'Devout and Resisting', good: false, desc: 'Fights the worm: upkeep +40%.' },
+  coward:    { name: 'Coward', good: false,   desc: 'Backs away when badly hurt.' },
+  drunkard:  { name: 'Drunkard', good: false, desc: '-15% damage, +10% health.' },
+  cursed:    { name: 'Cursed Blood', good: false, desc: 'Ages 30% faster.' },
+  plague:    { name: 'Plague-Touched', good: false, desc: 'Carries a sickness that will kill them early.' },
+};
+
+// ---------- Enemies ----------
+// weight: light (can be grabbed), heavy (must be grounded / weakened), colossal (bosses)
+export const ENEMIES = {
+  grunt:  { name: 'Militia',   hp: 40,  dmg: 6,  speed: 2.3, range: 1.5, cd: 1.15, weight: 'light', xp: 3, plunder: 2, scale: 1.0, weapon: 'sword', armor: 0 },
+  archer: { name: 'Bowman',    hp: 28,  dmg: 5,  speed: 2.0, range: 9,   cd: 2.3,  weight: 'light', xp: 3, plunder: 2, scale: 0.95, weapon: 'bow', armor: 0, ranged: true },
+  zealot: { name: 'Flagellant',hp: 24,  dmg: 8,  speed: 4.2, range: 1.3, cd: 0.8,  weight: 'light', xp: 3, plunder: 1, scale: 0.92, weapon: 'flail', armor: 0 },
+  ghoul:  { name: 'Ghoul',     hp: 30,  dmg: 7,  speed: 3.8, range: 1.2, cd: 0.9,  weight: 'light', xp: 3, plunder: 1, scale: 0.85, weapon: 'claws', armor: 0, hunch: true },
+  knight: { name: 'Templar',   hp: 115, dmg: 12, speed: 1.6, range: 1.7, cd: 1.5,  weight: 'heavy', xp: 8, plunder: 6, scale: 1.12, weapon: 'sword', armor: 0.4, shield: true },
+  brute:  { name: 'Brute',     hp: 150, dmg: 17, speed: 1.4, range: 1.9, cd: 1.9,  weight: 'heavy', xp: 9, plunder: 6, scale: 1.35, weapon: 'maul', armor: 0.1 },
+};
+
+export const BOSSES = {
+  bellAbbot: {
+    name: 'The Bell Abbot', title: 'Keeper of the Last Bell', hp: 1100, dmg: 20, speed: 1.0, range: 2.6, cd: 2.2, scale: 2.3, xp: 80,
+    desc: 'Its bell stuns the host and breaks your grip. Only thrown bodies can crack the bell.',
+    hint: 'Hurl enemies into the bell.',
+  },
+  motherHooks: {
+    name: 'Mother of Hooks', title: 'She Who Reels the Drowned', hp: 950, dmg: 15, speed: 1.2, range: 3, cd: 2.0, scale: 2.1, xp: 80,
+    desc: 'Chains bind her to her brood and make her untouchable. Her hooks drag the host in.',
+    hint: 'Sever the chains with a fast slash, or kill the brood.',
+  },
+  choirColossus: {
+    name: 'The Choir Colossus', title: 'A Thousand Fused Monks', hp: 1400, dmg: 22, speed: 0.8, range: 2.8, cd: 2.6, scale: 2.6, xp: 90,
+    desc: 'A giant of fused singers. It eats corpses to heal.',
+    hint: 'Vortex or hurl the corpses away before it feeds.',
+  },
+  rivalParasite: {
+    name: 'The Rival', title: 'Another Worm, Another Master', hp: 1000, dmg: 16, speed: 2.2, range: 2.0, cd: 1.3, scale: 1.5, xp: 90,
+    desc: 'A champion ridden by another parasite. It throws its own minions and steals your grip.',
+    hint: 'Ground it while it casts, and out-throw it.',
+  },
+};
+
+// ---------- Missions ----------
+// how hard a job is: difficulty offset, waves, years it takes and how much it pays
+export const MISSION_TIERS = {
+  easy:   { label: "Easy",   dOff: -0.5, waves: [1, 2], years: [1, 2], mul: 1, size: 0.6 },
+  medium: { label: "Medium", dOff: 1,    waves: [2, 3], years: [3, 4], mul: 2.2, size: 0.9 },
+  hard:   { label: "Hard",   dOff: 2.5,  waves: [3, 4], years: [5, 7], mul: 4, size: 1.15 },
+  decree: { label: "Decree", dOff: 3,    waves: [3, 4], years: [6, 8], mul: 4.5, size: 1.2 },
+};
+export const MISSION_TYPES = {
+  purge:  { label: 'Purge',  waves: [2, 3], mix: null },
+  horde:  { label: 'Horde',  waves: [3, 3], mix: { grunt: 4, zealot: 3, ghoul: 3 }, countMul: 1.5, hpMul: 0.7 },
+  hunt:   { label: 'Hunt',   waves: [2, 2], mix: { brute: 2, knight: 2, grunt: 1 }, countMul: 0.6 },
+  siege:  { label: 'Siege',  waves: [2, 3], mix: { archer: 3, knight: 2, grunt: 2 } },
+  ritual: { label: 'Ritual', waves: [2, 3], mix: { zealot: 4, grunt: 2, archer: 1 } },
+};
+
+export const MISSION_TEXTS = {
+  purge: [
+    'The tithe-collectors have not returned from the lower wards.',
+    'Burn the heretic miller and anyone who defends him.',
+    'A village refused the lord\'s name. Remind them.',
+    'Clear the pilgrim road of those who walk it.',
+    'Someone has been lighting candles in the wrong order.',
+  ],
+  horde: [
+    'A procession that never ends is coming down the hill.',
+    'The plague pits have opened. Something crawls out.',
+    'The graveyard is emptying itself.',
+    'A mob with torches. A great many torches.',
+  ],
+  hunt: [
+    'The baron\'s sons went hunting. Now they are being hunted.',
+    'Something heavy walks the orchard at night.',
+    'The ox-men of the quarry have stopped working.',
+    'Find what crushed the watch-house.',
+  ],
+  siege: [
+    'Take the walled chapel. They have bows.',
+    'A fortified mill guards the river crossing.',
+    'The templars have barricaded the bridge.',
+    'Storm the tithe-barn. It is full of soldiers.',
+  ],
+  ritual: [
+    'Bells ring with no ringer in the drowned abbey.',
+    'The wells taste of copper. Find the singers below.',
+    'Lights in the ossuary at night.',
+    'A saint\'s corpse walks, and the faithful follow.',
+  ],
+};
+
+export const BOSS_MISSION_TEXTS = {
+  bellAbbot: 'The great bell tolls for you. Something keeps it.',
+  motherHooks: 'Fishermen pull up bodies with hooks in them. Many hooks.',
+  choirColossus: 'The choir has grown tall. It is still growing.',
+  rivalParasite: 'Another thing wears a champion here. It knows you are coming.',
+};
+
+// ---------- Spells ----------
+export const SPELLS = {
+  grasp: {
+    name: 'Grasp', gesture: 'Click and hold an enemy', cd: 5, hold: 6, icon: '✋',
+    desc: 'Lift a light enemy with your off hand. Lift high and drive down to slam it into the floor. Heavy enemies only when stunned or badly hurt.',
+    tiers: ['Grasp: hold 1 enemy', 'Many Hands: grab 3 near each other', 'Crown of Hands: grab 6'],
+  },
+  hurl: {
+    name: 'Hurl', gesture: 'Hold, then flick and release', cd: 0, icon: '➶',
+    desc: 'Throw what you hold. Speed is damage. Walls, spikes and bodies break things.',
+    tiers: ['Hurl', 'Heavy Hurl: +50% impact damage', 'Meteor: impacts explode'],
+  },
+  ground: {
+    name: 'Ground', gesture: 'Fast downward swipe on an enemy', cd: 6, icon: '⤓',
+    desc: 'Slam an enemy into the earth and pin it. Swipe down on a pinned body to stomp it again for free. Stuns heavies so they can be grabbed.',
+    tiers: ['Ground', 'Impale: slams raise bone spikes', 'Graveyard: spikes stay as a field'],
+  },
+  vortex: {
+    name: 'Vortex', gesture: 'Draw a circle', cd: 16, icon: '◎',
+    desc: 'A grinding whirl that drags enemies in and tears them apart. Press inside it and stir to feed it.',
+    tiers: ['Vortex', 'Maelstrom: larger, lasts longer', 'Mouth of God: devours and bursts'],
+  },
+  rend: {
+    name: 'Rend', gesture: 'Hold an enemy and shake side to side', cd: 0.8, icon: '⚔',
+    desc: 'Pull a held enemy apart, limb by limb.',
+    tiers: ['Rend', 'Flay: tears spray blood that damages others', 'Quarter: one shake splits them'],
+  },
+  sever: {
+    name: 'Sever', gesture: 'Fast straight slash across the screen', cd: 9, icon: '⟋',
+    desc: 'Cut every enemy on the line in two, or saw back and forth through one body. Cuts chains.',
+    tiers: ['Sever', 'Twin Sever: leaves a second cut', 'Horizon: the line burns for a moment'],
+  },
+  boil: {
+    name: 'Boil', gesture: 'Click one enemy rapidly (5 clicks)', cd: 10, icon: '✺',
+    desc: 'Boil their blood. Keep clicking to pump them until they burst.',
+    tiers: ['Boil', 'Contagion: bursts spread the boil', 'Red Rain: bursts hit everyone near'],
+  },
+  puppet: {
+    name: 'Puppet', gesture: 'Draw a spiral on an enemy', cd: 20, icon: '꩜',
+    desc: 'Mind control: the enemy fights its allies. Hold the mouse near a foe to steer puppets onto it.',
+    tiers: ['Puppet', 'Hivemind: also takes 2 nearby', 'Rotten Strings: puppets explode when freed'],
+  },
+};
+export const SPELL_ORDER = ['grasp', 'hurl', 'ground', 'vortex', 'rend', 'sever', 'boil', 'puppet'];
+export const TOME_SPELLS = ['vortex', 'rend', 'boil', 'sever', 'puppet'];
+export const TIER_COST = [0, 120, 260]; // XP for tier 2 and tier 3
+// every gift is learned with worm XP in the Cathedral; each needs the ones above it
+export const SKILL_TREE = {
+  grasp:  { cost: 15,  req: [],                pos: [1, 0] },
+  hurl:   { cost: 40,  req: ["grasp"],         pos: [0, 1] },
+  ground: { cost: 90,  req: ["grasp"],         pos: [2, 1] },
+  rend:   { cost: 160, req: ["hurl"],          pos: [0, 2] },
+  vortex: { cost: 220, req: ["ground"],        pos: [2, 2] },
+  sever:  { cost: 280, req: ["rend"],          pos: [0, 3] },
+  boil:   { cost: 300, req: ["vortex"],        pos: [2, 3] },
+  puppet: { cost: 450, req: ["sever", "boil"], pos: [1, 4] },
+};
+
+export const PASSIVES = {
+  focusWell: { name: 'Quick Mind', max: 3, cost: [40, 80, 140], desc: '-12% spell cooldowns per rank.' },
+  thrift:    { name: 'Thrift of Rot', max: 3, cost: [50, 90, 150], desc: '-15% upkeep per rank.' },
+  deepScry:  { name: 'Deep Scry', max: 3, cost: [40, 80, 120], desc: '+10% whisper accuracy and one stat revealed per rank.' },
+  embalm:    { name: 'Embalm', max: 3, cost: [60, 110, 170], desc: 'Hosts age 10% slower per rank.' },
+  cocoon:    { name: 'Cocoon', max: 2, cost: [70, 140], desc: 'Press C to save a dying host once per mission (costs LE). Rank 2 halves the cost.' },
+  fleshward: { name: 'Fleshward', max: 3, cost: [50, 90, 140], desc: 'Hosts gain +10% health per rank.' },
+};
+
+// ---------- Town upgrades (paid with life essence; die with the host) ----------
+export const UPGRADES = {
+  blade:  { name: 'Whetted Steel', max: 3, cost: [40, 90, 160], desc: '+15% damage per rank.' },
+  mail:   { name: 'Chain and Plate', max: 3, cost: [40, 90, 160], desc: '+15% health per rank.' },
+  scar:   { name: 'Scar Ritual', max: 2, cost: [75, 150], desc: '-10% damage taken per rank.' },
+  draught:{ name: 'Black Draught', max: 2, cost: [60, 140], desc: '+15% attack speed per rank.' },
+  splint: { name: 'Bone Splint', max: 1, cost: [100], desc: 'Halves the decline of old age.' },
+  leech:  { name: 'Leech-Doctor', max: 1, cost: [110], desc: 'Draws out sickness: cancels a plague death.' },
+};
+
+// ---------- Advisors ----------
+export const ADVISORS = {
+  boneReader: { name: 'The Bone Reader', cost: 30, unlockAt: 3, desc: 'Reads the true stats in the bones.' },
+  chronicler: { name: 'The Chronicler', cost: 25, unlockAt: 5, desc: 'Tells the host\'s past and one hidden trait.' },
+  mourner:    { name: 'The Mourner', cost: 40, unlockAt: 7, desc: 'Tells how and when the host will die.' },
+  augur:      { name: 'The Augur', cost: 50, unlockAt: 9, desc: 'Names the host\'s best and worst missions.' },
+};
+
+// ---------- Parasites (unlockable characters) ----------
+export const PARASITES = {
+  vermis: {
+    name: 'Vermis', where: 'The skull', style: 'Balanced; full telekinesis kit.',
+    unlock: 'Default', mods: {},
+  },
+  heartwyrm: {
+    name: 'Heartwyrm', where: 'Buried in the chest', style: 'Hosts age 30% slower and upkeep is 30% cheaper. Spells deal 20% less.',
+    unlock: 'A host dies of old age at their full lifespan.', mods: { aging: 0.7, upkeep: 0.7, spellDmg: 0.8 },
+  },
+  graftedHand: {
+    name: 'The Grafted Hand', where: 'Replaces a hand', style: 'Host melee +30%. Grasp and Rend cost half. Vortex is weaker.',
+    unlock: 'Rend 100 enemies in one run.', mods: { melee: 1.3, graspCost: 0.5, rendCost: 0.5, vortexDmg: 0.6 },
+  },
+  crown: {
+    name: 'The Crown', where: 'Replaces the whole head', style: 'Host has no Will. Puppets last twice as long and cost less. Host stats -20%.',
+    unlock: 'Puppet 40 enemies in one run.', mods: { noWill: true, puppetDur: 2, puppetCost: 0.6, hostStats: 0.8 },
+  },
+  spineLeech: {
+    name: 'Spine Leech', where: 'Coiled around the spine', style: 'Host moves and attacks 50% faster, but ages 40% faster.',
+    unlock: 'Win a mission in under 40 seconds.', mods: { haste: 1.5, aging: 1.4 },
+  },
+  gutMother: {
+    name: 'Gut Mother', where: 'Nested in the stomach', style: 'Host heals from kills and each kill gives +2 LE. Vortex spews harder.',
+    unlock: 'Earn 400 LE from wagers in one run.', mods: { killHeal: 4, killLE: 2, vortexDmg: 1.25 },
+  },
+  eyeSwarm: {
+    name: 'Eye Swarm', where: 'Behind the eyes', style: 'Whispers are always true and advisors cost half. Host health -20%.',
+    unlock: 'Consult advisors 15 times in one run.', mods: { trueWhispers: true, advisorCost: 0.5, hostHp: 0.8 },
+  },
+};
+export const PARASITE_ORDER = ['vermis', 'heartwyrm', 'graftedHand', 'crown', 'spineLeech', 'gutMother', 'eyeSwarm'];
+
+// ---------- Decrees ----------
+export const DECREES = [
+  {
+    id: 'bells', name: 'Silence the Bells',
+    speech: 'THE BELLS OF THE LESSER GODS ANNOY ME. SILENCE THEM. ALL OF THEM.',
+    steps: [
+      { sat: 50,  boss: 'motherHooks',   name: 'The Hook-Choir', text: 'Cut the chains that ring the marsh-bells.' },
+      { sat: 140, boss: 'choirColossus', name: 'The Singing Flesh', text: 'Silence the choir that sings for the bells.' },
+      { sat: 260, boss: 'bellAbbot',     name: 'The Last Bell', text: 'Break the great bell and its keeper.' },
+    ],
+  },
+  {
+    id: 'skulls', name: 'Seven Crowned Skulls',
+    speech: 'BRING ME THE CROWNED SKULLS OF THOSE WHO THINK THEMSELVES KINGS.',
+    unlock: 'Win one run.',
+    steps: [
+      { sat: 60,  boss: 'bellAbbot',     name: 'The Abbot-King', text: 'Take the skull of the bell-crowned abbot.' },
+      { sat: 160, boss: 'rivalParasite', name: 'The Worm-King', text: 'Another of my children grew proud. Unmake it.' },
+      { sat: 290, boss: 'choirColossus', name: 'The Thousand Crowns', text: 'Tear the crowns from the fused choir.' },
+    ],
+  },
+  {
+    id: 'saints', name: 'Drown the Saints',
+    speech: 'THEIR SAINTS LOOK UPWARD. TEACH THEM TO LOOK DOWN, INTO THE WATER.',
+    unlock: 'Finish three runs.',
+    steps: [
+      { sat: 70,  boss: 'rivalParasite', name: 'The False Saint', text: 'A rival wears a saint. Peel it off.' },
+      { sat: 180, boss: 'motherHooks',   name: 'Mother of the Deep', text: 'She drags the faithful under. Drag her up.' },
+      { sat: 320, boss: 'choirColossus', name: 'The Drowned Choir', text: 'End the choir that sings beneath the sea.' },
+    ],
+  },
+];
+
+// The lord's voice lines.
+export const LORD = {
+  intro: ['I AM HUNGRY.', 'YOU ARE MY MOUTH.', 'DO NOT DISAPPOINT ME, WORM.'],
+  pleased: ['GOOD.', 'MORE.', 'YES. LIKE THAT.', 'I TASTE IT.', 'SWEET.', 'THE SCREAMING PLEASES ME.'],
+  displeased: ['SLOW.', 'YOU WASTE MY YEARS.', 'I GROW BORED.', 'WEAK. WEAK.', 'DO YOU WISH TO BURN?'],
+  hostDied: ['A BROKEN TOOL.', 'FIND ANOTHER.', 'FLESH IS CHEAP. YOU ARE NOT.'],
+  tithe: ['TAKE THIS. CONTINUE.', 'A CRUMB, FOR A GOOD WORM.'],
+  teach: {
+    grasp: 'REACH OUT WITH YOUR MIND, WORM. HOLD THEM.',
+    hurl: 'NOW THROW. THE FASTER THEY FLY, THE WETTER THEY LAND.',
+    ground: 'STRIKE DOWN WITH A SWIFT STROKE. PRESS THEM INTO THE EARTH.',
+    wager: 'WAGER YOUR ESSENCE ON A MISSION. WIN, AND MY PLEASURE MULTIPLIES.',
+    aging: 'YOUR HOST AGES WITH EVERY MISSION. LEAVE IT BEFORE IT ROTS, OR RIDE IT INTO THE GRAVE.',
+    advisors: 'MY ADVISORS SEE TRUTH. THEY ARE NOT FREE.',
+    vortex: 'DRAW A CIRCLE, AND LET THEM SPIN INTO MEAT.',
+    lies: 'WHISPERS LIE NOW, WORM. TRUST NOTHING THAT IS FREE.',
+    boss: 'A GREAT ONE STANDS IN MY WAY. BREAK IT.',
+    tome: 'A FORBIDDEN TOME. READ IT. LEARN.',
+  },
+};

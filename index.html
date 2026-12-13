@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOSTBOUND</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@700;900&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="trail"></canvas>
+<div id="grain"></div>
+<div id="vignette"></div>
+<div id="hurt"></div>
+<div id="ftexts"></div>
+<div id="labels"></div>
+<div id="ui"></div>
+<div id="overlay"></div>
+<div id="toast"></div>
+<div id="veil"></div>
+<div id="dev" class="hidden"></div>
+<div id="boot">
+  <div class="boot-eye"></div>
+  <div class="boot-title">HOSTBOUND</div>
+  <div class="boot-sub">The worm stirs…</div>
+</div>
+<script>
+// If the game cannot start, say why instead of leaving the worm stirring forever.
+(function () {
+  var errs = [];
+  function say(html) {
+    var b = document.getElementById('boot'); if (!b || b.classList.contains('gone')) return;
+    var s = b.querySelector('.boot-sub'); if (s) { s.innerHTML = html; s.style.cssText = 'max-width:620px;text-align:center;line-height:1.5;color:#d4ccb6;font-style:normal'; }
+  }
+  window.addEventListener('error', function (e) { errs.push((e.message || 'a file failed to load') + (e.filename ? ' (' + e.filename.split('/').pop() + ')' : '')); }, true);
+  if (location.protocol === 'file:') {
+    say('The game can’t run when index.html is opened straight from the folder: your browser blocks its scripts.<br><br>Close this tab and double-click <b>Play HOSTBOUND.bat</b> in the hostbound folder instead.');
+    return;
+  }
+  setTimeout(function () {
+    say('The worm could not wake.<br><br>' + (errs.length ? 'Error: ' + errs.slice(0, 3).join('<br>') + '<br><br>' : '') +
+      'Check that you are connected to the internet (the 3D engine loads from the web), then press <b>Ctrl+Shift+R</b> to reload. If it still hangs, close the browser tab and double-click <b>Play HOSTBOUND.bat</b>.');
+  }, 15000);
+})();
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

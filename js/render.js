@@ -1,0 +1,190 @@
+// HOSTBOUND — rendering core: cel shader, ink outlines, side camera, picking helpers.
+import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const R = {
+  renderer: null, scene: null, camera: null, clock: null,
+  world: null,          // backdrop for the current scene
+  actors: null,         // characters
+  fx: null,             // effects, gibs
+  shake: 0, camX: 0, camTargetX: 0, camZoom: 1, camY: 0, camLook: 4, punch: 0, punchTarget: 0,
+  ramp: null, keyLight: null, hemi: null, rimColor: new THREE.Color(0x7fbf8a),
+  spellLight: null, animated: [],
+};
+
+function makeRamp() {
+  const data = new Uint8Array([40, 40, 40, 255, 118, 118, 118, 255, 210, 210, 210, 255, 255, 255, 255, 255]);
+  const tex = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter; tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false; tex.needsUpdate = true;
+  return tex;
+}
+
+// Toon material with a cold rim light and a hit-flash uniform.
+export function toon(color, opts = {}) {
+  const m = new THREE.MeshToonMaterial({ color, gradientMap: R.ramp });
+  if (opts.map) m.map = opts.map;
+  if (opts.emissive) { m.emissive = new THREE.Color(opts.emissive); m.emissiveIntensity = opts.emissiveIntensity ?? 1; }
+  if (opts.transparent) { m.transparent = true; m.opacity = opts.opacity ?? 1; }
+  if (opts.alphaTest) { m.alphaTest = opts.alphaTest; }
+  if (opts.side) m.side = opts.side;
+  m.userData.u = {
+    uRim: { value: new THREE.Color(opts.rim ?? R.rimColor) },
+    uRimStr: { value: opts.rimStr ?? 0.55 },
+    uFlash: { value: 0 },
+    uFlashColor: { value: new THREE.Color(0xffffff) },
+  };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, m.userData.u);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRim; uniform float uRimStr; uniform float uFlash; uniform vec3 uFlashColor;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        float rimF = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+        rimF = smoothstep(0.6, 0.76, rimF);
+        gl_FragColor.rgb += uRim * rimF * uRimStr;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uFlashColor, uFlash);`);
+  };
+  m.customProgramCacheKey = () => 'hb-toon';
+  return m;
+}
+
+// ---------- Ink outline (inverted hull with smoothed normals) ----------
+const outlineGeoCache = new WeakMap();
+const outlineMats = new Map();
+function getOutlineMat(thick = 0.03) {
+  if (outlineMats.has(thick)) return outlineMats.get(thick);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(0x040605) }, uThick: { value: thick } }]),
+    vertexShader: `
+      #include <fog_pars_vertex>
+      uniform float uThick;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vec3 vn = normalize(normalMatrix * normal);
+        mvPosition.xyz += vn * uThick * (0.6 + -mvPosition.z * 0.012);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      #include <fog_pars_fragment>
+      uniform vec3 uColor;
+      void main() {
+        gl_FragColor = vec4(uColor, 1.0);
+        #include <fog_fragment>
+      }`,
+    side: THREE.BackSide, fog: true,
+  });
+  mat.uniforms.uThick.value = thick;
+  outlineMats.set(thick, mat);
+  return mat;
+}
+function smoothGeo(geo) {
+  let g = outlineGeoCache.get(geo);
+  if (g) return g;
+  g = new THREE.BufferGeometry();
+  g.setAttribute('position', geo.getAttribute('position').clone());
+  if (geo.index) g.setIndex(geo.index.clone());
+  g = mergeVertices(g, 1e-3);
+  g.computeVertexNormals();
+  outlineGeoCache.set(geo, g);
+  return g;
+}
+export function inked(geo, mat, outline = true, thick = 0.03) {
+  const mesh = new THREE.Mesh(geo, mat);
+  if (outline) {
+    const o = new THREE.Mesh(smoothGeo(geo), getOutlineMat(thick));
+    o.userData.isOutline = true;
+    o.raycast = () => {};
+    mesh.add(o);
+  }
+  return mesh;
+}
+
+// ---------- Setup ----------
+export function initRenderer(canvas) {
+  R.ramp = makeRamp();
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  R.renderer = renderer;
+  const scene = new THREE.Scene();
+  R.scene = scene;
+  scene.fog = new THREE.Fog(0x1b2420, 46, 130);
+  scene.background = new THREE.Color(0x0b0f0e);
+  const camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.5, 500);
+  camera.position.set(0, 7, 44);
+  R.camera = camera;
+  R.hemi = new THREE.HemisphereLight(0x9fb8aa, 0x1a1014, 1.3);
+  scene.add(R.hemi);
+  const key = new THREE.DirectionalLight(0xd9e6dc, 2.2);
+  key.position.set(-14, 22, 18);
+  scene.add(key);
+  R.keyLight = key;
+  R.spellLight = new THREE.PointLight(0x7fbf8a, 0, 22, 1.4);
+  R.spellLight.position.set(0, 4, 4);
+  scene.add(R.spellLight);
+  R.world = new THREE.Group(); scene.add(R.world);
+  R.actors = new THREE.Group(); scene.add(R.actors);
+  R.fx = new THREE.Group(); scene.add(R.fx);
+  R.clock = new THREE.Clock();
+  resize();
+  window.addEventListener('resize', resize);
+  return R;
+}
+
+export function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  R.renderer.setSize(w, h, false);
+  R.camera.aspect = w / h;
+  const targetWidth = 38, dist = 44;
+  const vFov = 2 * Math.atan((targetWidth / R.camera.aspect) / 2 / dist) * 180 / Math.PI;
+  R.camera.fov = Math.max(22, Math.min(46, vFov));
+  R.camera.updateProjectionMatrix();
+}
+
+export function updateCamera(dt) {
+  R.camX += (R.camTargetX - R.camX) * Math.min(1, dt * 2.2);
+  const s = R.shake;
+  R.shake = Math.max(0, R.shake - dt * 2.8);
+  const sx = (Math.random() - 0.5) * s * 1.2, sy = (Math.random() - 0.5) * s * 1.2;
+  R.punch += (R.punchTarget - R.punch) * Math.min(1, dt * 2.5);
+  const z = 44 / (R.camZoom * (1 + R.punch));
+  R.camera.position.set(R.camX + sx, 6.5 + R.camY + sy, z);
+  R.camera.lookAt(R.camX + sx * 0.5, R.camLook + R.camY * 0.6, 0);
+}
+export function addShake(v) { R.shake = Math.min(1.6, R.shake + v); }
+
+const _ray = new THREE.Raycaster();
+const _plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const _v2 = new THREE.Vector2();
+export function screenToWorld(sx, sy, out = new THREE.Vector3()) {
+  _v2.set((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+  _ray.setFromCamera(_v2, R.camera);
+  _ray.ray.intersectPlane(_plane, out);
+  return out;
+}
+const _p = new THREE.Vector3();
+export function worldToScreen(v, out = { x: 0, y: 0 }) {
+  _p.copy(v).project(R.camera);
+  out.x = (_p.x + 1) / 2 * window.innerWidth;
+  out.y = (1 - _p.y) / 2 * window.innerHeight;
+  return out;
+}
+export function pxPerUnit() {
+  const h = 2 * Math.tan(R.camera.fov * Math.PI / 360) * R.camera.position.z;
+  return window.innerHeight / h;
+}
+
+export function tick(t, dt) {
+  for (const a of R.animated) a(t, dt);
+}
+export function render() { R.renderer.render(R.scene, R.camera); }
+
+export function mulberry(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}

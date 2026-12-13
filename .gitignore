@@ -1,0 +1,5 @@
+# Only the playable game is published. Raw generator outputs and local tools stay on this computer.
+assets/generated/
+.claude/
+.ohmygame/
+*.zip

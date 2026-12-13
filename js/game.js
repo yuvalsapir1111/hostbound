@@ -1,0 +1,609 @@
+// HOSTBOUND — run logic: worlds and whispers, hosts, missions, wagers, aging, the Decree, unlocks, saves.
+import { MISSION_TIERS, TUNE, RULES, WORLDS, ATTRS, STAT_KEYS, NAMES_FIRST, NAMES_LAST, OMENS, TRAITS, ENEMIES, MISSION_TYPES, MISSION_TEXTS,
+  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE } from './data.js';
+
+const R = Math.random;
+const pick = (a) => a[Math.floor(R() * a.length)];
+const randi = (a, b) => a + Math.floor(R() * (b - a + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const META_KEY = 'hostbound_meta_v1', RUN_KEY = 'hostbound_run_v1';
+
+// what each kind of body tends toward, and the one thing anyone can see at a glance
+const ARCH_STATS = {
+  guard: { might: 3, vigor: 2, wits: -1, grace: -2, show: 'might' },
+  pilgrim: { vigor: 3, will: 2, might: -2, show: 'vigor' },
+  ringer: { vigor: 2, will: 3, grace: -2, wits: -1, show: 'will' },
+  butcher: { might: 4, vigor: 1, grace: -2, wits: -2, show: 'might' },
+  monk: { will: 3, wits: 3, might: -2, grace: -1, show: 'wits' },
+  hunter: { grace: 4, wits: 1, vigor: 1, will: -2, show: 'grace' },
+  widow: { will: 2, wits: 2, might: -3, show: 'will' },
+  squire: { grace: 2, might: 1, vigor: 1, will: -2, show: 'grace' },
+  gravedigger: { vigor: 3, might: 1, wits: -2, grace: -1, show: 'vigor' },
+  witch: { wits: 4, will: 2, vigor: -2, might: -2, show: 'wits' },
+};
+// a rough read of a hidden stat: the truth lies somewhere in [lo, hi]
+export function statEstimate(h, k) {
+  h.est = h.est || {};
+  if (!h.est[k]) {
+    const v = h.stats[k], w = randi(2, 4), off = randi(0, w);
+    h.est[k] = [clamp(v - off, 1, 20), clamp(v - off + w, 1, 20)];
+  }
+  return h.est[k];
+}
+export class Game {
+  constructor() {
+    this.meta = this.loadMeta();
+    this.run = null;
+    this.host = null;
+    this.world = WORLDS[0];
+    this.ui = null;
+    this.devAllSpells = false;
+    this.devNoCd = false;
+  }
+
+  // ---------- meta (persists between runs) ----------
+  loadMeta() {
+    const def = { parasites: ['vermis'], decrees: ['bells'], runs: 0, wins: 0, tutorialDone: false, bestYear: 0, lastUnlocks: [], seenTips: {}, bossesSeen: [] };
+    try { return Object.assign(def, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch (e) { return def; }
+  }
+  saveMeta() { localStorage.setItem(META_KEY, JSON.stringify(this.meta)); }
+  saveRun() {
+    if (!this.run) { localStorage.removeItem(RUN_KEY); return; }
+    localStorage.setItem(RUN_KEY, JSON.stringify({ run: this.run, host: this.host, worldId: this.world?.id }));
+  }
+  hasSavedRun() { return !!localStorage.getItem(RUN_KEY); }
+  loadRun() {
+    try {
+      const s = JSON.parse(localStorage.getItem(RUN_KEY));
+      this.run = s.run; this.host = s.host; this.world = WORLDS.find(w => w.id === s.worldId) || WORLDS[0];
+      return true;
+    } catch (e) { return false; }
+  }
+  clearRun() { this.run = null; this.host = null; localStorage.removeItem(RUN_KEY); }
+
+  // ---------- run ----------
+  newRun(parasite = 'vermis', decreeId = 'bells') {
+    const first = !this.meta.tutorialDone;
+    this.run = {
+      parasite, decreeId, decreeStep: 0,
+      year: 0, le: TUNE.startLE, sat: 0, satPeak: 0, titheMark: 0,
+      xp: first ? 0 : 15, xpTotal: 0, // a returning worm remembers enough for its first gift
+      spells: {}, // every gift is learned in the Cathedral with XP
+      passives: {},
+      missionsDone: 0, hostsUsed: 0, tutorial: first,
+      stats: { rends: 0, puppets: 0, kills: 0, wagerProfit: 0, advisorUses: 0, fastWin: false, oldAge: 0, bosses: 0, hosts: [] },
+      log: [],
+      tomesFound: 0,
+    };
+    this.host = null;
+    this.saveRun();
+    return this.run;
+  }
+  get decree() { return DECREES.find(d => d.id === this.run.decreeId) || DECREES[0]; }
+  parasiteMods() { return PARASITES[this.run?.parasite || 'vermis'].mods || {}; }
+  log(text) { this.run.log.unshift({ year: Math.floor(this.run.year), text }); if (this.run.log.length > 60) this.run.log.pop(); }
+
+  // Learning curve gates.
+  gate(what) {
+    const r = this.run;
+    if (!r.tutorial) return true;
+    const m = r.missionsDone;
+    switch (what) {
+      case 'wager': return m >= 1;
+      case 'sacrifice': return m >= 4;
+      case 'covenant': return m >= 7;
+      case 'lies': return m >= 6;
+      case 'boss': return m >= 8;
+      case 'decree': return m >= 5;
+      default: return true;
+    }
+  }
+  advisorUnlocked(id) {
+    if (!this.run.tutorial) return true;
+    return this.run.missionsDone >= ADVISORS[id].unlockAt;
+  }
+
+  // ---------- worlds and whispers ----------
+  offerWorlds() {
+    const worlds = shuffle(WORLDS).slice(0, 3);
+    const accBase = clamp(TUNE.whisperAccuracy + (this.run.passives.deepScry || 0) * 0.1, 0, 1);
+    const truthful = this.parasiteMods().trueWhispers || !this.gate('lies');
+    return worlds.map(w => {
+      const attrs = shuffle(w.attrs).slice(0, 2);
+      const whispers = attrs.map(a => {
+        const lie = !truthful && R() > accBase;
+        const shown = lie ? ATTRS[a].opp : a;
+        return { attr: shown, text: ATTRS[shown].text, truth: !lie };
+      });
+      const cost = [0, 100, 200, 300][w.tier] + randi(-20, 40);
+      return { id: w.id, whispers, cost };
+    });
+  }
+
+  // ---------- host candidates ----------
+  makeCandidates(offer) {
+    const w = WORLDS.find(x => x.id === offer.id);
+    const out = [];
+    const archetypes = shuffle(['guard', 'pilgrim', 'ringer', 'butcher', 'monk', 'hunter', 'widow', 'squire', 'gravedigger', 'witch']);
+    for (let i = 0; i < 3; i++) {
+      const stats = {};
+      const arche = archetypes[i], tend = ARCH_STATS[arche] || {};
+      for (const k of STAT_KEYS) stats[k] = randi(6, 13) + (tend[k] || 0);
+      for (const a of w.attrs) { const m = ATTRS[a].mod; if (m) for (const k in m) stats[k] += m[k] + randi(-1, 1); }
+      for (const k of STAT_KEYS) stats[k] = clamp(stats[k], 3, 20);
+      let lifespan = randi(w.life[0], w.life[1]);
+      for (const a of w.attrs) if (ATTRS[a].life) lifespan += Math.round(ATTRS[a].life * 0.3);
+      const age = randi(16, Math.min(40, Math.floor(lifespan * 0.55)));
+      // traits
+      const traits = [];
+      const pool = Object.keys(TRAITS);
+      const n = R() < 0.25 ? 1 : R() < 0.75 ? 2 : 3;
+      while (traits.length < n) { const t = pick(pool); if (!traits.includes(t)) traits.push(t); }
+      if (w.attrs.includes('devout') && R() < 0.5 && !traits.includes('devoutR')) traits.push('devoutR');
+      // fate
+      let fate = { cause: 'age', age: lifespan };
+      if (traits.includes('plague')) fate = { cause: 'plague', age: Math.max(age + 6, Math.floor(lifespan * (0.5 + R() * 0.2))) };
+      else if (R() < 0.15) fate = { cause: 'heart', age: Math.max(age + 8, Math.floor(lifespan * (0.65 + R() * 0.2))) };
+      const cost = Math.max(60, offer.cost + randi(-40, 60) + (age < 24 ? 30 : 0) + Math.round((stats.might + stats.vigor - 20) * 4));
+      const types = Object.keys(MISSION_TYPES);
+      const best = pick(types); let worst = pick(types); while (worst === best) worst = pick(types);
+
+      out.push({
+        name: pick(NAMES_FIRST) + ' ' + pick(NAMES_LAST),
+        title: { guard: 'The Guard', pilgrim: 'The Pilgrim', ringer: 'The Bell-Ringer', butcher: 'The Butcher', monk: 'The Monk', hunter: 'The Hunter', widow: 'The Widow', squire: 'The Squire', gravedigger: 'The Gravedigger', witch: 'The Hedge-Witch' }[arche],
+        archetype: arche,
+        worldId: w.id, age, startAge: age, lifespan, stats, traits, fate, cost,
+        omen: pick(OMENS),
+        revealed: { [tend.show || 'might']: true }, revealedTraits: [], knowsFate: false, knowsPast: false, knowsAffinity: false,
+        affinity: { best, worst },
+        plunder: 0, upgrades: {}, look: randi(0, 63), weapon: pick(['sword', 'axe', 'sword', 'spear']),
+        realTime: 0, missions: 0, kills: 0, possessedYear: 0,
+        past: makePast(arche, w),
+      });
+    }
+    // Deep Scry reveals stats for free
+    const ds = this.run.passives.deepScry || 0;
+    for (const h of out) { const ks = shuffle(STAT_KEYS).slice(0, ds); for (const k of ks) h.revealed[k] = true; }
+    return out;
+  }
+
+  advisorCost(id) { return Math.round(ADVISORS[id].cost * (this.parasiteMods().advisorCost || 1)); }
+  consult(host, id) {
+    const cost = this.advisorCost(id);
+    if (this.run.le < cost) return null;
+    this.run.le -= cost;
+    this.run.stats.advisorUses++;
+    let text = '';
+    if (id === 'boneReader') {
+      for (const k of STAT_KEYS) host.revealed[k] = true;
+      text = `"The bones say: ` + STAT_KEYS.map(k => `${k} ${host.stats[k]}`).join(', ') + `."`;
+    } else if (id === 'chronicler') {
+      host.knowsPast = true;
+      const hidden = host.traits.filter(t => !host.revealedTraits.includes(t));
+      if (hidden.length) host.revealedTraits.push(hidden[0]);
+      text = `"${host.past}${hidden.length ? ' They are ' + TRAITS[hidden[0]].name.toLowerCase() + '.' : ' There is nothing more hidden.'}"`;
+    } else if (id === 'mourner') {
+      host.knowsFate = true;
+      const f = host.fate;
+      text = f.cause === 'plague' ? `"A sickness already grows in them. It takes them at ${f.age}, unless a leech draws it out."`
+        : f.cause === 'heart' ? `"Their heart bursts at ${f.age}. Quietly, in the night."`
+        : `"They grow old. Death comes gently, near ${f.age}."`;
+      if (host.traits.includes('brittle')) text += ' "Their bones will betray them in battle."';
+    } else if (id === 'augur') {
+      host.knowsAffinity = true;
+      text = `"They were made for the ${MISSION_TYPES[host.affinity.best].label.toLowerCase()}. They will falter in the ${MISSION_TYPES[host.affinity.worst].label.toLowerCase()}."`;
+    }
+    this.saveRun();
+    return text;
+  }
+
+  possess(cand) {
+    if (this.run.le < cand.cost) return false;
+    this.run.le -= cand.cost;
+    this.host = cand;
+    this.host.possessedYear = this.run.year;
+    this.host.hp = null;
+    this.world = WORLDS.find(w => w.id === cand.worldId);
+    this.run.hostsUsed++;
+    // the worm's first look reveals one stat
+    const hid = STAT_KEYS.filter(s => !cand.revealed[s]); if (hid.length) cand.revealed[pick(hid)] = true;
+    this.log(`Possessed ${cand.name}, ${cand.title.toLowerCase()} of ${this.world.name}, aged ${cand.age}.`);
+    this.saveRun();
+    return true;
+  }
+
+  // ---------- effective host numbers ----------
+  ageMul() {
+    const h = this.host;
+    const r = h.age / h.lifespan;
+    if (r < 0.22) return 0.85 + r * 0.68;
+    if (r < 0.62) return 1;
+    const decline = (r - 0.62) * 1.25 * (h.upgrades.splint ? 0.5 : 1);
+    return Math.max(0.45, 1 - decline);
+  }
+  agePhase() {
+    const r = this.host.age / this.host.lifespan;
+    return r < 0.22 ? 'Youth' : r < 0.62 ? 'Prime' : r < 0.85 ? 'Decline' : 'Dotage';
+  }
+  hostEffective() {
+    const h = this.host, s = h.stats, up = h.upgrades, mods = this.parasiteMods(), tr = h.traits;
+    const am = this.ageMul();
+    const hs = mods.hostStats || 1;
+    const might = s.might * am * hs, vigor = s.vigor * am * hs, grace = s.grace * (0.5 + am * 0.5) * hs, wits = s.wits * hs;
+    let dmg = (7 + might * 1.25) * (1 + 0.15 * (up.blade || 0)) * (mods.melee || 1);
+    if (tr.includes('berserker')) dmg *= 1.25;
+    if (tr.includes('drunkard')) dmg *= 0.85;
+    let hpMax = (55 + vigor * 8.5) * (1 + 0.15 * (up.mail || 0)) * (1 + 0.1 * (this.run.passives.fleshward || 0)) * (mods.hostHp || 1);
+    if (tr.includes('drunkard')) hpMax *= 1.1;
+    let atkSpeed = (0.75 + grace * 0.035) * (1 + 0.15 * (up.draught || 0)) * (mods.haste || 1);
+    if (tr.includes('quick')) atkSpeed *= 1.25;
+    const move = (2.6 + grace * 0.12) * (mods.haste ? 1.3 : 1);
+    let dmgTaken = 1 - 0.1 * (up.scar || 0);
+    if (tr.includes('ironHide')) dmgTaken *= 0.8;
+    if (tr.includes('brittle')) dmgTaken *= 1.25;
+    if (tr.includes('berserker')) dmgTaken *= 1.1;
+    return {
+      dmg, hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7, crit: Math.min(0.5, wits * 0.012), cleave: 1 + Math.floor(might / 9),
+      dmgTaken, cdMul: (1 - 0.12 * (this.run.passives.focusWell || 0)) * Math.min(1.2, Math.max(0.75, 1.15 - wits * 0.015)),
+    };
+  }
+
+  upkeepPerYear() {
+    const h = this.host;
+    const mods = this.parasiteMods();
+    const will = mods.noWill ? 0 : h.stats.will;
+    let u = TUNE.upkeep * (1 + Math.max(0, will - 10) * 0.05) * (1 - 0.15 * (this.run.passives.thrift || 0)) * (mods.upkeep || 1);
+    if (h.traits.includes('devoutR')) u *= 1.4;
+    if (h.age / h.lifespan > 0.62) u *= 1.4;
+    return u;
+  }
+  agingMul() {
+    let k = TUNE.aging * (this.parasiteMods().aging || 1) * (1 - 0.1 * (this.run.passives.embalm || 0));
+    if (this.host?.traits.includes('cursed')) k *= 1.3;
+    return k;
+  }
+
+  // ---------- missions ----------
+  makeMissions() {
+    const r = this.run, w = this.world;
+    const out = [];
+    const yearD = 1 + r.year / 55;
+    const decree = this.decree;
+    const step = decree.steps[r.decreeStep];
+    if (step && r.sat >= step.sat && this.gate('decree')) {
+      out.push(this.makeMission({ decree: true, boss: step.boss, name: step.name, text: step.text, difficulty: 3 + r.decreeStep * 1.5 + yearD * 0.4 }));
+    }
+    // always one easy, one medium and one hard job; the tutorial shows them one at a time
+    const base = yearD + (r.tutorial && r.missionsDone < 3 ? -0.5 : 0);
+    const tiers = r.tutorial && r.missionsDone === 0 ? [] : r.tutorial && r.missionsDone === 1 ? ['easy', 'medium'] : ['easy', 'medium', 'hard'];
+    const types = shuffle(Object.keys(MISSION_TYPES));
+    tiers.forEach((tier, i) => {
+      const T = MISSION_TIERS[tier];
+      const d = clamp(Math.round((base + T.dOff) * 2) / 2, 1, 8);
+      const bossOk = tier === 'hard' && this.gate('boss') && d >= 3 && R() < 0.3;
+      if (bossOk) out.push(this.makeMission({ type: types[i], tier, difficulty: d, boss: w.boss, text: BOSS_MISSION_TEXTS[w.boss] }));
+      else out.push(this.makeMission({ type: types[i], tier, difficulty: d }));
+    });
+    if (r.tutorial && r.missionsDone === 0) out.push(this.makeMission({ type: 'purge', tier: 'easy', difficulty: 1, text: 'A few heretics hide in the chapel. Start small, worm.', small: true }));
+    return out;
+  }
+
+  makeMission(o) {
+    const r = this.run, w = this.world;
+    const type = o.type || (o.boss ? 'purge' : 'purge');
+    const T = MISSION_TYPES[type];
+    const d = o.difficulty;
+    const TT = MISSION_TIERS[o.tier || (o.decree ? "decree" : "medium")];
+    const waveCount = o.small ? 1 : randi(TT.waves[0], TT.waves[1]);
+    const mix = T.mix || w.roster;
+    const waves = [];
+    for (let i = 0; i < waveCount; i++) {
+      let budget = (3.6 + d * 1.5 + r.year / 45 + i * 1.4) * TUNE.enemyCount * Math.sqrt(TUNE.difficulty) * Math.sqrt(T.countMul || 1) * (TT.size || 1);
+      if (o.small) budget = 3;
+      if (o.boss) budget *= 0.6;
+      const list = [];
+      let guard = 0;
+      while (budget > 0.5 && guard++ < 60) {
+        const tpe = weighted(mix, (k) => ENEMIES[k] && (r.tutorial && r.missionsDone < 2 ? ENEMIES[k].weight === 'light' && k !== 'archer' : true));
+        const cost = ENEMIES[tpe].weight === 'heavy' ? 3 : 1;
+        list.push(tpe); budget -= cost;
+      }
+      waves.push(list);
+    }
+    // the longer and deadlier the job, the more it pays: reward, favour and XP all follow tier, danger and years
+    const years = o.small ? 1 : randi(TT.years[0], TT.years[1]) + (o.boss ? 1 : 0);
+    const yearsF = 0.8 + years * 0.1;
+    const reward = Math.round((16 + d * 10) * TT.mul * yearsF + (o.boss ? 60 : 0));
+    const xpBonus = Math.round((5 + d * 3) * TT.mul + (o.boss ? 25 : 0));
+    const satBase = Math.round((4 + d * 3) * TT.mul * yearsF + (o.boss ? 22 : 0) + (o.decree ? 30 : 0));
+    const text = o.text || pick(MISSION_TEXTS[type]);
+    const title = o.name || titleFor(type, w);
+    return {
+      id: Math.random().toString(36).slice(2), type, typeLabel: T.label, title, text, difficulty: d,
+      dangerLo: Math.max(1, Math.round(d) - 1), dangerHi: Math.round(d) + 1,
+      tier: o.decree ? "decree" : (o.tier || "medium"), tierLabel: TT.label, reward, xpBonus,
+      waves, boss: o.boss || null, decree: !!o.decree, years, satBase,
+      plunder: Math.round(reward / 1.5), tomeChance: 0,
+      hpMul: T.hpMul || 1,
+    };
+  }
+
+  wagerTier(stake) {
+    if (stake <= 0) return null;
+    if (stake <= 50) return { name: 'Offering', mult: 1.5, profit: 0.1 };
+    if (stake <= 200) return { name: 'Sacrifice', mult: 2.5, profit: 0.25 };
+    return { name: 'Covenant', mult: 5, profit: 0.5 };
+  }
+  maxStake() {
+    if (!this.gate('wager')) return 0;
+    if (!this.gate('sacrifice')) return Math.min(50, this.run.le);
+    if (!this.gate('covenant')) return Math.min(200, this.run.le);
+    return this.run.le;
+  }
+
+  // ---------- mission results ----------
+  // Applies the outcome; returns a report for the results screen.
+  finishMission(mission, stake, battle) {
+    const r = this.run, h = this.host, st = battle.stats;
+    const won = battle.result?.win;
+    const rep = { won, mission, stake, lines: [], unlocks: [], tome: null, hostDied: false, cause: null, satGain: 0, leDelta: 0 };
+    const tier = this.wagerTier(stake);
+    r.missionsDone++;
+    r.stats.kills += st.kills; r.stats.rends += st.rends || 0; r.stats.puppets += st.puppets || 0;
+    h.kills += st.kills;
+    h.missions++;
+    h.realTime += battle.t;
+    // XP (half on defeat)
+    const xp = Math.round(st.xp * TUNE.xpGain * (won ? 1 : 0.5));
+    r.xp += xp; r.xpTotal += xp;
+    rep.lines.push(['Worm XP', '+' + xp]); rep.xp = xp;
+    // LE harvested from kills
+    r.le += st.le; rep.leDelta += st.le;
+    rep.lines.push(['Essence harvested from the dead', '+' + st.le + ' LE']);
+    rep.harvest = st.le; rep.tier = tier;
+    if (won) {
+      // satisfaction
+      let sat = mission.satBase + Math.round(st.style * 0.5);
+      rep.satRaw = sat;
+      if (tier) sat = Math.round(sat * (1 + (tier.mult - 1) * TUNE.wagerMult));
+      if (h.affinity.best === mission.type) sat = Math.round(sat * 1.1);
+      this.addSat(sat, rep);
+      rep.satGain = sat;
+      rep.lines.push(['The Lord\'s satisfaction', '+' + sat + (tier ? ` (${tier.name} x${tier.mult})` : '')]);
+      if (tier) {
+        const profit = Math.round(stake * tier.profit * TUNE.wagerMult);
+        r.le += stake + profit; rep.leDelta += profit;
+        r.stats.wagerProfit += profit;
+        rep.lines.push(['Wager returned', `+${stake + profit} LE`]);
+        rep.wagerReturn = stake + profit; rep.profit = profit;
+      }
+      const coin = Math.round(mission.reward ?? mission.plunder * 1.5); r.le += coin; rep.leDelta += coin;
+      if (mission.xpBonus) { r.xp += mission.xpBonus; r.xpTotal += mission.xpBonus; rep.xp = (rep.xp || 0) + mission.xpBonus; }
+      rep.lines.push(['Mission reward', '+' + coin + ' LE']);
+      rep.reward = coin;
+      if (battle.t < 40) r.stats.fastWin = true;
+      if (st.bossKilled) r.stats.bosses++;
+      // tome
+      if (R() < mission.tomeChance) {
+        const locked = TOME_SPELLS.filter(s => !r.spells[s]);
+        if (locked.length) {
+          const s = r.tutorial && !r.spells.vortex ? 'vortex' : pick(locked);
+          r.spells[s] = 1; r.tomesFound++;
+          rep.tome = s;
+          this.log(`Found a forbidden tome: ${SPELLS[s].name}.`);
+        }
+      }
+      if (mission.decree) {
+        r.decreeStep++;
+        this.log(`Decree fulfilled: ${mission.title}.`);
+        if (r.decreeStep >= this.decree.steps.length) rep.runWon = true;
+      }
+      this.log(`${h.name} won "${mission.title}" (${st.kills} slain).`);
+    } else {
+      if (stake > 0) rep.lines.push(['Wager lost', `-${stake} LE`]);
+      rep.leDelta -= stake;
+      rep.hostDied = true; rep.cause = 'battle';
+      this.log(`${h.name} died in "${mission.title}".`);
+    }
+    // time passes
+    const years = won ? Math.max(1, Math.round(mission.years * this.agingMul())) : 0;
+    if (won) this.passYears(years, rep);
+    else { rep.lines.push(['The worm crawls free', '']); }
+    rep.years = years;
+    // fate check
+    if (won && !rep.hostDied) {
+      const fateAge = h.fate.cause === 'age' ? h.lifespan : h.fate.age;
+      if (h.age >= fateAge && !(h.fate.cause === 'plague' && h.upgrades.leech)) {
+        rep.hostDied = true; rep.cause = h.fate.cause;
+      } else if (h.age >= h.lifespan) { rep.hostDied = true; rep.cause = 'age'; }
+      else if (h.realTime >= RULES.hostRealCapSec) { rep.hostDied = true; rep.cause = 'wither'; }
+      if (rep.hostDied && (rep.cause === 'age' || rep.cause === 'wither')) r.stats.oldAge++;
+    }
+    // reveal a stat per mission (the worm learns its body)
+    const hidden = STAT_KEYS.filter(k => !h.revealed[k]);
+    if (hidden.length) { const k = pick(hidden); h.revealed[k] = true; rep.revealStat = k; }
+    const hiddenT = h.traits.filter(t => !h.revealedTraits.includes(t));
+    if (hiddenT.length && R() < 0.5) { h.revealedTraits.push(hiddenT[0]); rep.revealTrait = hiddenT[0]; }
+    if (rep.hostDied) this.endHost(rep.cause);
+    rep.runEnd = this.checkRunEnd(rep);
+    this.saveRun();
+    return rep;
+  }
+
+  addSat(n, rep) {
+    const r = this.run;
+    r.sat += n;
+    r.satPeak = Math.max(r.satPeak, r.sat);
+    while (r.sat >= r.titheMark + RULES.titheEvery) {
+      r.titheMark += RULES.titheEvery;
+      r.le += RULES.titheLE;
+      if (rep) rep.lines.push(['The Lord\'s tithe', `+${RULES.titheLE} LE`]);
+    }
+  }
+
+  passYears(years, rep) {
+    const r = this.run, h = this.host;
+    const up = this.upkeepPerYear();
+    const cost = Math.round(up * years);
+    r.le -= cost;
+    r.year += years;
+    h.age += years;
+    const decay = RULES.satDecayPerYear * years;
+    r.sat = Math.max(0, r.sat - decay);
+    if (rep) {
+      rep.lines.push([`${years} years pass`, `${h.name} is now ${h.age}`]);
+      rep.lines.push(['Upkeep to ride the host', `-${cost} LE`]);
+    }
+  }
+
+  endHost(cause) {
+    const h = this.host;
+    if (!h) return;
+    this.run.stats.hosts.push({ name: h.name, title: h.title, world: h.worldId, from: h.possessedYear, to: Math.floor(this.run.year), age: h.age, cause, kills: h.kills });
+    const causeText = { battle: 'died in battle', age: 'died of old age', wither: 'withered away', plague: 'died of plague', heart: 'died when their heart burst', left: 'was abandoned' }[cause] || 'died';
+    this.log(`${h.name} ${causeText} at ${h.age}.`);
+    this.host = null;
+  }
+
+  leaveHost() {
+    const h = this.host;
+    const refund = Math.round(h.cost * RULES.refundRate);
+    this.run.le += refund;
+    this.endHost('left');
+    this.saveRun();
+    return refund;
+  }
+
+  checkRunEnd(rep) {
+    const r = this.run;
+    if (rep?.runWon) return { win: true, cause: 'decree' };
+    if (r.le <= 0) return { win: false, cause: 'starved' };
+    if (r.year >= RULES.runYears) return { win: false, cause: 'time' };
+    return null;
+  }
+  // When choosing a new host: can we afford any?
+  canAffordAny(offers) { return offers.some(o => this.run.le >= o.cost - 40); }
+
+  // ---------- tutorial: the hamlet opens one place at a time ----------
+  // missions finished before each part of the hamlet opens
+  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 1, tier: 1, smith: 2, advisors: 3, ledger: 4, leave: 5 };
+  isOpen(id) {
+    const r = this.run;
+    if (!r?.tutorial) return true;
+    const at = Game.TUT_OPEN[id];
+    return at == null || r.missionsDone >= at;
+  }
+  // newly opened things are pointed at until the player has used them once
+  needsCoach(id) { const r = this.run; return !!r?.tutorial && this.isOpen(id) && !(r.tut && r.tut[id]); }
+  touch(id) {
+    const r = this.run; if (!r?.tutorial) return;
+    r.tut = r.tut || {};
+    if (!r.tut[id]) { r.tut[id] = true; this.saveRun(); }
+  }
+
+  // ---------- worm progression ----------
+  // skill tree: can this gift be learned now? 'owned' | 'ready' | 'poor' (needs XP) | 'locked' (needs a gift above it)
+  skillState(s) {
+    const r = this.run, n = SKILL_TREE[s];
+    if (r.spells[s] > 0) return 'owned';
+    if (!n.req.every(q => r.spells[q] > 0)) return 'locked';
+    return r.xp >= n.cost ? 'ready' : 'poor';
+  }
+  learnSpell(s) {
+    if (this.skillState(s) !== 'ready') return false;
+    this.run.xp -= SKILL_TREE[s].cost; this.run.spells[s] = 1;
+    this.log(`The worm learns ${SPELLS[s].name}.`);
+    this.saveRun(); return true;
+  }
+  tierCost(spell) {
+    const t = this.run.spells[spell] || 0;
+    return t >= 3 ? null : TIER_COST[t];
+  }
+  upgradeSpell(spell) {
+    const c = this.tierCost(spell);
+    if (c == null || !this.run.spells[spell] || this.run.xp < c) return false;
+    this.run.xp -= c; this.run.spells[spell]++;
+    this.saveRun(); return true;
+  }
+  passiveCost(id) {
+    const rank = this.run.passives[id] || 0;
+    const p = PASSIVES[id];
+    return rank >= p.max ? null : p.cost[rank];
+  }
+  buyPassive(id) {
+    const c = this.passiveCost(id);
+    if (c == null || this.run.xp < c) return false;
+    this.run.xp -= c; this.run.passives[id] = (this.run.passives[id] || 0) + 1;
+    this.saveRun(); return true;
+  }
+  upgradeCost(id) {
+    const rank = this.host.upgrades[id] || 0;
+    const u = UPGRADES[id];
+    return rank >= u.max ? null : u.cost[rank];
+  }
+  buyUpgrade(id) {
+    const c = this.upgradeCost(id);
+    if (c == null || this.run.le < c) return false;
+    this.run.le -= c; this.host.upgrades[id] = (this.host.upgrades[id] || 0) + 1;
+    if (id === 'leech' && this.host.fate.cause === 'plague') { this.host.fate = { cause: 'age', age: this.host.lifespan }; }
+    this.saveRun(); return true;
+  }
+
+  // ---------- end of run ----------
+  endRun(result) {
+    const r = this.run, s = r.stats, m = this.meta;
+    const unlocks = [];
+    const un = (id) => { if (!m.parasites.includes(id)) { m.parasites.push(id); unlocks.push(id); } };
+    if (s.oldAge > 0) un('heartwyrm');
+    if (s.rends >= 100) un('graftedHand');
+    if (s.puppets >= 40) un('crown');
+    if (s.fastWin) un('spineLeech');
+    if (s.wagerProfit >= 400) un('gutMother');
+    if (s.advisorUses >= 15) un('eyeSwarm');
+    m.runs++;
+    if (result.win) m.wins++;
+    m.tutorialDone = true;
+    const dec = [];
+    if (m.wins >= 1 && !m.decrees.includes('skulls')) { m.decrees.push('skulls'); dec.push('skulls'); }
+    if (m.runs >= 3 && !m.decrees.includes('saints')) { m.decrees.push('saints'); dec.push('saints'); }
+    m.bestYear = Math.max(m.bestYear, Math.floor(r.year));
+    m.lastUnlocks = unlocks;
+    this.saveMeta();
+    const summary = { result, unlocks, decrees: dec, run: r };
+    this.clearRun();
+    return summary;
+  }
+}
+
+function weighted(obj, filter) {
+  const keys = Object.keys(obj).filter(k => !filter || filter(k));
+  if (!keys.length) return 'grunt';
+  let tot = 0; for (const k of keys) tot += obj[k];
+  let x = Math.random() * tot;
+  for (const k of keys) { x -= obj[k]; if (x <= 0) return k; }
+  return keys[0];
+}
+
+function titleFor(type, w) {
+  const A = { purge: ['The Burning of', 'The Cleansing of', 'The Purge of'], horde: ['The Endless Tide at', 'The Swarm at', 'The Tide of'] , hunt: ['The Hunt in', 'Beast of', 'The Thing in'], siege: ['Siege of', 'The Fall of', 'The Storming of'], ritual: ['The Choir of', 'Rites at', 'The Vigil of'] }[type];
+  const B = ['the Drowned Abbey', 'Bell-Tower Wake', 'the Ash Procession', 'Saint Orrin\'s Gate', 'the Low Chapel', 'Gallows Hill', 'the Ossuary', 'the Tithe-Barn', 'Black Mill', 'the Weeping Bridge', 'the Charnel Fields', 'the Pilgrim Road', 'Hollow Cross'];
+  return pick(A) + ' ' + pick(B);
+}
+
+function makePast(arche, w) {
+  const P = {
+    guard: ['Stood forty winters on the wall of ' + w.name + '.', 'Once let a beggar die at the gate, and still dreams of it.'],
+    pilgrim: ['Walked from the coast to the black shrine barefoot.', 'Seeks a saint who answers. You will do.'],
+    ringer: ['Has rung the bells since childhood. Deaf in one ear.', 'Rang the death-knell for their own family.'],
+    butcher: ['Can open a pig in one stroke. Has opened men too.', 'Sold meat no one asked questions about.'],
+    monk: ['Took a vow of silence after the fire.', 'Copied forbidden books by candlelight.'],
+    hunter: ['Tracks wolves through the snow for coin.', 'Lost two fingers to something that was not a wolf.'],
+    widow: ['Buried three husbands. Mourned one.', 'Keeps a knife under the pillow and uses it.'],
+    squire: ['Served a knight who died a coward.', 'Wants glory more than air.'],
+    gravedigger: ['Knows every corpse in the parish by name.', 'Has dug their own grave, just in case.'],
+    witch: ['Brews draughts for the sick and the cruel alike.', 'Was burned once. Survived.'],
+  }[arche] || ['Nobody remembers their past.'];
+  return pick(P);
+}

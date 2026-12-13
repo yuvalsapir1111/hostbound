@@ -1,0 +1,629 @@
+// HOSTBOUND — environments: gothic cathedral interiors, outdoor arenas, and the town street.
+import * as THREE from 'three';
+import { R, toon, inked, mulberry } from './render.js';
+import { grunge, stoneBlocks, cobbles, emblem, stainedGlass, wood, parchment, glow } from './textures.js';
+import { ART } from './art.js';
+
+const G = {};
+function geo() {
+  if (G.box) return G;
+  G.box = new THREE.BoxGeometry(1, 1, 1);
+  G.cone4 = new THREE.ConeGeometry(0.75, 1, 4);
+  G.cone = new THREE.ConeGeometry(0.5, 1, 8);
+  G.cyl8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+  G.cylT = new THREE.CylinderGeometry(0.35, 0.5, 1, 6);
+  G.sph = new THREE.IcosahedronGeometry(0.5, 1);
+  G.rock = new THREE.DodecahedronGeometry(0.5, 0);
+  G.plane = new THREE.PlaneGeometry(1, 1);
+  G.banner = new THREE.PlaneGeometry(1, 1, 1, 6);
+  G.arch = new THREE.TorusGeometry(1, 0.12, 6, 20, Math.PI);
+  G.prism = (() => { const g = new THREE.CylinderGeometry(0, 0.75, 1, 4, 1); g.rotateY(Math.PI / 4); return g; })();
+  return G;
+}
+
+export const SCENE = { kind: null, stations: [], eye: null, sky: null, lights: [] };
+
+export function clearWorld() {
+  const W = R.world;
+  while (W.children.length) W.remove(W.children[0]);
+  for (const l of SCENE.lights) l.parent?.remove(l);
+  SCENE.lights = []; SCENE.stations = []; SCENE.eye = null; SCENE.sky = null;
+  R.animated.length = 0;
+}
+
+// ---------- Sky with banded clouds, moon or a watching eye ----------
+function skyMaterial(top, bot, accent, eye) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTop: { value: new THREE.Color(top) }, uBot: { value: new THREE.Color(bot) }, uAcc: { value: new THREE.Color(accent) },
+      uTime: { value: 0 }, uEye: { value: eye ? 1 : 0 }, uLook: { value: new THREE.Vector2(0, 0) }, uBlink: { value: 0 },
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      varying vec2 vUv; uniform vec3 uTop, uBot, uAcc; uniform float uTime, uEye, uBlink; uniform vec2 uLook;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float noise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+      float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.5; } return v; }
+      void main(){
+        vec2 uv = vUv;
+        float t = smoothstep(0.0, 1.0, uv.y);
+        vec3 c = mix(uBot, uTop, t);
+        // swirling clouds around the centre (posterised for a cel look)
+        vec2 cp = (uv - vec2(0.5, 0.72)) * vec2(2.6, 1.0);
+        float ang = atan(cp.y, cp.x), rad = length(cp);
+        vec2 sw = vec2(ang * 1.2 + rad * 3.0 - uTime * 0.02, rad * 5.0);
+        float n = fbm(vec2(uv.x * 5.0 + uTime * 0.008, uv.y * 3.0) + sw * 0.35 * uEye);
+        float band = floor(n * 5.0) / 5.0;
+        c = mix(c, mix(uBot, uAcc, 0.25) * 1.25, smoothstep(0.35, 0.9, band) * 0.55 * (1.0 - t * 0.4));
+        if (uEye > 0.5) {
+          // almond eye shape
+          vec2 e = (uv - vec2(0.5, 0.74)) * vec2(2.4, 1.0);
+          float open = 1.0 - uBlink;
+          float lid = 0.11 * open * (1.0 - pow(abs(e.x) / 0.36, 2.0));
+          float inEye = step(abs(e.x), 0.36) * step(abs(e.y), lid);
+          vec2 ip = e - uLook * 0.08;
+          float iris = smoothstep(0.075, 0.068, length(ip));
+          float pupil = smoothstep(0.016, 0.012, abs(ip.x)) * step(length(ip), 0.06);
+          vec3 sclera = mix(vec3(0.55, 0.58, 0.52), uBot * 1.4, 0.5);
+          vec3 ec = sclera;
+          ec = mix(ec, uAcc * 0.9, iris);
+          ec = mix(ec, vec3(0.02), pupil);
+          // veins
+          ec *= 1.0 - 0.25 * step(0.86, fbm(e * 40.0)) * (1.0 - iris);
+          c = mix(c, ec, inEye);
+          // dark lid line and glow
+          float edge = step(abs(e.x), 0.36) * smoothstep(0.012, 0.0, abs(abs(e.y) - lid)) ;
+          c = mix(c, vec3(0.02), edge * 0.85);
+          c += uAcc * 0.18 * smoothstep(0.5, 0.0, length(e)) * open;
+        } else {
+          vec2 d = (uv - vec2(0.74, 0.74)) * vec2(2.4, 1.0);
+          float r = length(d);
+          c = mix(c, uAcc * 1.05, step(r, 0.06));
+          c += uAcc * 0.22 * smoothstep(0.3, 0.06, r);
+        }
+        float s = step(0.9975, hash(floor(uv * vec2(420.0, 180.0)))) * t;
+        c += s * 0.5;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+    depthWrite: false, fog: false,
+  });
+}
+
+function addSky(p, eye) {
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(560, 220), skyMaterial(p.skyTop, p.skyBot, p.accent, eye));
+  sky.position.set(0, 55, -160);
+  R.world.add(sky);
+  SCENE.sky = sky;
+  let blinkT = 4;
+  R.animated.push((t, dt) => {
+    sky.material.uniforms.uTime.value = t;
+    if (eye) {
+      blinkT -= dt;
+      const u = sky.material.uniforms;
+      if (blinkT < 0) { u.uBlink.value = Math.min(1, u.uBlink.value + dt * 10); if (blinkT < -0.15) { blinkT = 3 + Math.random() * 6; } }
+      else u.uBlink.value = Math.max(0, u.uBlink.value - dt * 8);
+      if (SCENE.lookAt) u.uLook.value.lerp(SCENE.lookAt, Math.min(1, dt * 2));
+    }
+  });
+}
+
+function atmosphere(p, fogNear = 40, fogFar = 140) {
+  R.scene.fog.color.setHex(p.fog);
+  R.scene.fog.near = fogNear; R.scene.fog.far = fogFar;
+  R.scene.background.setHex(p.skyTop);
+  R.rimColor.setHex(p.accent);
+  R.hemi.color.setHex(0x8fa89a).lerp(new THREE.Color(p.accent), 0.3);
+  R.hemi.groundColor.setHex(0x1a1014);
+  R.keyLight.color.setHex(0xcfe0d4).lerp(new THREE.Color(p.accent), 0.25);
+}
+
+// Painted backdrop (if the art exists): a big plane far behind everything.
+function paintedBackdrop(key, z = -60, w = 150, h = 84, y = 22) {
+  const url = ART.get(key);
+  if (!url) return false;
+  const t = new THREE.TextureLoader().load(url);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, fog: false }));
+  m.position.set(0, y, z);
+  m.renderOrder = -1;
+  R.world.add(m);
+  return true;
+}
+
+// ---------- Reusable props ----------
+function stoneMat(c, k = 1) { return toon(new THREE.Color(c).multiplyScalar(k), { map: stoneBlocks(), rimStr: 0.22 }); }
+function grungeMat(c, k = 1, rim = 0.25) { return toon(new THREE.Color(c).multiplyScalar(k), { map: grunge(), rimStr: rim }); }
+
+function pillar(x, z, h, mat, w = 1.4) {
+  const g = new THREE.Group();
+  const shaft = inked(G.cyl8, mat, true, 0.05); shaft.scale.set(w, h, w); shaft.position.y = h / 2; g.add(shaft);
+  const base = inked(G.box, mat, true, 0.05); base.scale.set(w * 1.5, 0.9, w * 1.5); base.position.y = 0.45; g.add(base);
+  const cap = inked(G.box, mat, true, 0.05); cap.scale.set(w * 1.6, 0.7, w * 1.6); cap.position.y = h - 0.3; g.add(cap);
+  // thin engaged columns for a gothic cluster look
+  for (const dx of [-1, 1]) { const c = inked(G.cyl8, mat, true, 0.04); c.scale.set(w * 0.32, h, w * 0.32); c.position.set(dx * w * 0.55, h / 2, w * 0.2); g.add(c); }
+  g.position.set(x, 0, z);
+  R.world.add(g);
+  return g;
+}
+
+function banner(x, y, z, w, h, color, kind, sway = true) {
+  const mat = new THREE.MeshToonMaterial({ map: emblem(color, '#b89a52', true, kind), gradientMap: R.ramp, side: THREE.DoubleSide, alphaTest: 0.5 });
+  const geo = new THREE.PlaneGeometry(w, h, 1, 8);
+  geo.translate(0, -h / 2, 0);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  R.world.add(m);
+  // rod
+  const rod = new THREE.Mesh(G.box, toon(0x2a2018)); rod.scale.set(w * 1.2, 0.1, 0.1); rod.position.set(x, y + 0.05, z); R.world.add(rod);
+  if (sway) {
+    const pos = geo.attributes.position, base = pos.array.slice();
+    const ph = Math.random() * 6;
+    R.animated.push((t) => {
+      for (let i = 0; i < pos.count; i++) {
+        const yy = base[i * 3 + 1];
+        const k = -yy / h;
+        pos.array[i * 3 + 2] = base[i * 3 + 2] + Math.sin(t * 1.3 + ph + k * 3) * 0.12 * k;
+        pos.array[i * 3] = base[i * 3] + Math.sin(t * 0.9 + ph + k * 2) * 0.05 * k;
+      }
+      pos.needsUpdate = true;
+    });
+  }
+  return m;
+}
+
+const flameMat = () => new THREE.SpriteMaterial({ map: glow(), color: 0xffb060, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+const greenGlowMat = () => new THREE.SpriteMaterial({ map: glow(), color: 0x8cff9c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+
+function candles(x, z, n, rng, base = 0) {
+  const wax = toon(0xd8ccb0, { rimStr: 0.3 });
+  const sprites = [];
+  for (let i = 0; i < n; i++) {
+    const h = 0.4 + rng() * 1.1;
+    const c = inked(G.cyl8, wax, true, 0.02);
+    c.scale.set(0.16, h, 0.16);
+    const cx = x + (rng() - 0.5) * 2.2, cz = z + (rng() - 0.5) * 1.2;
+    c.position.set(cx, base + h / 2, cz);
+    R.world.add(c);
+    const f = new THREE.Sprite(flameMat());
+    f.scale.set(0.5, 0.7, 1);
+    f.position.set(cx, base + h + 0.18, cz);
+    R.world.add(f);
+    sprites.push(f);
+  }
+  const ph = rng() * 10;
+  R.animated.push((t) => { for (let i = 0; i < sprites.length; i++) { const k = 0.85 + Math.sin(t * 11 + i * 2.1 + ph) * 0.1 + Math.sin(t * 23 + i) * 0.05; sprites[i].scale.set(0.45 * k, 0.7 * k, 1); } });
+}
+
+function lantern(x, y, z, green = true) {
+  const g = new THREE.Group();
+  const frame = toon(0x1a1a1a, { rimStr: 0.6 });
+  const body = inked(G.box, frame, true, 0.02); body.scale.set(0.5, 0.7, 0.5); g.add(body);
+  const top = inked(G.cone4, frame, true, 0.02); top.scale.set(0.5, 0.35, 0.5); top.position.y = 0.52; g.add(top);
+  const inner = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: green ? 0x9dffb0 : 0xffc070 })); inner.scale.set(0.38, 0.52, 0.52); g.add(inner);
+  const s = new THREE.Sprite(green ? greenGlowMat() : flameMat()); s.scale.set(3.2, 3.2, 1); g.add(s);
+  g.position.set(x, y, z);
+  R.world.add(g);
+  const ph = Math.random() * 6;
+  R.animated.push((t) => { const k = 0.9 + Math.sin(t * 5 + ph) * 0.06 + Math.sin(t * 17 + ph) * 0.04; s.scale.set(3.2 * k, 3.2 * k, 1); });
+  return g;
+}
+
+function rubbleForeground(p, rng, count = 10) {
+  const mat = grungeMat(p.stone, 0.45, 0.35);
+  for (let i = 0; i < count; i++) {
+    const r = inked(rng() < 0.5 ? G.box : G.rock, mat, true, 0.05);
+    const s = 0.8 + rng() * 2.2;
+    r.scale.set(s * (1 + rng()), s * 0.7, s);
+    r.rotation.set(rng() * 0.5, rng() * 6, rng() * 0.5);
+    const side = i % 2 ? 1 : -1;
+    r.position.set(side * (12 + rng() * 12) + (rng() - 0.5) * 6, s * 0.2, 7 + rng() * 6);
+    R.world.add(r);
+  }
+}
+
+function dust(color = 0x9dffb0, n = 70) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 50; pos[i * 3 + 1] = Math.random() * 14; pos[i * 3 + 2] = (Math.random() - 0.5) * 16; }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size: 0.09, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  R.world.add(pts);
+  R.animated.push((t, dt) => {
+    for (let i = 0; i < n; i++) {
+      pos[i * 3 + 1] += dt * (0.2 + (i % 5) * 0.05);
+      pos[i * 3] += Math.sin(t * 0.5 + i) * dt * 0.2;
+      if (pos[i * 3 + 1] > 14) pos[i * 3 + 1] = 0;
+    }
+    geo.attributes.position.needsUpdate = true;
+  });
+}
+
+function floor(p, w = 160, tint = 1) {
+  const t = cobbles().clone(); t.needsUpdate = true; t.repeat.set(w / 6, 30 / 6);
+  const fm = toon(new THREE.Color(p.ground).multiplyScalar(1.7 * tint), { map: t, rimStr: 0.05 });
+  const f = new THREE.Mesh(new THREE.BoxGeometry(w, 2, 40), fm);
+  f.position.set(0, -1, -6);
+  R.world.add(f);
+  // wet sheen: a few long translucent streaks catching the window light
+  const sheenMat = new THREE.MeshBasicMaterial({ color: p.accent, transparent: true, opacity: 0.08, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Mesh(G.plane, sheenMat);
+    s.rotation.x = -Math.PI / 2;
+    s.scale.set(2 + Math.random() * 5, 0.6 + Math.random() * 1.2, 1);
+    s.position.set(-30 + i * 7.5 + Math.random() * 3, 0.03, -4 + Math.random() * 7);
+    R.world.add(s);
+  }
+}
+
+function statue(x, z, s, mat, halo = true) {
+  const g = new THREE.Group();
+  const ped = inked(G.box, mat, true, 0.05); ped.scale.set(2.4, 1.6, 2); ped.position.y = 0.8; g.add(ped);
+  const robe = inked(G.cone, mat, true, 0.05); robe.scale.set(1.9, 4.4, 1.5); robe.position.y = 3.8; g.add(robe);
+  const sh = inked(G.sph, mat, true, 0.05); sh.scale.set(1.5, 1.0, 1.1); sh.position.y = 5.6; g.add(sh);
+  const hood = inked(G.cone, mat, true, 0.05); hood.scale.set(1.0, 1.4, 1.0); hood.position.y = 6.6; g.add(hood);
+  const face = new THREE.Mesh(G.sph, toon(0x050505)); face.scale.set(0.55, 0.65, 0.3); face.position.set(0, 6.35, 0.38); g.add(face);
+  const book = inked(G.box, mat, true, 0.04); book.scale.set(0.9, 1.1, 0.25); book.position.set(0, 4.8, 0.85); book.rotation.x = -0.2; g.add(book);
+  if (halo) {
+    const gold = toon(0xb89a52, { rimStr: 0.8, emissive: 0x3a2a08, emissiveIntensity: 0.6 });
+    const ring = inked(new THREE.TorusGeometry(1.3, 0.07, 6, 32), gold, true, 0.02); ring.position.set(0, 6.7, -0.4); g.add(ring);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      const ray = new THREE.Mesh(G.box, gold); ray.scale.set(0.12, 0.7 + (i % 2) * 0.4, 0.05);
+      ray.position.set(Math.cos(a) * 1.75, 6.7 + Math.sin(a) * 1.75, -0.4); ray.rotation.z = a - Math.PI / 2; g.add(ray);
+    }
+  }
+  g.scale.setScalar(s);
+  g.position.set(x, 0, z);
+  R.world.add(g);
+  return g;
+}
+
+function vines(x, y0, z, h, rng) {
+  const mat = toon(0x2f4a2c, { rimStr: 0.5 });
+  for (let i = 0; i < 9; i++) {
+    const l = new THREE.Mesh(G.sph, mat);
+    l.scale.set(0.5 + rng() * 0.5, 0.25, 0.2);
+    l.position.set(x + Math.sin(i * 1.7) * 0.6, y0 + i * (h / 9), z + 0.8);
+    l.rotation.z = rng() * 3;
+    R.world.add(l);
+  }
+}
+
+function godRay(x, y, z, w, h, color) {
+  const m = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.scale.set(w, h, 1);
+  m.position.set(x, y, z);
+  m.rotation.z = -0.35;
+  R.world.add(m);
+  const ph = Math.random() * 6;
+  R.animated.push((t) => { m.material.opacity = 0.055 + Math.sin(t * 0.7 + ph) * 0.02; });
+}
+
+// ---------- Arena: cathedral interior ----------
+function cathedral(world, rng) {
+  const p = world.palette;
+  const sm = stoneMat(p.stone, 1.25), smDark = stoneMat(p.stone, 0.85);
+  floor(p, 180, 1);
+  // back wall
+  const wall = new THREE.Mesh(G.box, sm); wall.scale.set(200, 40, 2); wall.position.set(0, 20, -20); R.world.add(wall);
+  // windows in the back wall, with light shafts
+  const glassCols = [['#a12a2a', '#3f8a5a', '#2c5a6a', '#c9a24a'], ['#3f8a5a', '#2a6a4a', '#a12a2a', '#7aa08a'], ['#8e1b1b', '#5a2a3a', '#3f8a5a', '#c9a24a']];
+  for (let i = -4; i <= 4; i++) {
+    const x = i * 10 + 5;
+    const gm = new THREE.MeshBasicMaterial({ map: stainedGlass(i + 7, glassCols[(i + 9) % 3]), fog: false });
+    const w = new THREE.Mesh(G.plane, gm); w.scale.set(4.2, 9.5, 1); w.position.set(x, 11, -18.9); R.world.add(w);
+    const fr = inked(G.arch, smDark, true, 0.04); fr.scale.set(2.25, 2.4, 2.5); fr.position.set(x, 13.6, -18.7); R.world.add(fr);
+    godRay(x + 3, 7, -10, 4, 20, i % 2 ? 0x9dffb0 : 0xff9a9a);
+  }
+  // back row of pillars with arches
+  for (let i = -5; i <= 5; i++) {
+    pillar(i * 10, -13, 24, sm, 1.7);
+    if (i < 5) { const a = inked(G.arch, sm, true, 0.05); a.scale.set(5, 4.5, 5); a.position.set(i * 10 + 5, 19, -13); R.world.add(a); }
+    if (rng() < 0.6) vines(i * 10, 0.5, -13, 10 + rng() * 8, rng);
+  }
+  // mid row of thick pillars framing the lane
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 13 + (i === 0 ? 6.5 : 0);
+    pillar(x, -6.5, 26, smDark, 2.0);
+    if (rng() < 0.85) banner(x + 1.6, 15, -5.4, 2.0, 6.5, rng() < 0.7 ? '#6e1a1a' : '#2c3a32', world.id === 'oruth' ? 'bell' : 'cross');
+  }
+  // hooded statue with halo, candles and altar steps
+  const statX = -8 + rng() * 6;
+  statue(statX, -11, 1.25, stoneMat(p.stone, 1.0));
+  for (let s = 0; s < 3; s++) { const st = inked(G.box, smDark, true, 0.04); st.scale.set(10 - s * 2.5, 0.5, 4 - s); st.position.set(statX, 0.25 + s * 0.5, -10 + s * 0.4); R.world.add(st); }
+  candles(statX - 4, -9.5, 7, rng, 0.5);
+  candles(statX + 4, -9.5, 6, rng, 0.5);
+  candles(18, -8, 6, rng, 0);
+  candles(-24, -8, 5, rng, 0);
+  const warm = new THREE.PointLight(0xffa050, 18, 14, 1.8); warm.position.set(statX, 3, -7); R.world.add(warm);
+  const cold = new THREE.PointLight(p.accent, 22, 26, 1.5); cold.position.set(10, 9, -12); R.world.add(cold);
+  const ph = rng() * 6; R.animated.push((t) => { warm.intensity = 16 + Math.sin(t * 9 + ph) * 2 + Math.sin(t * 21) * 1.2; });
+  rubbleForeground(p, rng, 12);
+  dust(p.accent, 80);
+}
+
+// ---------- Arena: outdoor (marsh, woods, steppe) ----------
+function outdoor(world, rng) {
+  const p = world.palette;
+  addSky(p, false);
+  floor(p, 220, 0.9);
+  const style = world.style;
+  for (let layer = 0; layer < 3; layer++) {
+    const z = [-95, -60, -30][layer];
+    const count = [24, 18, 12][layer];
+    const span = [300, 220, 150][layer];
+    const mat = grungeMat(p.stone, [0.5, 0.7, 0.95][layer], 0.3);
+    for (let i = 0; i < count; i++) {
+      const x = (i / count - 0.5) * span + (rng() - 0.5) * 8;
+      outdoorProp(style, x, z + (rng() - 0.5) * 6, mat, rng, layer, p);
+    }
+  }
+  if (style === 'marsh') {
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 60), toon(new THREE.Color(p.skyBot).multiplyScalar(1.1), { rimStr: 0.6, transparent: true, opacity: 0.8 }));
+    water.rotation.x = -Math.PI / 2; water.position.set(0, 0.2, -42); R.world.add(water);
+  }
+  // gallows / poles near the lane
+  const wm = toon(0x3a2c22, { map: wood(), rimStr: 0.3 });
+  for (let i = 0; i < 4; i++) {
+    const x = -24 + i * 16 + (rng() - 0.5) * 5;
+    const post = inked(G.box, wm, true, 0.04); post.scale.set(0.4, 7, 0.4); post.position.set(x, 3.5, -7); R.world.add(post);
+    const arm = inked(G.box, wm, true, 0.04); arm.scale.set(3, 0.35, 0.35); arm.position.set(x + 1.3, 6.8, -7); R.world.add(arm);
+    if (style !== 'steppe') {
+      const rope = new THREE.Mesh(G.box, toon(0x5a4a30)); rope.scale.set(0.05, 1.4, 0.05); rope.position.set(x + 2.4, 6, -7); R.world.add(rope);
+      const body = inked(G.box, toon(0x2a2a26), true, 0.04); body.scale.set(0.5, 1.5, 0.35); body.position.set(x + 2.4, 4.5, -7); R.world.add(body);
+      const ph = rng() * 6; R.animated.push((t) => { body.rotation.z = Math.sin(t * 0.8 + ph) * 0.06; });
+    } else {
+      const skull = inked(G.sph, toon(0xc9c2b0), true, 0.03); skull.scale.setScalar(0.6); skull.position.set(x, 7.4, -7); R.world.add(skull);
+    }
+    lantern(x + 1.2, 5.2, -6.6, true);
+  }
+  for (let i = 0; i < 3; i++) banner(-20 + i * 20 + rng() * 4, 8, -8.5, 1.6, 4.5, '#6e1a1a', 'cross');
+  rubbleForeground(p, rng, 10);
+  dust(p.accent, 50);
+}
+
+function outdoorProp(style, x, z, mat, rng, layer, p) {
+  const s = [3.2, 2.2, 1.5][layer];
+  const add = (m) => R.world.add(m);
+  if (style === 'marsh' || style === 'woods') {
+    const h = (5 + rng() * 7) * s;
+    const trunk = inked(G.cylT, mat, layer > 0, 0.05);
+    trunk.scale.set(0.5 * s, h, 0.5 * s); trunk.position.set(x, h / 2, z); trunk.rotation.z = (rng() - 0.5) * 0.15; add(trunk);
+    const nb = 2 + Math.floor(rng() * 3);
+    for (let b = 0; b < nb; b++) {
+      const br = inked(G.cylT, mat, layer > 0, 0.05);
+      const bl = (2 + rng() * 3) * s, by = h * (0.55 + rng() * 0.4), dir = rng() < 0.5 ? -1 : 1;
+      br.scale.set(0.18 * s, bl, 0.18 * s); br.position.set(x + dir * bl * 0.35, by, z); br.rotation.z = dir * -(0.8 + rng() * 0.5); add(br);
+      if (style === 'woods' && layer === 2 && rng() < 0.5) {
+        const hx = x + dir * bl * 0.6;
+        const rope = new THREE.Mesh(G.box, mat); rope.scale.set(0.03 * s, 1.2 * s, 0.03 * s); rope.position.set(hx, by - 0.6 * s, z); add(rope);
+        const body = inked(G.box, mat, true, 0.05); body.scale.set(0.35 * s, 1.1 * s, 0.25 * s); body.position.set(hx, by - 1.7 * s, z); add(body);
+      }
+    }
+    if (style === 'marsh' && rng() < 0.5) {
+      const hut = inked(G.box, mat, layer > 0, 0.05); hut.scale.set(3 * s, 2 * s, 2 * s); hut.position.set(x + 3 * s, 3.5 * s, z); add(hut);
+      const roof = inked(G.prism, mat, layer > 0, 0.05); roof.scale.set(4 * s, 1.6 * s, 2.6 * s); roof.position.set(x + 3 * s, 5.3 * s, z); add(roof);
+      const win = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: 0xffb060 })); win.scale.set(0.5 * s, 0.5 * s, 0.1); win.position.set(x + 3 * s, 3.6 * s, z + s + 0.06); add(win);
+    }
+  } else {
+    const hill = inked(G.sph, mat, layer > 0, 0.05);
+    const w = (6 + rng() * 8) * s;
+    hill.scale.set(w, (2 + rng() * 3) * s, w * 0.5); hill.position.set(x, 0, z); add(hill);
+    if (rng() < 0.6) {
+      const pole = new THREE.Mesh(G.box, mat); const h = (4 + rng() * 3) * s;
+      pole.scale.set(0.15 * s, h, 0.15 * s); pole.position.set(x + 2 * s, h / 2, z + 1); add(pole);
+      const skull = inked(G.sph, mat, true, 0.05); skull.scale.setScalar(0.5 * s); skull.position.set(x + 2 * s, h + 0.2 * s, z + 1); add(skull);
+    }
+    if (layer === 0 && rng() < 0.3) {
+      // burning city glow on the horizon
+      const glowS = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: 0xff5030, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      glowS.scale.set(40, 16, 1); glowS.position.set(x, 4, z + 2); add(glowS);
+    }
+  }
+}
+
+// ---------- Public: build the fight arena ----------
+export function buildArena(world) {
+  geo(); clearWorld();
+  SCENE.kind = 'arena';
+  const p = world.palette;
+  const rng = mulberry(world.id.length * 997 + world.name.length * 31 + Math.floor(Math.random() * 1000));
+  const interior = ['spires', 'cathedral', 'tombs', 'abbey'].includes(world.style);
+  if (interior) { atmosphere(p, 30, 120); cathedral(world, rng); }
+  else { atmosphere(p, 40, 150); outdoor(world, rng); }
+  paintedBackdrop('bg_' + world.id, -21.5, 156, 52, 17); // painted art is 3:1
+  // arena edges: dark stone posts so thrown bodies have walls to splat on
+  const em = stoneMat(p.stone, 0.6);
+  for (const sx of [-19, 19]) {
+    const post = inked(G.box, em, true, 0.05); post.scale.set(1.0, 9, 1.4); post.position.set(sx, 4.5, -3.2); R.world.add(post);
+    const cap = inked(G.prism, em, true, 0.05); cap.scale.set(1.6, 1.8, 1.8); cap.position.set(sx, 9.9, -3.2); R.world.add(cap);
+  }
+}
+
+// ---------- Public: build the town street ----------
+// Returns the station list: [{ id, x, label, key }]
+export function buildTown(world) {
+  geo(); clearWorld();
+  SCENE.kind = 'town';
+  const p = world.palette;
+  const rng = mulberry(world.id.length * 131 + 7);
+  atmosphere(p, 36, 160);
+  addSky(p, true);
+  floor(p, 220, 1.05);
+  const painted = paintedBackdrop('town_' + world.id, -70, 144, 48, 0.5) || paintedBackdrop('town', -70, 144, 48, 0.5); // painted art is 3:1
+
+  const plaster = toon(0x8f8a7c, { map: grunge(), rimStr: 0.2 });
+  const beam = toon(0x2a2018, { map: wood(), rimStr: 0.2 });
+  const roofM = toon(0x2e2a2c, { map: grunge(), rimStr: 0.35 });
+  const sm = stoneMat(p.stone, 1.1);
+
+  // far: cathedral silhouette with green rose window, bell tower
+  const cath = new THREE.Group();
+  const cm = grungeMat(p.stone, 0.55, 0.3);
+  const nave = inked(G.box, cm, true, 0.08); nave.scale.set(30, 18, 10); nave.position.set(0, 9, 0); cath.add(nave);
+  for (const dx of [-16, -9, 9, 16]) { const t = inked(G.box, cm, true, 0.08); t.scale.set(4, 30, 4); t.position.set(dx, 15, 0); cath.add(t); const sp = inked(G.cone4, cm, true, 0.08); sp.scale.set(3.4, 12, 3.4); sp.position.set(dx, 36, 0); sp.rotation.y = Math.PI / 4; cath.add(sp); }
+  const rose = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), new THREE.MeshBasicMaterial({ map: stainedGlass(3, ['#3f8a5a', '#7fbf8a', '#2a6a4a', '#9dffb0']), fog: false }));
+  rose.position.set(0, 12, 5.1); cath.add(rose);
+  const rg = new THREE.Sprite(greenGlowMat()); rg.scale.set(16, 16, 1); rg.position.set(0, 12, 6); cath.add(rg);
+  cath.position.set(8, 0, -75); if (!painted) R.world.add(cath);
+
+  // mid: rows of half-timbered houses (both sides, set back)
+  const houseRow = (z, n, scale, dark) => {
+    for (let i = 0; i < n; i++) {
+      const x = -60 + i * (120 / n) + (rng() - 0.5) * 3;
+      const w = (4 + rng() * 3) * scale, h = (4.5 + rng() * 4) * scale, d = 5 * scale;
+      const hm = dark ? grungeMat(0x55524a, 0.6, 0.2) : plaster;
+      const house = inked(G.box, hm, true, 0.05); house.scale.set(w, h, d); house.position.set(x, h / 2, z); R.world.add(house);
+      if (!dark) {
+        // timber beams on the facade
+        for (const bx of [-0.5, 0, 0.5]) { const b = new THREE.Mesh(G.box, beam); b.scale.set(0.25, h, 0.1); b.position.set(x + bx * w * 0.95, h / 2, z + d / 2 + 0.05); R.world.add(b); }
+        for (const by of [0.33, 0.66]) { const b = new THREE.Mesh(G.box, beam); b.scale.set(w, 0.25, 0.1); b.position.set(x, h * by, z + d / 2 + 0.05); R.world.add(b); }
+        const db = new THREE.Mesh(G.box, beam); db.scale.set(0.2, w * 0.6, 0.1); db.position.set(x - w * 0.25, h * 0.5, z + d / 2 + 0.06); db.rotation.z = 0.8; R.world.add(db);
+      }
+      const roof = inked(G.prism, roofM, true, 0.05); roof.scale.set(w * 1.45, 3 * scale, d * 1.35); roof.position.set(x, h + 1.5 * scale, z); R.world.add(roof);
+      // windows: warm or green glow
+      const nw = 1 + Math.floor(rng() * 3);
+      for (let k = 0; k < nw; k++) {
+        if (rng() < 0.3) continue;
+        const green = rng() < 0.3;
+        const win = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: green ? 0x9dffb0 : 0xffc070, fog: true }));
+        win.scale.set(0.7 * scale, 1.0 * scale, 0.1);
+        win.position.set(x + (k - (nw - 1) / 2) * w * 0.3, h * (0.45 + rng() * 0.3), z + d / 2 + 0.08);
+        R.world.add(win);
+      }
+      if (!dark && rng() < 0.35) { const ch = inked(G.box, sm, true, 0.04); ch.scale.set(0.8, 2.5, 0.8); ch.position.set(x + w * 0.3, h + 2.5 * scale, z); R.world.add(ch); }
+    }
+  };
+  if (!painted) houseRow(-50, 16, 1.5, true);
+  houseRow(-30, 12, painted ? 0.85 : 1.15, false);
+
+  // bell tower centre-back with a green-lit bell
+  if (!painted) {
+  const tw = inked(G.box, sm, true, 0.06); tw.scale.set(5, 24, 5); tw.position.set(-4, 12, -26); R.world.add(tw);
+  const tr = inked(G.cone4, roofM, true, 0.06); tr.scale.set(4.6, 7, 4.6); tr.position.set(-4, 27.5, -26); tr.rotation.y = Math.PI / 4; R.world.add(tr);
+  const opening = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: 0x0c1a10 })); opening.scale.set(2.4, 3.6, 0.1); opening.position.set(-4, 20, -23.45); R.world.add(opening);
+  const bellG = new THREE.Sprite(greenGlowMat()); bellG.scale.set(7, 7, 1); bellG.position.set(-4, 20, -23); R.world.add(bellG);
+  banner(-4, 16, -23.3, 2.2, 5, '#6e1a1a', 'bell');
+  }
+
+  // bunting between houses
+  const buntM = new THREE.MeshToonMaterial({ color: 0x6e1a1a, gradientMap: R.ramp, side: THREE.DoubleSide });
+  for (let i = 0; i < 14; i++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 3), buntM);
+    f.rotation.z = Math.PI; f.position.set(8 + i * 1.3, 11 - Math.sin(i / 13 * Math.PI) * 1.6, -16); R.world.add(f);
+  }
+
+  // crowd silhouettes milling about
+  const crowdM = toon(0x16191a, { rimStr: 0.5 });
+  const crowd = [];
+  for (let i = 0; i < 14; i++) {
+    const c = new THREE.Group();
+    const body = inked(G.cone, crowdM, true, 0.03); body.scale.set(0.9, 1.9, 0.7); body.position.y = 0.95; c.add(body);
+    const head = inked(G.sph, crowdM, true, 0.03); head.scale.setScalar(0.42); head.position.y = 2.05; c.add(head);
+    if (rng() < 0.4) { const hat = inked(G.cyl8, crowdM, true, 0.02); hat.scale.set(0.9, 0.08, 0.9); hat.position.y = 2.3; c.add(hat); }
+    c.position.set(-30 + rng() * 60, 0, -12 - rng() * 6);
+    c.userData.v = (rng() - 0.5) * 0.8;
+    R.world.add(c); crowd.push(c);
+  }
+  R.animated.push((t, dt) => { for (const c of crowd) { c.position.x += c.userData.v * dt; if (Math.abs(c.position.x) > 34) c.userData.v *= -1; c.position.y = Math.abs(Math.sin(t * 3 + c.position.x)) * 0.05; } });
+
+  // ---- Stations ----
+  const stations = [];
+  // Mission board
+  {
+    const x = -11;
+    const wm = toon(0x3a2c22, { map: wood(), rimStr: 0.3 });
+    const g = new THREE.Group();
+    for (const dx of [-2.2, 2.2]) { const post = inked(G.box, wm, true, 0.04); post.scale.set(0.35, 4.6, 0.35); post.position.set(dx, 2.3, 0); g.add(post); }
+    const board = inked(G.box, wm, true, 0.04); board.scale.set(4.8, 2.8, 0.2); board.position.set(0, 3, 0); g.add(board);
+    const roof = inked(G.prism, roofM, true, 0.04); roof.scale.set(6.6, 1.1, 1.6); roof.position.set(0, 4.95, 0); g.add(roof);
+    const titles = ['WANTED', 'BY DECREE', 'TITHE', 'HERESY'];
+    for (let i = 0; i < 3; i++) {
+      const pm = new THREE.MeshToonMaterial({ map: parchment(i + 1, titles[i]), gradientMap: R.ramp });
+      const paper = new THREE.Mesh(G.plane, pm); paper.scale.set(1.25, 1.7, 1); paper.position.set(-1.5 + i * 1.5, 3, 0.12); paper.rotation.z = (rng() - 0.5) * 0.1; g.add(paper);
+    }
+    const sign = inked(G.box, toon(0xb8ab8c, { map: grunge() }), true, 0.03); sign.scale.set(3.4, 0.6, 0.1); sign.position.set(0, 4.65, 0.25); g.add(sign);
+    g.position.set(x, 0, -3.5);
+    R.world.add(g);
+    lantern(x + 2.9, 4.6, -3.1, true);
+    stations.push({ id: 'missions', x, label: 'Mission Board', verb: 'View missions' });
+  }
+  // Smith
+  {
+    const x = 3;
+    const wm = toon(0x3a2c22, { map: wood(), rimStr: 0.3 });
+    const g = new THREE.Group();
+    const back = inked(G.box, sm, true, 0.04); back.scale.set(6, 4, 1); back.position.set(0, 2, -1.6); g.add(back);
+    for (const dx of [-2.8, 2.8]) { const post = inked(G.box, wm, true, 0.04); post.scale.set(0.3, 4.2, 0.3); post.position.set(dx, 2.1, 0.8); g.add(post); }
+    const awn = new THREE.Mesh(G.box, new THREE.MeshToonMaterial({ color: 0x6b6150, gradientMap: R.ramp, map: grunge() })); awn.scale.set(6.6, 0.15, 3.2); awn.position.set(0, 4.3, -0.3); awn.rotation.x = 0.18; g.add(awn);
+    const forge = inked(G.box, sm, true, 0.04); forge.scale.set(1.8, 1.6, 1.4); forge.position.set(-1.4, 0.8, -0.6); g.add(forge);
+    const fire = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: 0xff7a30 })); fire.scale.set(1.0, 0.5, 0.2); fire.position.set(-1.4, 1.2, 0.12); g.add(fire);
+    const fs = new THREE.Sprite(flameMat()); fs.scale.set(4, 4, 1); fs.position.set(-1.4, 1.4, 0.4); g.add(fs);
+    const anvil = inked(G.box, toon(0x2a2c2e, { rimStr: 0.8 }), true, 0.03); anvil.scale.set(1.0, 0.45, 0.5); anvil.position.set(1.2, 0.95, 0.2); g.add(anvil);
+    const ab = inked(G.box, toon(0x2a2c2e), true, 0.03); ab.scale.set(0.5, 0.7, 0.4); ab.position.set(1.2, 0.35, 0.2); g.add(ab);
+    for (let i = 0; i < 5; i++) { const tool = new THREE.Mesh(G.box, toon(0x1a1a1a, { rimStr: 0.8 })); tool.scale.set(0.08, 0.9, 0.08); tool.position.set(-2 + i * 0.5, 2.9, -1.05); g.add(tool); }
+    const wheel = inked(new THREE.CylinderGeometry(0.6, 0.6, 0.2, 14), sm, true, 0.03); wheel.rotation.x = Math.PI / 2; wheel.position.set(3.6, 0.8, 0.4); g.add(wheel);
+    const sign = inked(G.box, toon(0x5a1a1a, { map: grunge() }), true, 0.03); sign.scale.set(2.2, 0.6, 0.1); sign.position.set(0, 3.7, 1.1); g.add(sign);
+    g.position.set(x, 0, -3.8);
+    R.world.add(g);
+    const fl = new THREE.PointLight(0xff7a30, 20, 10, 1.6); fl.position.set(x - 1.4, 1.8, -2.4); R.world.add(fl);
+    R.animated.push((t) => { fl.intensity = 18 + Math.sin(t * 13) * 3 + Math.sin(t * 29) * 2; fs.scale.setScalar(3.6 + Math.sin(t * 15) * 0.4); });
+    stations.push({ id: 'smith', x, label: 'Smith', verb: 'Upgrade host' });
+  }
+  // Advisor shrine
+  {
+    const x = 16;
+    const g = new THREE.Group();
+    const niche = inked(G.box, sm, true, 0.05); niche.scale.set(5.5, 7, 1.6); niche.position.set(0, 3.5, -1.2); g.add(niche);
+    const arch = inked(G.arch, sm, true, 0.04); arch.scale.set(1.9, 1.9, 4); arch.position.set(0, 4.8, -0.3); g.add(arch);
+    R.world.add(g);
+    g.position.set(x, 0, -3.8);
+    statue(x, -4.4, 0.62, stoneMat(0x6a6e66, 1.0));
+    candles(x - 1.8, -2.6, 6, rng, 0);
+    candles(x + 1.8, -2.6, 6, rng, 0);
+    lantern(x - 3.4, 5.2, -3, true);
+    lantern(x + 3.4, 5.2, -3, true);
+    const ban1 = banner(x - 4.2, 6.5, -2.3, 1.2, 3.6, '#c9c2b0', 'eye');
+    stations.push({ id: 'advisors', x, label: 'Advisor Shrine', verb: 'Consult the dead' });
+  }
+  // The leaving altar: a dark well in the square
+  {
+    const x = -22;
+    const well = inked(G.cyl8, sm, true, 0.05); well.scale.set(2.6, 1.2, 2.6); well.position.set(x, 0.6, -2.6); R.world.add(well);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(1.1, 16), new THREE.MeshBasicMaterial({ color: 0x020302 })); hole.rotation.x = -Math.PI / 2; hole.position.set(x, 1.22, -2.6); R.world.add(hole);
+    const cross = inked(G.box, sm, true, 0.03); cross.scale.set(0.25, 1.8, 0.25); cross.position.set(x, 2.1, -2.6); R.world.add(cross);
+    const cb = inked(G.box, sm, true, 0.03); cb.scale.set(1, 0.22, 0.22); cb.position.set(x, 2.5, -2.6); R.world.add(cb);
+    const wg = new THREE.Sprite(greenGlowMat()); wg.scale.set(3, 3, 1); wg.position.set(x, 1.4, -2.6); R.world.add(wg);
+    stations.push({ id: 'leave', x, label: 'The Black Well', verb: 'Leave this body' });
+  }
+  // foreground: barrels, fence posts, gate
+  const wm = toon(0x2a2018, { map: wood(), rimStr: 0.35 });
+  for (let i = 0; i < 6; i++) {
+    const x = -30 + i * 11 + (rng() - 0.5) * 4;
+    const b = inked(new THREE.CylinderGeometry(0.55, 0.5, 1.1, 10), wm, true, 0.04); b.position.set(x, 0.55, 5.5 + rng() * 1.5); R.world.add(b);
+    if (rng() < 0.5) { const c = inked(G.box, wm, true, 0.04); c.scale.set(0.9, 0.9, 0.9); c.position.set(x + 1.1, 0.45, 5.8); c.rotation.y = rng(); R.world.add(c); }
+  }
+  dust(p.accent, 40);
+  SCENE.stations = stations;
+  return stations;
+}
+
+// ---------- Public: a quiet void scene for menus ----------
+export function buildVoid(palette) {
+  geo(); clearWorld();
+  SCENE.kind = 'void';
+  atmosphere(palette, 30, 140);
+  addSky(palette, true);
+  const fm = toon(new THREE.Color(palette.ground).multiplyScalar(0.9), { map: grunge(), rimStr: 0.1 });
+  const f = new THREE.Mesh(new THREE.BoxGeometry(200, 2, 60), fm); f.position.set(0, -1, -10); R.world.add(f);
+  const rng = mulberry(5);
+  const cm = grungeMat(palette.stone, 0.5, 0.3);
+  for (let i = 0; i < 30; i++) {
+    const s = inked(G.box, cm, true, 0.06);
+    const h = 8 + rng() * 26, w = 2 + rng() * 4;
+    s.scale.set(w, h, w); s.position.set(-90 + i * 6 + rng() * 3, h / 2, -40 - rng() * 30); R.world.add(s);
+    const sp = inked(G.cone4, cm, true, 0.06); sp.scale.set(w * 0.9, w * 2.6, w * 0.9); sp.rotation.y = Math.PI / 4; sp.position.set(s.position.x, h + w * 1.3, s.position.z); R.world.add(sp);
+  }
+  dust(palette.accent, 60);
+}
