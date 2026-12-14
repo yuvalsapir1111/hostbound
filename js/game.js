@@ -342,7 +342,9 @@ export class Game {
   }
 
   // ---------- the Tower: floor after floor, a year a floor, the pot is lost with the host ----------
-  towerOpen() { return !this.run.tutorial || this.run.missionsDone >= 4; }
+  static TOWER_YEAR = 10; static TOWER_SHUT = 5;
+  towerWait() { const r = this.run; return Math.max(0, Math.ceil(Math.max(Game.TOWER_YEAR - r.year, (r.towerShutUntil || 0) - r.year))); }
+  towerOpen() { return this.towerWait() === 0; }
   startTower() {
     this.run.tower = { floor: 0, le: 0, xp: 0, relics: [], hpFrac: 1 };
     return this.towerFloor();
@@ -376,7 +378,7 @@ export class Game {
       const fateAge = h.fate.cause === 'age' ? h.lifespan : h.fate.age;
       if (h.age >= Math.min(fateAge, h.lifespan) && !(h.fate.cause === 'plague' && h.upgrades.leech)) { rep.hostDied = true; rep.cause = h.fate.cause; }
     } else { rep.hostDied = true; rep.cause = 'battle'; }
-    if (rep.hostDied) { rep.lost = { ...t }; r.tower = null; this.endHost(rep.cause); }
+    if (rep.hostDied) { rep.lost = { ...t }; r.tower = null; this.endHost(rep.cause); r.towerShutUntil = r.year + Game.TOWER_SHUT; rep.shut = Game.TOWER_SHUT; }
     rep.runEnd = this.checkRunEnd(rep);
     this.saveRun();
     return rep;

@@ -27,7 +27,21 @@ export class UI {
     this.tctx = this.trailCanvas.getContext('2d');
     this.trails = [];
     this.resizeTrail();
-    window.addEventListener('resize', () => this.resizeTrail());
+    window.addEventListener('resize', () => { this.resizeTrail(); this.fitLabels(); });
+    // one shared hover tip for anything with data-tip, kept inside the screen
+    const tip = document.createElement('div'); tip.id = 'tipbox'; document.body.appendChild(tip); let tipEl = null;
+    setInterval(() => { if (tipEl && !tipEl.isConnected) { tipEl = null; tip.classList.remove('on'); } }, 250); // the screen changed under the tip
+    const placeTip = (el) => {
+      tipEl = el; const s = el?.dataset.tip; if (!s) { tip.classList.remove('on'); return; }
+      tip.textContent = s; tip.classList.add('on');
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 8;
+      let x = r.left + r.width / 2 - w / 2, y = r.top - h - 8;
+      if (y < m) y = r.bottom + 8; // no room above: show below
+      x = Math.max(m, Math.min(innerWidth - w - m, x)); y = Math.max(m, Math.min(innerHeight - h - m, y));
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    };
+    document.addEventListener('mouseover', (e) => placeTip(e.target.closest?.('[data-tip]')));
+    document.addEventListener('pointerdown', () => tip.classList.remove('on'));
     // every screen is laid out at 1600x900 and scaled to the window, so nothing is cropped on any size or rotation
     this.fit();
     window.addEventListener('resize', () => this.fit());
@@ -192,7 +206,8 @@ export class UI {
       boss: ['BOSS', `<div class="tc-row"><div class="tc-i bad">${GLYPH.boss}<span>boss</span></div><div class="tc-i fav">${GLYPH.favour}<b>+favour</b><span>goal</span></div></div>`],
     };
     // the abstract rules play as little scenes instead of icon rows
-    const SC = { essence: 'kill → fire → body', goal: 'win → boss → kill', aging: 'old → dead', wager: 'bet more, win more', advisors: 'ghosts see death' };
+    C.tower = ['THE TOWER', ''];
+    const SC = { tower: 'climb → cash out', essence: 'kill → fire → body', goal: 'win → boss → kill', aging: 'old → dead', wager: 'bet more, win more', advisors: 'ghosts see death' };
     for (const k in SC) if (C[k]) C[k][1] = `${lessonScene(k)}<div class="tc-cap">${SC[k]}</div>`;
     let i = 0;
     const show = () => {
@@ -206,6 +221,22 @@ export class UI {
   }
 
   // ---------- the Tower ----------
+  // the Tower's door: the rules as a picture, then climb
+  panelTower() {
+    const g = this.game;
+    this.panel(`<h2>${GLYPH.tower} The Tower</h2>
+      <div class="tw-panel">${lessonScene('tower')}
+        <div class="tw-rules">
+          <div><span>${GLYPH.up}</span><b>Climb</b></div>
+          <div><span>${GLYPH.hourglass}</span><b>+1</b><small>year a floor</small></div>
+          <div class="rel"><span>${GLYPH.relic}</span><b>×5</b><small>relic each 5</small></div>
+          <div class="bad"><span>${GLYPH.skull}</span><b>✕</b><small>die = lose all</small><small>shut 5 years</small></div>
+        </div>
+        <button class="btn red big nudge" data-act="tower">${GLYPH.up} Climb</button>
+      </div>`, false);
+    this.act('tower', () => { this.over.innerHTML = ''; this.app.startTower(); });
+  }
+
   towerDoor() {
     const g = this.game;
     return g.towerOpen() ? `<div class="tower-door frame" data-act="tower" title="Climb floor after floor. Each floor ages the host 1 year. Cash out between floors. If the host dies in the Tower, the pot is lost.">
@@ -244,7 +275,7 @@ export class UI {
     this.over.innerHTML = `<div class="lord tcard-wrap" data-act="tEnd"><div class="tcard">
       <div class="tc-t">${won ? 'YOU CARRY IT DOWN' : 'THE TOWER KEEPS IT ALL'}</div>
       <div class="tc-row ${won ? '' : 'lost'}"><div class="tc-i">${GLYPH.tower}<b>${t.floor}</b><span>floors</span></div><div class="tc-i ess">${GLYPH.essence}<b>${won ? '+' : '✕ '}${t.le}</b><span>essence</span></div><div class="tc-i">${GLYPH.xp}<b>${won ? '+' : '✕ '}${t.xp}</b><span>XP</span></div>${t.relics.map(k => `<div class="tc-i fav">${GLYPH[RELICS[k].icon] || GLYPH.relic}<b>${won ? '' : '✕ '}${esc(RELICS[k].name)}</b><span>${esc(RELICS[k].desc)}</span></div>`).join('')}</div>
-    </div><div class="lord-hint">${TAP}</div></div>`;
+    ${won ? '' : `<div class="tw-shut">${GLYPH.lock}${GLYPH.tower}<b>5</b>${GLYPH.hourglass}</div>`}</div><div class="lord-hint">${TAP}</div></div>`;
     this.act('tEnd', () => { this.over.innerHTML = ''; done(); });
   }
 
@@ -434,11 +465,18 @@ export class UI {
       ? `<div class="hspot ${coach(s.id) ? 'coach' : ''}" data-act="tab" data-arg="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%"></div>
 ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"></div>` : ""}      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${g.run.tutorial ? TAG[s.id] : s.name}</div><div class="hv" ${g.run.tutorial ? "style=\"display:none\"" : ""}>${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
       : `<div class="hshut" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%"></div>`).join('');
+    // the Tower: its own building, open from year 10, shut for a while after a death inside
+    const tWait = g.towerWait(), tOpen = tWait === 0;
+    const towerSpot = `<div class="tower-spot ${tOpen ? 'open' : 'shut'}" data-act="towerSpot" data-tip="${tOpen ? 'Climb for big prizes' : `Opens in ${tWait} years`}" style="left:17.5%;top:7%;width:11%;height:30%">${towerArt(tOpen)}${tOpen ? '' : `<div class="tw-wait">${GLYPH.lock}<b>${tWait}</b>${GLYPH.hourglass}</div>`}</div>
+      <div class="hlabel tower-label" style="left:23%;top:2.5%"><div class="hn plaque">${g.run.tutorial ? 'Tower' : 'The Tower'}</div></div>`;
+    requestAnimationFrame(() => this.fitLabels()); document.fonts?.ready.then(() => this.fitLabels()); setTimeout(() => this.fitLabels(), 1300); // again once the title font has loaded and the painting has settled
+    this.act('towerSpot', () => { if (g.towerWait() > 0) { SFX.fizzle?.(); const el = this.root.querySelector('.tower-spot'); el?.classList.remove('shake'); void el?.offsetWidth; el?.classList.add('shake'); return; } this.panelTower(); });
     const navBtn = (id, label) => open(id) ? `<button class="${coach(id) ? 'coach' : ''}" data-act="tab" data-arg="${id}">${label}</button>` : '';
     const img = portrait(h, w, g.run.parasite);
     this.root.innerHTML = `<div class="hamlet-wrap"><div class="hamlet" style="background-image:url('${art}')">
         <div class="h-eye"></div><div class="h-fog"></div><div class="h-fog b"></div>
         ${spots}
+        ${towerSpot}
       </div></div>
       <div class="screen pass">
       <div class="topbar"><div class="brand">HOSTBOUND</div><div class="stat-plaques" id="town-plaques"></div></div>
@@ -450,6 +488,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
         ${navBtn("smith", "⚒ Smith")}
         ${navBtn("advisors", "☉ Advisors")}
         ${navBtn("worm", "〰 Cathedral")}
+        ${tOpen ? `<button data-act="towerSpot">▲ Tower</button>` : ""}
         ${navBtn("ledger", "✠ Goal")}
       </div>
       ${open("leave") ? `<button class="leave-btn ${coach("leave") ? "coach" : ""}" style="pointer-events:auto" data-act="leave">Leave this body</button>` : ""}
@@ -481,6 +520,18 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     }
   }
 
+  // town labels sit on the painting, whose edges are cropped on narrow screens: slide any label back inside
+  fitLabels() {
+    const m = 10, vw = innerWidth;
+    document.querySelectorAll('.hlabel').forEach(el => {
+      el.style.transition = 'none'; el.style.setProperty('--dx', '0px'); // measure the resting place, not a transition frame
+      const r = el.getBoundingClientRect(); let dx = 0;
+      if (r.left < m) dx = m - r.left; else if (r.right > vw - m) dx = vw - m - r.right;
+      const s = r.width / (el.offsetWidth || r.width) || 1; // the UI is zoomed: convert screen px to the label's own px
+      el.style.setProperty('--dx', (dx / s).toFixed(1) + 'px');
+      void el.offsetWidth; el.style.transition = '';
+    });
+  }
   openTab(t) {
     this.game.touch(t); // the tutorial stops pointing at a place once it has been visited
     document.querySelectorAll(`[data-arg="${t}"].coach, #hl-${t}.coach`).forEach(e => e.classList.remove('coach'));
@@ -536,7 +587,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
             <div class="tiers" title="A bigger bet multiplies the Lord's favour, but brings stronger foes. Lost if the host dies.">${tierHtml(tier)}</div>
           </div>${g.isOpen("wager") ? "" : "-->"}
           <button class="btn red big go-btn ${g.run.tutorial ? "nudge" : ""}" data-act="embark">⚔ Fight</button>
-        </div>${this.towerDoor()}`);
+        </div>`);
       const s = $('#stake');
       if (s) s.addEventListener('input', (e) => { g.touch('wager'); $('.wager')?.classList.remove('coach'); stake = +e.target.value; const t = g.wagerTier(stake); $('#stake-v').textContent = stake; $('.wager .tiers').innerHTML = tierHtml(t); refreshSkulls(); });
     };
@@ -1071,6 +1122,24 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
   }
 }
 
+// The Tower on the town painting: a dark spire in the mist behind the smithy. Lit windows when open, chains when shut.
+function towerArt(open) {
+  const win = (x, y) => `<rect x="${x}" y="${y}" width="6" height="11" rx="3" fill="${open ? '#ff5a2a' : '#1a1414'}" ${open ? 'filter="url(#twGlow)"' : ''}/>`;
+  const rows = [52, 82, 112, 142, 172, 202, 232];
+  return `<svg viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="twFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.72" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="twMask"><rect width="100" height="300" fill="url(#twFade)"/></mask>
+      <filter id="twGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g mask="url(#twMask)">
+      <path d="M50 0 L64 34 H36 Z" fill="#2a262a" stroke="#0c0a0c" stroke-width="2"/>
+      <path d="M30 34 H70 V42 H66 V38 H60 V42 H54 V38 H46 V42 H40 V38 H34 V42 H30 Z" fill="#3a3438" stroke="#0c0a0c" stroke-width="1.5"/>
+      <path d="M32 42 H68 L74 300 H26 Z" fill="#3a3438" stroke="#0c0a0c" stroke-width="2"/>
+      <path d="M40 60 H46 M56 90 H62 M38 120 H44 M58 150 H64 M42 180 H48 M54 210 H60 M40 250 H46" stroke="#252024" stroke-width="2"/>
+      ${rows.map((y, i) => win(i % 2 ? 54 : 40, y)).join('')}
+      <path d="M62 60 L72 64 L70 100 L64 96 Z" fill="#8e1b1b" stroke="#0c0a0c" stroke-width="1"/>
+      ${open ? '' : `<path d="M24 90 L76 150 M76 90 L24 150 M24 170 L76 230 M76 170 L24 230" stroke="#6a6a6a" stroke-width="4" stroke-dasharray="6 3"/>`}
+    </g></svg>`;
+}
 // little animated gesture diagrams for the tutorial hints
 // little animated gesture diagrams: the trail draws itself and, in demo mode, a cursor performs it over the enemy
 function gestureSVG(kind, demo = false) {

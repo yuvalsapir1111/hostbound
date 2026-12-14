@@ -413,10 +413,10 @@ img.unknown { filter: grayscale(1) brightness(.22) contrast(1.8) !important; }
 .hspot { position: absolute; cursor: pointer; opacity: 0; transition: opacity 0.25s, filter 0.25s; filter: brightness(1.55) saturate(1.2) drop-shadow(0 0 12px rgba(157, 255, 176, 0.9));
   -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 55%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 50%, #000 55%, transparent 75%); }
 .hspot:hover { opacity: 1; }
-.hlabel { position: absolute; transform: translate(-50%, -100%); text-align: center; pointer-events: none; opacity: 0.75; transition: opacity 0.2s, transform 0.2s; white-space: nowrap; }
+.hlabel { position: absolute; transform: translate(calc(-50% + var(--dx, 0px)), -100%); text-align: center; pointer-events: none; opacity: 0.75; transition: opacity 0.2s, transform 0.2s; white-space: nowrap; }
 .hlabel .hn { font-size: 14px; padding: 4px 14px; }
 .hlabel .hv { font-style: italic; font-size: 14px; color: var(--glow); text-shadow: 0 1px 4px #000, 0 0 8px #000; opacity: 0; margin-top: 4px; transition: opacity 0.2s; }
-.hspot:hover + .hlabel { opacity: 1; transform: translate(-50%, -110%); }
+.hspot:hover + .hlabel { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), -110%); }
 .hspot:hover + .hlabel .hv { opacity: 1; }
 .host-card { position: absolute; left: 18px; bottom: 76px; display: flex; gap: 12px; align-items: center; padding: 8px 16px 8px 8px; cursor: pointer; background: rgba(8, 10, 9, 0.88); }
 .host-card:hover { box-shadow: 0 0 0 1px var(--glow), 0 0 24px rgba(157, 255, 176, 0.3); }
@@ -893,7 +893,6 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 /* stat pictures: one word underneath, a short line on hover */
 .gtile { position: relative; }
 .gtile .gw { font-family: var(--f-head); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bone); text-align: center; margin-top: 2px; white-space: nowrap; }
-.gtile[data-tip]:not([data-tip=""]):hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 220px; padding: 6px 10px; background: rgba(8, 10, 9, 0.97); border: 1px solid var(--gold); color: var(--bone); font-family: var(--f-body); font-size: 16px; line-height: 1.2; text-align: center; z-index: 30; pointer-events: none; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6); }
 .sdetail .sscene { display: block; width: 100%; height: auto; margin: 8px 0 10px; border: 1px solid var(--line); border-radius: 3px; }
 .sdetail .sdg { font-size: 20px; color: var(--glow); }
 .sdetail .sdd { font-size: 19px; }
@@ -901,3 +900,32 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .tcard .lscene { display: block; width: 560px; max-width: 100%; height: auto; margin: 10px auto 6px; border: 1px solid var(--line); border-radius: 4px; }
 .tcard .tc-cap { font-family: var(--f-head); font-size: 30px; letter-spacing: 0.1em; color: var(--glow); text-transform: uppercase; }
 .vcard .gtile .gw { font-size: 10px; letter-spacing: 0.02em; }
+/* the Tower on the town painting */
+.tower-spot { position: absolute; cursor: pointer; pointer-events: auto; transition: filter 0.2s; filter: drop-shadow(0 0 0 transparent); }
+.tower-spot svg { width: 100%; height: 100%; display: block; }
+.tower-spot.open:hover { filter: brightness(1.35) drop-shadow(0 0 14px rgba(255, 90, 42, 0.6)); }
+.tower-spot.shut { filter: brightness(0.75) saturate(0.6); cursor: not-allowed; }
+.tower-label { transform: translateX(calc(-50% + var(--dx, 0px))); pointer-events: none; text-align: center; }
+.tower-label .tw-wait { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 3px 10px; background: rgba(6, 8, 7, 0.88); border: 1px solid var(--line); color: var(--bone); font-family: var(--f-head); font-size: 20px; }
+.tower-label .tw-wait .gl { width: 20px; height: 20px; }
+.tower-label.shake { animation: spShake 0.4s; }
+.tw-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tw-panel .lscene { width: 520px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; }
+.tw-rules { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+.tw-rules > div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 90px; font-family: var(--f-head); color: var(--bone); }
+.tw-rules span .gl { width: 40px; height: 40px; }
+.tw-rules b { font-size: 22px; } .tw-rules small { font-size: 13px; color: var(--bone2); text-align: center; max-width: 140px; }
+.tw-rules .rel { color: #c9a3ff; } .tw-rules .bad { color: #e06a5a; }
+.tw-panel .btn.nudge { margin-top: 30px; }
+.panel h2 .gl { width: 1.1em; height: 1.1em; vertical-align: -0.15em; margin-right: 6px; color: var(--glow); }
+/* icons inside buttons and headings sit in the text line, never fill the box */
+.btn svg.gl, h2 svg.gl, h3 svg.gl, .section-h svg.gl { width: 1.1em; height: 1.1em; display: inline-block; vertical-align: -0.15em; }
+.tw-rules small { font-size: 16px; } .tw-rules b { font-size: 26px; }
+.tw-rules > div { min-width: 110px; }
+.tw-shut { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; color: #e06a5a; font-family: var(--f-head); font-size: 40px; }
+.tw-shut svg.gl { width: 44px; height: 44px; display: inline-block; }
+#tipbox { position: fixed; z-index: 9000; pointer-events: none; max-width: min(260px, 90vw); padding: 7px 11px; background: rgba(8, 10, 9, 0.97); border: 1px solid var(--gold); color: var(--bone); font-family: var(--f-body); font-size: 16px; line-height: 1.3; text-align: center; overflow-wrap: break-word; box-shadow: 0 6px 18px rgba(0,0,0,.6); opacity: 0; transition: opacity .12s; }
+#tipbox.on { opacity: 1; }
+.tower-spot .tw-wait { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; padding: 4px 10px; background: rgba(6, 8, 7, 0.9); border: 1px solid #e06a5a; color: #e8d8c0; font-family: var(--f-head); font-size: 26px; white-space: nowrap; filter: none; }
+.tower-spot .tw-wait svg.gl { width: 22px; height: 22px; display: inline-block; color: #e06a5a; }
+.tower-spot.shake { animation: spShake 0.4s; }
