@@ -317,9 +317,19 @@ export const SPELLS = {
     desc: 'Mind control: the enemy fights its allies. Hold the mouse near a foe to steer puppets onto it.',
     tiers: ['Puppet', 'Hivemind: also takes 2 nearby', 'Rotten Strings: puppets explode when freed'],
   },
+  leech: {
+    name: 'Leech', gesture: 'Fast upward swipe through enemies', cd: 8, icon: '⤒',
+    desc: 'Rip the blood out of every enemy on the line and pour it into your host.',
+    tiers: ['Leech: drain up to 4', 'Gorge: drain 6, heal twice as much', 'Blood Tithe: drained foes pay essence'],
+  },
+  smite: {
+    name: 'Smite', gesture: 'Draw a zigzag', cd: 14, icon: 'ϟ',
+    desc: 'The Eye burns where you point: green fire falls from the sky and stuns whatever survives.',
+    tiers: ['Smite', 'Wrath: wider, stuns longer', 'Judgement: three strikes'],
+  },
 };
-export const SPELL_ORDER = ['grasp', 'hurl', 'ground', 'vortex', 'rend', 'sever', 'boil', 'puppet'];
-export const TOME_SPELLS = ['vortex', 'rend', 'boil', 'sever', 'puppet'];
+export const SPELL_ORDER = ['grasp', 'hurl', 'ground', 'vortex', 'rend', 'leech', 'sever', 'boil', 'smite', 'puppet'];
+export const TOME_SPELLS = ['vortex', 'rend', 'boil', 'sever', 'puppet', 'leech', 'smite'];
 export const TIER_COST = [0, 120, 260]; // XP for tier 2 and tier 3
 // every gift is learned with worm XP in the Cathedral; each needs the ones above it
 export const SKILL_TREE = {
@@ -328,6 +338,8 @@ export const SKILL_TREE = {
   ground: { cost: 90,  req: ["grasp"],         pos: [2, 1] },
   rend:   { cost: 160, req: ["hurl"],          pos: [0, 2] },
   vortex: { cost: 220, req: ["ground"],        pos: [2, 2] },
+  leech:  { cost: 140, req: ["hurl"],          pos: [1, 2] },
+  smite:  { cost: 320, req: ["leech"],         pos: [1, 3] },
   sever:  { cost: 280, req: ["rend"],          pos: [0, 3] },
   boil:   { cost: 300, req: ["vortex"],        pos: [2, 3] },
   puppet: { cost: 450, req: ["sever", "boil"], pos: [1, 4] },
@@ -350,6 +362,9 @@ export const UPGRADES = {
   draught:{ name: 'Black Draught', max: 2, cost: [60, 140], desc: '+15% attack speed per rank.' },
   splint: { name: 'Bone Splint', max: 1, cost: [100], desc: 'Halves the decline of old age.' },
   leech:  { name: 'Leech-Doctor', max: 1, cost: [110], desc: 'Draws out sickness: cancels a plague death.' },
+  thorns: { name: 'Barbed Mail', max: 2, cost: [70, 140], desc: 'Attackers take 25% of the damage back per rank.' },
+  cup:    { name: 'Blood Cup', max: 2, cost: [80, 160], desc: 'The host heals 5% of the damage it deals per rank.' },
+  banner: { name: 'War Banner', max: 1, cost: [120], desc: 'Each swing strikes one more enemy.' },
 };
 
 // ---------- Advisors ----------

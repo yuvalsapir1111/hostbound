@@ -10,6 +10,8 @@ export const SPELL_ICON = {
   sever: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 42L44 6" stroke-width="3.2"/><path d="M10 40L42 12" stroke-width="1" opacity=".7"/><path d="M28 26l-3 3M32 22l-2 6M36 18l-3 7" stroke-width="2"/></svg>`,
   boil: `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M24 6c5 8 11 14 11 22a11 11 0 01-22 0c0-8 6-14 11-22z"/><circle cx="11" cy="14" r="3"/><circle cx="38" cy="12" r="2.5"/><circle cx="40" cy="24" r="2"/><circle cx="8" cy="26" r="2"/></svg>`,
   puppet: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 4h32M14 4v12M24 4v8M34 4v12"/><circle cx="24" cy="17" r="4" fill="currentColor"/><path d="M24 21v12M24 33l-5 10M24 33l5 10M14 16l10 9 10-9"/></svg>`,
+  leech: `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M24 4l-8 10h5v10h6V14h5z"/><path d="M24 26c4 6 8 9 8 13a8 8 0 01-16 0c0-4 4-7 8-13z"/></svg>`,
+  smite: `<svg viewBox="0 0 48 48" fill="currentColor"><path d="M28 2L10 26h11l-5 20 22-28H26z"/></svg>`,
 };
 
 export function eyeSVG(open = 1, color = '#7fbf8a') {

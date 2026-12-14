@@ -11,7 +11,7 @@ import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KEYS = { grasp: 'Q', hurl: 'W', ground: 'E', vortex: 'R', rend: 'A', sever: 'S', boil: 'D', puppet: 'F' };
+const KEYS = { grasp: 'Q', hurl: 'W', ground: 'E', vortex: 'R', rend: 'A', sever: 'S', boil: 'D', puppet: 'F', leech: 'G', smite: 'H' };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export class UI {
@@ -524,7 +524,7 @@ export class UI {
   panelSmith() {
     const g = this.game, h = g.host;
     // every item shows what it does to this body, in numbers: now → after
-    const ICON = { blade: 'dmg', mail: 'vigor', scar: 'armour', draught: 'speed', splint: 'hourglass', leech: 'skull' };
+    const ICON = { blade: 'dmg', mail: 'vigor', scar: 'armour', draught: 'speed', splint: 'hourglass', leech: 'skull', thorns: 'shield', cup: 'heartUp', banner: 'glory' };
     const effect = (id) => {
       const rank = h.upgrades[id] || 0, U = UPGRADES[id];
       const a = g.hostEffective();
@@ -535,6 +535,9 @@ export class UI {
       if (id === 'scar') return { now: Math.round(a.dmgTaken * 100) + '%', next: Math.round(b.dmgTaken * 100) + '%', unit: 'damage taken', pct: '-10%' };
       if (id === 'draught') return { now: a.atkSpeed.toFixed(2), next: b.atkSpeed.toFixed(2), unit: 'blows a second', pct: '+15%' };
       if (id === 'splint') return { now: '', next: '', unit: 'weakness of old age', pct: '-50%' };
+      if (id === 'thorns') return { now: Math.round(a.thorns * 100) + '%', next: Math.round(b.thorns * 100) + '%', unit: 'damage returned', pct: '+25%' };
+      if (id === 'cup') return { now: Math.round(a.lifesteal * 100) + '%', next: Math.round(b.lifesteal * 100) + '%', unit: 'of hits healed', pct: '+5%' };
+      if (id === 'banner') return { now: a.cleave, next: b.cleave, unit: 'foes per swing', pct: '+1' };
       if (id === 'leech') return { now: '', next: '', unit: 'plague death', pct: h.knowsFate && h.fate.cause === 'plague' ? 'cured' : 'cured (if any)' };
     };
     const draw = () => {
@@ -819,7 +822,7 @@ export class UI {
   // Battle teaching: a few words, the gesture drawn as a ghost over a real enemy, and the spell icon pulsing.
   tutorialHint(id) {
     // one or two words; the hand over the enemy shows the rest
-    const H = { watch: 'WATCH', grasp: 'HOLD', hurl: 'HOLD, FLICK, LET GO', ground: 'SWIPE DOWN', vortex: 'DRAW A CIRCLE', rend: 'HOLD + SHAKE', sever: 'SLASH', boil: 'CLICK ×5', puppet: 'SPIRAL' }[id];
+    const H = { watch: 'WATCH', grasp: 'HOLD', hurl: 'HOLD, FLICK, LET GO', ground: 'SWIPE DOWN', vortex: 'DRAW A CIRCLE', rend: 'HOLD + SHAKE', sever: 'SLASH', leech: 'SWIPE UP', smite: 'ZIGZAG', boil: 'CLICK ×5', puppet: 'SPIRAL' }[id];
     if (!H) return;
     const icon = id === 'watch' ? `<div class="hwatch">${GLYPH.might}</div>` : `<div class="hspell">${SPELL_ICON[id] || ''}</div>`;
     this.hint(`<b>${H}</b>`, id === 'watch' ? 5 : 999, icon);
@@ -1040,13 +1043,15 @@ function gestureSVG(kind, demo = false) {
     vortex: { d: 'M67 35 A22 22 0 1 1 66.9 34.2', dur: 1.6 },
     rend: { d: 'M45 36 L26 36 L64 36 L26 36 L64 36 L45 36', dur: 1.6, hold: true },
     sever: { d: 'M8 60 L82 10', dur: 0.9 },
+    leech: { d: 'M45 62 L45 6', dur: 1.0 },
+    smite: { d: 'M18 12 L72 12 L18 58 L72 58', dur: 1.4 },
     boil: { d: 'M45 36 L45.1 36', dur: 1.5, taps: 5 },
     puppet: { d: 'M45 35 m0 0 a3 3 0 0 1 6 0 a6 6 0 0 1 -12 0 a9 9 0 0 1 18 0 a12 12 0 0 1 -24 0 a15 15 0 0 1 30 0', dur: 2.0 },
   }[kind];
   if (!G) return '<svg viewBox="0 0 90 70"></svg>';
   const len = 260, rep = 'repeatCount="indefinite"';
   const trail = G.taps ? '' : `<path d="${G.d}" stroke="${g}" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="${len}" stroke-dashoffset="${len}"><animate attributeName="stroke-dashoffset" values="${len};0;0" keyTimes="0;0.75;1" dur="${G.dur}s" ${rep}/></path>`;
-  const tail = kind === 'ground' ? `<path d="M38 50 L45 60 L52 50" stroke="${g}" stroke-width="3" fill="none"/>` : kind === 'hurl' ? `<path d="M74 14 L84 20 L74 27" stroke="${g}" stroke-width="3" fill="none"/>` : '';
+  const tail = kind === 'leech' ? `<path d="M38 16 L45 6 L52 16" stroke="${g}" stroke-width="3" fill="none"/>` : kind === 'ground' ? `<path d="M38 50 L45 60 L52 50" stroke="${g}" stroke-width="3" fill="none"/>` : kind === 'hurl' ? `<path d="M74 14 L84 20 L74 27" stroke="${g}" stroke-width="3" fill="none"/>` : '';
   if (!demo) return `<svg viewBox="0 0 90 70">${trail}${tail}</svg>`;
   // the cursor: a white arrow; a green ring under it means the button is held down
   const ring = G.taps

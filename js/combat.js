@@ -1,6 +1,6 @@
 // HOSTBOUND — the autobattle: host and enemy AI, telekinesis gestures, gore physics, bosses.
 import * as THREE from 'three';
-import { R, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
+import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
 import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS } from './data.js';
@@ -406,6 +406,7 @@ export class Battle {
       if (crit) dmg *= 2;
       dmg *= 1 - e.armor;
       this.damage(e, dmg, { cause: 'melee', dir: V(h.facing, 0.3, 0), crit, source: 'host' });
+      if (eff.lifesteal && !h.dead) h.hp = Math.min(h.hpMax, h.hp + dmg * eff.lifesteal);
     }
     if (cleave.length) { SFX.hit(cleave[0].armor > 0.2); }
     // widow: finish the weak; bell-ringer: every 6th blow tolls
@@ -514,6 +515,7 @@ export class Battle {
     if (this.cls === "guard" && !this.shieldUsed) { this.shieldUsed = true; floatText(h.center.add(V(0, 0.8, 0)), "BLOCKED", "green"); SFX.clink(); return; }
     dmg *= this.eff.dmgTaken;
     h.hp -= dmg;
+    if (this.eff.thorns && src && src.team === 'enemy' && !src.dead && src !== h) { this.damage(src, dmg * this.eff.thorns, { cause: 'melee', dir: V(Math.sign(src.pos.x - h.pos.x) || 1, 0.3, 0), source: 'host' }); }
     h.body.setFlash(0.8, 0xff3030);
     blood(h.center, 8, V(src ? Math.sign(h.pos.x - src.pos.x) : 0, 0.4, 0), 5, 0.6);
     floatText(h.center.add(V(0, 0.6, 0)), Math.round(dmg).toString(), 'red');
@@ -588,7 +590,7 @@ export class Battle {
     if (this.grab && this.grab.actors.includes(e) && cause !== 'rend') { /* keep holding the corpse */ }
     const b = e.body;
     const goreRoll = Math.random() < 0.85 * Math.min(1, TUNE.gore + 0.3);
-    const creative = ['impact', 'vortex', 'rend', 'sever', 'spikes', 'boil', 'crash', 'puppet', 'burn'].includes(cause);
+    const creative = ['impact', 'vortex', 'rend', 'sever', 'spikes', 'boil', 'crash', 'puppet', 'burn', 'leech', 'smite'].includes(cause);
     let corpse = true;
     if (e.boss) {
       this.bossDeath(e);
@@ -1335,6 +1337,63 @@ export class Battle {
   }
 
   // ---------- Sever ----------
+  // Leech: an upward swipe tears the blood out of every enemy on the line and feeds the host
+  castLeech(targets) {
+    if (!this.has('leech')) return;
+    const live = targets.filter(e => !e.dead && !e.prop && !(e.ally > 0));
+    if (!live.length || !this.ready('leech')) return;
+    this.startCd('leech');
+    const tier = this.spellTier('leech') || 1, h = this.host;
+    let total = 0;
+    for (const e of live.slice(0, tier >= 2 ? 6 : 4)) {
+      const dmg = Math.min(e.hp, (16 + e.hpMax * (e.boss ? 0.04 : 0.18)) * this.spellMul());
+      total += dmg;
+      line(e.center, h.center, 0xb0141c, 0.14, 0.55);
+      blood(e.center, 18, V(Math.sign(h.pos.x - e.pos.x), 1, 0), 6, 0.9);
+      e.body.setFlash(0.8, 0xff3030);
+      this.damage(e, dmg, { cause: 'leech', dir: V(0, 1, 0), source: 'spell' });
+      if (tier >= 3) { this.stats.le += 5; floatText(e.center.add(V(0, 1.4, 0)), '+5', 'green'); }
+    }
+    if (!h.dead) {
+      const heal = Math.round(total * (tier >= 2 ? 0.7 : 0.35));
+      h.hp = Math.min(h.hpMax, h.hp + heal);
+      floatText(h.center.add(V(0, 1.6, 0)), '+' + heal, 'green big');
+      ring(h.center, 0xb0141c, 2.2, 0.4, false);
+    }
+    SFX.squelch(1.3); addShake(0.2);
+    this.castFlourish(live[0].center);
+    this.game.ui.tutorialDone('leech');
+  }
+
+  // Smite: a zigzag calls green fire down from the Eye
+  castSmite(at) {
+    if (!this.has('smite') || !this.ready('smite')) return;
+    this.startCd('smite');
+    const tier = this.spellTier('smite') || 1;
+    const R = tier >= 2 ? 3.6 : 2.6;
+    const strike = (x) => {
+      if (this.result && !this.result.win) return;
+      const top = V(x, 16, 0), foot = V(x, 0.1, 0);
+      line(top, foot, 0xe8ffe8, 0.35, 0.35); line(top, foot, 0x9dffb0, 0.9, 0.5);
+      ring(foot, 0x9dffb0, R * 1.6, 0.5); ring(V(x, 1.2, 0), 0x9dffb0, R, 0.35, false);
+      decal(x, 0, 1.6);
+      R_.spellLight.position.set(x, 4, 3); R_.spellLight.intensity = 60;
+      addShake(0.6); this.hitstop = Math.max(this.hitstop || 0, 0.06);
+      SFX.thud(1); SFX.bell(0.4);
+      for (const o of this.enemies) {
+        if (o.dead || o.grabbed || o.ally > 0 || Math.abs(o.pos.x - x) > R * (o.boss ? 1.4 : 1)) continue;
+        this.damage(o, (o.boss ? 30 : 45) * this.spellMul(), { cause: 'smite', dir: V(Math.sign(o.pos.x - x) || 1, 1, 0), source: 'spell' });
+        if (!o.dead) { o.stun = Math.max(o.stun || 0, o.boss ? 0.6 : tier >= 2 ? 2.6 : 1.6); o.body.setFlash(1, 0x9dffb0); }
+      }
+      for (const p of this.props || []) if (p.prop === 'keg' && Math.abs(p.pos.x - x) < R) this.kegBlast(p);
+    };
+    const x0 = clamp(at.x, -ARENA, ARENA);
+    strike(x0);
+    if (tier >= 3) { setTimeout(() => strike(clamp(x0 - 3.5, -ARENA, ARENA)), 260); setTimeout(() => strike(clamp(x0 + 3.5, -ARENA, ARENA)), 520); }
+    this.castFlourish(V(x0, 2, 0));
+    this.game.ui.tutorialDone('smite');
+  }
+
   castSever(a, b, free = false) {
     if (!this.has('sever')) return;
     if (!free && !this.ready('sever')) return;
@@ -1816,6 +1875,11 @@ export class Battle {
     } else if (g.type === 'slash') {
       if (this.has('sever')) this.castSever(screenToWorld(g.a.x, g.a.y), screenToWorld(g.b.x, g.b.y));
       else { const ts = this.enemiesAlong(stroke, 60); if (ts.length && g.down) this.castGround(ts); }
+    } else if (g.type === 'swipeUp') {
+      if (this.has('leech')) this.castLeech(this.enemiesAlong(stroke, 70));
+      else if (this.has('sever')) this.castSever(screenToWorld(g.a.x, g.a.y), screenToWorld(g.b.x, g.b.y));
+    } else if (g.type === 'zigzag') {
+      this.castSmite(screenToWorld(g.cx, g.cy));
     } else if (g.type === 'circle') {
       this.castVortex(screenToWorld(g.cx, g.cy));
     } else if (g.type === 'spiral') {
@@ -1870,6 +1934,8 @@ export class Battle {
     else if (k === 's') this.castSever(P.world.clone().add(V(-1, 0, 0)), P.world.clone().add(V(1, 0, 0)));
     else if (k === 'd') { const e = hover(); if (e) this.castBoil(e); }
     else if (k === 'f') { const e = hover(); if (e) this.castPuppet(e); }
+    else if (k === 'g') this.castLeech(this.enemies.filter(e => !e.dead).slice(0, 3));
+    else if (k === 'h') this.castSmite(P.world.clone());
     else if (k === 'c') this.castCocoon();
   }
 
@@ -1943,10 +2009,22 @@ export function classifyStroke(pts) {
   const diag = Math.hypot(maxX - minX, maxY - minY);
   if (absTurn >= 560 && diag > 50) return { type: 'spiral', cx, cy };
   if (absTurn >= 270 && chord < diag * 0.45 && diag > 60) return { type: 'circle', cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+  // zigzag: the stroke doubles back on itself sideways at least twice, without winding round like a circle
+  {
+    let rev = 0, lastS = 0, run = 0;
+    for (let i = 1; i < rs.length; i++) {
+      const dx = rs[i].x - rs[i - 1].x; const s = Math.abs(dx) < 2 ? 0 : Math.sign(dx);
+      if (!s) continue;
+      if (s !== lastS) { if (lastS && run > 30) rev++; lastS = s; run = 0; }
+      run += Math.abs(dx);
+    }
+    if (run > 30 && rev >= 2 && straight < 0.6 && diag > 70 && absTurn < 270) return { type: 'zigzag', cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+  }
   if (straight > 0.82 && chord > 80 && dur < 520) {
     const dy = b.y - a.y, dx = b.x - a.x;
     const down = dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.6;
     if (down) return { type: 'swipeDown', a, b };
+    if (dy < 0 && Math.abs(dy) > Math.abs(dx) * 1.6) return { type: 'swipeUp', a, b };
     return { type: 'slash', a, b, down: dy > 0 && Math.abs(dy) > Math.abs(dx) };
   }
   return null;
