@@ -840,7 +840,7 @@ body.portrait .cards { top: 180px; }
 
 /* ---------- the next thing to click: a big bouncing arrow and a pulse ---------- */
 .nudge-arrow { position: absolute; width: 0; height: 0; z-index: 6; pointer-events: none; }
-.nudge-arrow::before { content: ''; position: absolute; left: -28px; top: -96px; width: 56px; height: 64px; background: var(--glow); clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%); filter: drop-shadow(0 0 10px rgba(157, 255, 176, 0.9)); animation: nudgeBob 0.7s ease-in-out infinite alternate; }
+.nudge-arrow::before { content: ""; position: absolute; left: -28px; top: -120px; width: 56px; height: 64px; background: var(--glow); clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%); filter: drop-shadow(0 0 10px rgba(157, 255, 176, 0.9)); animation: nudgeBob 0.7s ease-in-out infinite alternate; }
 .nudge { position: relative; animation: nudgePulse 0.9s ease-in-out infinite alternate; }
 .nudge::before { content: ''; position: absolute; left: 50%; top: -12px; width: 44px; height: 50px; margin-left: -22px; transform: translateY(-100%); background: var(--glow); clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%); filter: drop-shadow(0 0 8px rgba(157, 255, 176, 0.9)); animation: nudgeBob 0.7s ease-in-out infinite alternate; pointer-events: none; z-index: 5; }
 @keyframes nudgeBob { from { translate: 0 -10px; } to { translate: 0 6px; } }
@@ -871,3 +871,22 @@ body.portrait .cards { top: 180px; }
 @keyframes cdIn { 0% { transform: scale(0.5); opacity: 0; } 15% { transform: scale(1.1); opacity: 1; } 75% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 .spell.shake { animation: spShake 0.4s; }
 @keyframes spShake { 0%, 100% { translate: 0 0; } 20% { translate: -6px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 4px 0; } }
+.btn.nudge { overflow: visible; }
+/* opening scene: only the grab spell, no combo words */
+#hud.intro .spell:not(#sp-grasp), #hud.intro #combo, #hud.intro .combo { display: none !important; }
+/* clear selection on cards */
+.vcard.sel { outline: 5px solid var(--glow); outline-offset: 3px; transform: translateY(-8px) scale(1.03); box-shadow: 0 0 30px rgba(157, 255, 176, 0.55); }
+.poster.sel { outline: 5px solid var(--glow); outline-offset: 3px; transform: translateY(-8px); }
+.wpips i { width: 30px; height: 30px; } .wpips i.boss { width: 38px; height: 38px; }
+.po-skip .tap { width: 64px; height: 64px; }
+body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-size: 22px; }
+.tcard .gtrack > * { animation: tcIn 0.5s ease-out both; }
+.tcard .gtrack > *:nth-child(2) { animation-delay: 0.6s; } .tcard .gtrack > *:nth-child(3) { animation-delay: 1.2s; } .tcard .gtrack > *:nth-child(4) { animation-delay: 1.8s; } .tcard .gtrack > *:nth-child(5) { animation-delay: 2.4s; } .tcard .gtrack > *:nth-child(6) { animation-delay: 3s; }
+.tcard .gtime { transform: scale(1.4); }
+.sdemo .tc-t { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.sdemo .sd-ic { width: 52px; height: 52px; color: var(--glow); } .sdemo .sd-ic svg { width: 100%; height: 100%; }
+.sd-stage { position: relative; width: 420px; height: 300px; margin: 6px auto; }
+.sd-foe { position: absolute; left: 50%; bottom: 10px; width: 90px; height: 180px; margin-left: -45px; }
+.sd-ghost { position: absolute; inset: 0; }
+.sd-ghost svg { width: 100%; height: 100%; }
+.sd-word { font-family: var(--f-head); font-size: 44px; letter-spacing: 0.12em; color: var(--glow); text-shadow: 0 0 14px rgba(157, 255, 176, 0.5); }

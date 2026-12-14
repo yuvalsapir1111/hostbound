@@ -244,6 +244,20 @@ export class UI {
     this.act('tEnd', () => { this.over.innerHTML = ''; done(); });
   }
 
+  // right after a gift is learned: the gesture played big over a foe, one word, then back to town
+  spellDemo(s, done) {
+    const WORD = { grasp: 'HOLD', hurl: 'HOLD, FLICK', ground: 'SWIPE DOWN', vortex: 'CIRCLE', rend: 'HOLD + SHAKE', leech: 'SWIPE UP', sever: 'SLASH', boil: 'CLICK ×5', smite: 'ZIGZAG', puppet: 'SPIRAL' };
+    const foe = `<svg class="sd-foe" viewBox="0 0 40 80"><circle cx="20" cy="12" r="9" fill="#3a2a22"/><path d="M8 26 Q20 20 32 26 L30 56 L26 78 H22 L20 60 L18 78 H14 L10 56 Z" fill="#3a2a22"/></svg>`;
+    this.over.innerHTML = `<div class="lord tcard-wrap" data-act="sdNext"><div class="tcard sdemo">
+      <div class="tc-t"><span class="sd-ic">${SPELL_ICON[s] || ''}</span>${esc(SPELLS[s].name)}</div>
+      <div class="sd-stage">${foe}<div class="sd-ghost">${gestureSVG(s, true)}</div></div>
+      <div class="sd-word">${WORD[s] || ''}</div>
+    </div><div class="lord-hint">${TAP}</div></div>`;
+    SFX.lord();
+    clearTimeout(this.autoT); this.autoT = setTimeout(() => this.actions.sdNext?.(), 6000);
+    this.act('sdNext', () => { clearTimeout(this.autoT); this.actions.sdNext = null; this.over.innerHTML = ''; done && done(); });
+  }
+
   // ---------- top plaques ----------
   plaques(extra = '') {
     const r = this.game.run;
@@ -273,7 +287,7 @@ export class UI {
     }).join('');
     this.root.innerHTML = `<div class="screen">
       <div class="topbar"><div class="brand">HOSTBOUND</div>${this.plaques()}</div>
-      <div class="screen-title" style="top:80px"><span class="dropcap">P</span><span class="t parchment" style="font-size:30px">ick a world</span></div>
+      <div class="screen-title" style="top:80px"><span class="t parchment" style="font-size:44px">Pick a world</span></div>
       <div class="chart" style="top:160px">${cards}</div>
       <div class="keyhints"><span class="legend">${lies ? `<span class="lg">${GLYPH.lie} Some whispers lie</span>` : ''}<span class="lg"><span class="arw good"><svg viewBox="0 0 12 8"><path d="M1 7 L6 1 L11 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span> good</span><span class="lg"><span class="arw bad"><svg viewBox="0 0 12 8"><path d="M1 1 L6 7 L11 1" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span> bad</span></span><span><button class="btn" data-act="worm">Worm</button>&nbsp;<button class="btn" data-act="ledger">Goal</button></span></div>
     </div>`;
@@ -355,7 +369,7 @@ export class UI {
       this.root.innerHTML = `<div class="vessel">
         <div class="vines">${vinesSVG()}</div>
         <div class="topbar"><div class="brand">HOSTBOUND</div><div id="v-plaques">${this.plaques()}</div></div>
-        <div class="screen-title"><span class="dropcap">P</span><span class="t parchment">ick a body</span></div>
+        <div class="screen-title"><span class="t parchment" style="font-size:44px">Pick a body</span></div>
         <div class="world-panel">
           <div class="wp-head frame"><div><div class="small">SELECTED WORLD</div><div class="name">${w.name}</div><div class="meta">${w.epithet}</div></div><div class="seal">${w.name[0]}</div></div>
           <div class="planet wp-planet">${planetSVG(w)}</div>
@@ -402,7 +416,7 @@ export class UI {
     // hotspots in % of the painting (1672 x 941)
     const SPOTS = [
       { id: 'leave', l: 0, t: 55, w: 14, h: 25, name: 'The Black Well', verb: 'Leave this body', lx: 7, ly: 54 },
-      { id: 'missions', l: 13.5, t: 41, w: 16.5, h: 34, name: 'Mission Board', verb: 'Choose a mission and wager', lx: 21.5, ly: 40 },
+      { id: 'missions', l: 13.5, t: 41, w: 16.5, h: 34, name: 'Mission Board', verb: 'Fight', lx: 21.5, ly: 40 },
       { id: 'worm', l: 31, t: 12, w: 19, h: 50, name: 'Cathedral of the Lord', verb: 'Grow the worm: spells and passives', lx: 40, ly: 24 },
       { id: 'smith', l: 50, t: 38, w: 23, h: 35, name: 'The Smith', verb: 'Arm the host', lx: 61, ly: 37 },
       { id: 'advisors', l: 73, t: 42, w: 11, h: 33, name: 'Advisor Shrine', verb: 'Pay the dead for truths', lx: 78.5, ly: 41 },
@@ -412,10 +426,10 @@ export class UI {
     const TAG = { missions: 'Fight', worm: 'Learn', smith: 'Weapons', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
     // the one place to go next, on the first run: a big bouncing arrow
     const open = (id) => g.isOpen(id), coach = (id) => g.needsCoach(id);
-    const nextId = !g.run.tutorial ? null : Object.keys(SKILL_TREE).some(s => g.skillState(s) === 'ready') && open('worm') ? 'worm' : 'missions';
+    const nextId = !g.run.tutorial ? null : coach('smith') ? 'smith' : Object.keys(SKILL_TREE).some(s => g.skillState(s) === 'ready') && open('worm') ? 'worm' : 'missions';
     const spots = SPOTS.map(s => open(s.id)
       ? `<div class="hspot ${coach(s.id) ? 'coach' : ''}" data-act="tab" data-arg="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%"></div>
-${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"></div>` : ""}      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${s.name}</div><div class="hv">${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
+${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"></div>` : ""}      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${g.run.tutorial ? TAG[s.id] : s.name}</div><div class="hv" ${g.run.tutorial ? "style=\"display:none\"" : ""}>${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
       : `<div class="hshut" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%"></div>`).join('');
     const navBtn = (id, label) => open(id) ? `<button class="${coach(id) ? 'coach' : ''}" data-act="tab" data-arg="${id}">${label}</button>` : '';
     const img = portrait(h, w, g.run.parasite);
@@ -633,7 +647,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       const s = pick, S = SPELLS[s], n = SKILL_TREE[s], st = g.skillState(s), t = r.spells[s] || 0, cost = g.tierCost(s);
       const need = n.req.filter(q => !(r.spells[q] > 0)).map(q => SPELLS[q].name);
       let act = '';
-      if (st === 'ready') act = `<button class="btn green big" data-act="learn" data-arg="${s}">Learn · ${n.cost} XP</button>`;
+      if (st === "ready") act = `<button class="btn green big ${r.tutorial ? "nudge" : ""}" data-act="learn" data-arg="${s}">Learn · ${n.cost} XP</button>`;
       else if (st === 'poor') act = `<div class="sneed">Needs ${n.cost} XP · you have ${r.xp}</div>`;
       else if (st === 'locked') act = `<div class="sneed">First learn ${need.join(' and ')}</div>`;
       else if (cost != null) act = `<button class="btn" data-act="tier" data-arg="${s}" ${r.xp < cost ? 'disabled' : ''}>Deepen to tier ${t + 1} · ${cost} XP</button>`;
@@ -658,7 +672,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       <div class="skillwrap"><div class="stree">${treeHtml()}</div><div class="sdetail frame">${detailHtml()}</div></div>
       <div ${r.tutorial && r.missionsDone < 4 ? "style=\"display:none\"" : ""}><div class="section-h">Passives</div><div class="shop pas">${pasHtml()}</div></div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; SFX.hover(); refresh(); });
-    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); if (r.tutorial) setTimeout(() => { this.over.innerHTML = ''; this.town(); }, 900); } });
+    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); if (r.tutorial) setTimeout(() => { this.over.innerHTML = ''; this.spellDemo(s, () => this.town()); }, 600); } });
     this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); } });
     this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); } });
   }
@@ -848,7 +862,8 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
   updateGhost(battle) {
     const gh = this.ghost; if (!gh || !battle) return;
     let best = null, bd = 1e9;
-    for (const e of battle.enemies) { if (e.dead || e.boss || e.ally > 0) continue; const d = Math.abs(e.pos.x - battle.host.pos.x); if (d < bd) { bd = d; best = e; } }
+    const grabby = ['grasp', 'hurl', 'rend'].includes(this.hintFor);
+    for (const e of battle.enemies) { if (e.dead || e.boss || e.ally > 0 || (grabby && !e.grabbable())) continue; const d = Math.abs(e.pos.x - battle.host.pos.x); if (d < bd) { bd = d; best = e; } }
     if (!best) { gh.style.opacity = 0; return; }
     const p = worldToScreen(best.center);
     gh.style.opacity = 1; gh.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
@@ -928,8 +943,8 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     const xp = Math.round(rep.xp || 0), fav = Math.round(rep.satGain || 0);
     const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
     const fmtM = (v) => '×' + (Math.round(v * 10) / 10);
-    const head = won ? (tier ? (tier.mult >= 5 ? 'The Covenant Pays' : 'The Wager Pays') : 'The Dead Pay Out') : (stake ? 'The House Takes All' : 'Your Host Is Lost');
-    const sub = won ? (tier ? `${tier.name} of ${stake} essence, honoured.` : 'No wager laid. The fallen still bleed essence.') : (stake ? `${stake} essence, swallowed by the dark.` : 'Nothing was wagered. Only a body was lost.');
+    const head = won ? (tier ? (tier.mult >= 5 ? 'The Covenant Pays' : 'The Wager Pays') : 'Victory') : (stake ? 'The House Takes All' : 'Body Lost');
+    const sub = won ? (tier ? `${tier.name} of ${stake} essence, honoured.` : '') : (stake ? `${stake} essence, swallowed by the dark.` : '');
     // the reel: a strip of tempting multipliers that settles on the true one
     const pool = ['×0', '×1.5', '×2.5', '×5', '☠', '×1.5', '×2.5', '×0', '☠', '×5'];
     const strip = [];
@@ -956,7 +971,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       <div class="po-total">Life essence <b class="po-le">${Math.round(rep.leBefore ?? 0)}</b></div>
       <div class="po-stamp">${won ? (tier ? 'PAID' : 'SPARED') : 'TAKEN'}</div>
       <div class="acts"><button class="btn big ${won ? 'green' : ''} ${this.game.run?.tutorial ? 'nudge' : ''}" data-act="cont">${btnTxt}</button></div>
-      <div class="po-skip">click to settle the bet</div>
+      <div class="po-skip">${TAP}</div>
     </div></div>`;
     const el = this.root.querySelector('.payout'), wrap = this.root.querySelector('.payout-wrap');
     const timers = [], raf = new Set();

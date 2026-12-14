@@ -444,8 +444,8 @@ export const DECREES = [
 // The lord's voice lines.
 export const LORD = {
   intro: ['I AM HUNGRY.', 'YOU ARE MY MOUTH.', 'DO NOT DISAPPOINT ME, WORM.'],
-  pleased: ['GOOD.', 'MORE.', 'YES. LIKE THAT.', 'I TASTE IT.', 'SWEET.', 'THE SCREAMING PLEASES ME.'],
-  displeased: ['SLOW.', 'YOU WASTE MY YEARS.', 'I GROW BORED.', 'WEAK. WEAK.', 'DO YOU WISH TO BURN?'],
+  pleased: ['GOOD.', 'MORE!', 'YES!', 'SWEET.'],
+  displeased: ['SLOW.', 'FASTER!', 'WEAK.', 'BORED.'],
   hostDied: ['A BROKEN TOOL.', 'FIND ANOTHER.', 'FLESH IS CHEAP. YOU ARE NOT.'],
   tithe: ['TAKE THIS. CONTINUE.', 'A CRUMB, FOR A GOOD WORM.'],
   teach: {

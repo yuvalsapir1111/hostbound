@@ -317,7 +317,7 @@ export class Game {
       const list = [];
       let guard = 0;
       while (budget > 0.5 && guard++ < 60) {
-        const tpe = weighted(mix, (k) => ENEMIES[k] && (r.tutorial && r.missionsDone < 2 ? ENEMIES[k].weight === 'light' && k !== 'archer' : true));
+        const tpe = weighted(mix, (k) => ENEMIES[k] && (r.tutorial && r.missionsDone < 2 ? ENEMIES[k].weight === 'light' && k !== 'archer' : r.tutorial && r.missionsDone < 5 ? ENEMIES[k].weight === 'light' : true));
         const cost = ENEMIES[tpe].weight === 'heavy' ? 3 : 1;
         list.push(tpe); budget -= cost;
       }
@@ -515,7 +515,7 @@ export class Game {
     const decay = RULES.satDecayPerYear * years;
     r.sat = Math.max(0, r.sat - decay);
     if (rep) {
-      rep.lines.push([`${years} year${years === 1 ? "" : "s"} pass`, `${h.name} is now ${h.age}`]);
+      rep.lines.push([`${years} year${years === 1 ? " passes" : "s pass"}`, `${h.name} is now ${h.age}`]);
       rep.lines.push(['Upkeep to ride the host', `-${cost} LE`]);
     }
   }

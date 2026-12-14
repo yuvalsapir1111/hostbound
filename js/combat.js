@@ -1782,7 +1782,7 @@ export class Battle {
     const wv = P.world;
     const vx = this.vortexes.find(v => Math.hypot(wv.x - v.pos.x, wv.y - v.pos.y) < v.radius * 0.8);
     if (vx) { P.mode = 'stir'; P.stirV = vx; P.stirA = Math.atan2(wv.y - vx.pos.y, wv.x - vx.pos.x); P.stirAcc = 0; this.hostCast = 0.6; this.castAt = vx.pos.clone(); return; }
-    const e = this.pickActor(sx, sy, (o) => !o.boss);
+    const e = this.pickActor(sx, sy, (o) => !o.boss && !(o.ally > 100));
     // pumping a body that is already boiling makes it burst sooner
     if (e && !e.dead && e.boil > 0) {
       e.boil = Math.max(0.05, e.boil - 0.3);

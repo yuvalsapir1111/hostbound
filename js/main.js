@@ -46,7 +46,7 @@ class App {
     this.ui.clear();
     if (this.game.run.tutorial) {
       // first run: a weak body almost dies, a great worm saves it and shows what you could become, then the rules in pictures
-      const lessons = () => this.ui.lordSpeech(['I AM HUNGRY.', 'YOU ARE MY MOUTH.'], () => this.ui.teachCards(['loop', 'essence', 'goal'], () => this.chart()));
+      const lessons = () => this.ui.lordSpeech(['I AM HUNGRY.'], () => this.ui.teachCards(['loop', 'goal'], () => this.chart()));
       this.rescueIntro(lessons);
     } else this.ui.lordSpeech(['AGAIN, WORM.', 'TWO HUNDRED AND FIFTY YEARS. NOT ONE MORE.'], () => this.chart());
   }
@@ -61,7 +61,7 @@ class App {
     weak.stats = { might: 7, vigor: 7, wits: 8, grace: 8, will: 8 }; weak.traits = []; weak.upgrades = {};
     g.host = weak; g.world = WORLDS.find(w => w.id === 'gallow');
     const mission = g.makeMission({ type: 'purge', tier: 'easy', difficulty: 2 });
-    mission.waves = [['grunt', 'ghoul', 'grunt', 'zealot', 'ghoul', 'grunt']];
+    mission.waves = [['grunt', 'ghoul', 'grunt', 'grunt', 'ghoul', 'grunt']];
     mission.title = 'A nameless ditch';
     const prevAll = g.devAllSpells, prevCd = g.devNoCd;
     g.devAllSpells = true; g.devNoCd = true;
@@ -91,6 +91,8 @@ class App {
       b.dispose(); this.battle = null;
       g.devAllSpells = prevAll; g.devNoCd = prevCd;
       g.run = JSON.parse(snap); g.host = null;
+      g.meta.seenTips.grasp = false; // the real lesson still plays in the first battle
+      this.ui.clearHint();
       document.body.classList.remove('dying', 'victory');
       this.state = 'title-intro';
       clearFX(); buildVoid(MENU_PALETTE);
@@ -110,7 +112,7 @@ class App {
     if (!I.saved && (b.host.hp < b.host.hpMax * 0.2 || I.t > 4.5)) {
       I.saved = true; I.ts = I.t; this.ui.clearHint?.();
       b.slowmo = 1.4;
-      for (let i = 0; i < 4; i++) b.spawnEnemy(i % 2 ? 'zealot' : 'grunt', 1);
+      for (let i = 0; i < 4; i++) b.spawnEnemy(i % 2 ? 'ghoul' : 'grunt', 1);
       const c = b.spawnEnemy('knight', -1);
       c.ally = 999; c.hp = c.hpMax = 5000; c.dmg *= 3; c.speed *= 1.6; c.pos.x = -13;
       c.body.inner?.scale.setScalar(1.55); c.body.scale = c.scale = 1.55;
@@ -222,12 +224,12 @@ class App {
     for (const n of news) if (n.lord) lines.push(n.lord);
     const cards = [];
     if (r.tutorial) {
-      const at = { 2: ['smith'], 3: ['aging'], 4: ['advisors'], 5: ['wager'], 6: ['leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
+      const at = { 2: ['smith'], 3: ['aging'], 4: ['essence'], 5: ['wager'], 6: ['leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
       for (const k of at) if (!seen['town_' + k]) { seen['town_' + k] = true; cards.push(k); }
       if (cards.length) g.saveMeta();
     }
     const toasts = news.filter(n => n.toast).map(n => n.toast);
-    if (toasts.length) setTimeout(() => this.ui.toast(toasts.join(' · '), 4200), 600);
+    if (toasts.length && !r.tutorial) setTimeout(() => this.ui.toast(toasts.join(' · '), 4200), 600); // the first run shows, it doesn't tell
     const showCards = () => { if (cards.length) this.ui.teachCards(cards, () => {}); };
     if (lines.length) this.ui.lordSpeech(lines, showCards); else showCards();
   }
@@ -299,7 +301,7 @@ class App {
     for (const u of rep.unlocks) news.push({ lord: LORD.teach[u] || `I TEACH YOU ${SPELLS[u].name.toUpperCase()}.` }, { toast: `${SPELLS[u].name}: ${SPELLS[u].gesture}` });
     if (rep.tome) news.push({ lord: `${LORD.teach.tome} ${SPELLS[rep.tome].name.toUpperCase()}.` }, { toast: `${SPELLS[rep.tome].name}: ${SPELLS[rep.tome].gesture}` });
     if (!rep.hostDied) {
-      if (rep.years) news.push({ toast: `${rep.years} year${rep.years === 1 ? "" : "s"} pass. ${hostName} is now ${g.host.age}` });
+      if (rep.years) news.push({ toast: `${rep.years} year${rep.years === 1 ? " passes" : "s pass"}. ${hostName} is now ${g.host.age}` });
       if (rep.revealStat) news.push({ toast: `The worm learns its body: ${STAT_NAMES[rep.revealStat]} ${hostStats?.[rep.revealStat] ?? ''}` });
       if (rep.revealTrait) news.push({ toast: `Hidden trait: ${TRAITS[rep.revealTrait].name}` });
     }
@@ -311,7 +313,7 @@ class App {
       if (rep.runEnd) return this.endRun(rep.runEnd);
       if (rep.hostDied) {
         const cause = { battle: 'FELL IN BATTLE', age: 'DIED OF OLD AGE', wither: 'WITHERED AROUND YOU', plague: 'DIED OF THE PLAGUE', heart: 'DIED WHEN ITS HEART BURST' }[rep.cause] || 'DIED';
-        this.ui.clear(); this.ui.lordSpeech([`${hostName.toUpperCase()} ${cause}.`, pick(LORD.hostDied)], () => this.chart());
+        this.ui.clear(); this.ui.lordSpeech(g.run.tutorial ? ['NEW BODY.'] : [`${hostName.toUpperCase()} ${cause}.`, pick(LORD.hostDied)], () => this.chart());
       }
       else this.town();
     });
