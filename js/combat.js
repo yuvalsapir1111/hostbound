@@ -102,6 +102,7 @@ export class Battle {
     this.game = game;
     this.run = game.run;
     this.hostData = game.host;
+    this.cls = game.host.archetype; // the body's own gift (see CLASSES)
     this.world = game.world;
     this.mission = mission;
     this.t = 0;
@@ -156,7 +157,7 @@ export class Battle {
     const m = this.mission;
     const yearF = 1 + (this.run.year / RULES.runYears) * 1.3;
     const diffF = 0.9 + m.difficulty * 0.15;
-    const k = TUNE.difficulty * TUNE.enemyStats * yearF * diffF;
+    const k = TUNE.difficulty * TUNE.enemyStats * yearF * diffF * (m.wagerK || 1); // a bigger wager brings stronger foes
     return { hp: d.hp * k * mulHp * (m.hpMul || 1), dmg: d.dmg * (0.8 + 0.35 * k), speed: d.speed, range: d.range, cd: d.cd };
   }
 
@@ -180,8 +181,9 @@ export class Battle {
     const body = makeBossBody(id, this.world);
     body.inner.scale.setScalar(d.scale);
     body.scale = d.scale;
-    const k = TUNE.difficulty * TUNE.enemyStats * (1 + this.run.year / RULES.runYears * 0.9) * (0.85 + this.mission.difficulty * 0.08);
-    const a = new Actor(body, { x: 14, z: -0.5, facing: -1, team: 'enemy', kind: id, def: d, hp: d.hp * k, dmg: d.dmg * (0.6 + 0.4 * k), speed: d.speed, range: d.range, cd: d.cd, weight: 'colossal' });
+    const k = TUNE.difficulty * TUNE.enemyStats * (1 + this.run.year / RULES.runYears * 0.9) * (0.85 + this.mission.difficulty * 0.08); 
+    const kw = this.mission.wagerK || 1;
+    const a = new Actor(body, { x: 14, z: -0.5, facing: -1, team: 'enemy', kind: id, def: d, hp: d.hp * k * kw, dmg: d.dmg * (0.6 + 0.4 * k) * Math.sqrt(kw), speed: d.speed, range: d.range, cd: d.cd, weight: 'colossal' });
     a.scale = d.scale;
     a.boss = { id, t: 0, abilityT: 5, summonT: 10, phase2: false, cracks: 0 };
     this.enemies.push(a);
@@ -196,6 +198,7 @@ export class Battle {
 
   nextWave() {
     this.waveIdx++;
+    this.shieldUsed = false; // the guard raises the shield again
     const isBossWave = this.mission.boss && this.waveIdx === this.waves.length;
     if (this.waveIdx >= this.waves.length + (this.mission.boss ? 1 : 0)) { this.win(); return; }
     if (isBossWave) {
@@ -220,6 +223,8 @@ export class Battle {
     if (this.result && this.endT > 2.4) return;
     let dt = rawDt * TUNE.gameSpeed;
     if (this.slowmo > 0) { this.slowmo -= rawDt; dt *= 0.25; }
+    // while a new gift is being taught the world slows, so the gesture can be tried calmly
+    const teach = this.game.ui.hintFor; if (teach && teach !== "watch") dt *= 0.4;
     if (this.hitstop > 0) { this.hitstop -= rawDt; dt *= 0.05; }
     dt = Math.min(dt, 0.05);
     this.t += dt;
@@ -302,6 +307,7 @@ export class Battle {
     const h = this.host;
     if (h.dead) { this.updateFall(h, dt); return; }
     if (this.hostCast > 0) this.hostCast -= dt;
+    if (this.cls === "pilgrim" && h.hp < h.hpMax) h.hp = Math.min(h.hpMax, h.hp + h.hpMax * 0.008 * dt);
     if (h.stun > 0) { h.stun -= dt; h.mode = 'stun'; return; }
     if (h.pull) { // dragged by a hook
       h.pull.t -= dt;
@@ -310,7 +316,7 @@ export class Battle {
       if (h.pull.t <= 0) h.pull = null;
       return;
     }
-    const foes = this.enemies.filter(e => !e.dead && !(e.ally > 0) && !e.grabbed && e.entering <= 0.3);
+    const foes = this.enemies.filter(e => !e.dead && !(e.ally > 0) && !e.grabbed && !(e.entering > 0.3));
     let target = null, best = 1e9;
     for (const e of foes) {
       const d = Math.abs(e.pos.x - h.pos.x) + Math.abs(e.pos.z - h.pos.z) * 0.5 + (e.airborne ? 6 : 0);
@@ -318,7 +324,8 @@ export class Battle {
     }
     h.target = target;
     if (h.attackT >= 0) {
-      h.attackT += dt / Math.max(0.25, h.cd * 0.8);
+      const glory = this.cls === "squire" ? 1 + Math.min(0.4, this.stats.combo * 0.04) : 1;
+      h.attackT += dt * glory / Math.max(0.25, h.cd * 0.8);
       h.mode = 'attack';
       if (!h.hitDone && h.attackT > 0.55) {
         h.hitDone = true;
@@ -367,12 +374,20 @@ export class Battle {
       const e = cleave[i];
       let dmg = h.dmg * (i === 0 ? 1 : 0.5);
       if (this.hostData.traits.includes('painDrunk')) dmg *= 1 + (1 - h.hp / h.hpMax) * 0.8;
+      if (this.cls === "butcher" && h.hp < h.hpMax * 0.3) dmg *= 1.5;
       const crit = Math.random() < eff.crit;
       if (crit) dmg *= 2;
       dmg *= 1 - e.armor;
       this.damage(e, dmg, { cause: 'melee', dir: V(h.facing, 0.3, 0), crit, source: 'host' });
     }
     if (cleave.length) { SFX.hit(cleave[0].armor > 0.2); }
+    // widow: finish the weak; bell-ringer: every 6th blow tolls
+    if (this.cls === 'widow') for (const e of cleave) if (!e.dead && !e.boss && e.hp < e.hpMax * 0.15) { floatText(e.center.add(V(0, 1, 0)), 'MERCY', 'crit'); this.damage(e, e.hp + 1, { cause: 'melee', dir: V(h.facing, 0.3, 0), source: 'host' }); }
+    if (this.cls === 'ringer' && cleave.length && (this.tolls = (this.tolls || 0) + 1) % 6 === 0) {
+      SFX.bell(0.6); ring(V(h.pos.x, 0.1, h.pos.z), 0xc9a24a, 8, 0.6);
+      for (const e of this.enemies) if (!e.dead && !e.boss && Math.abs(e.pos.x - h.pos.x) < 4.5) e.stun = Math.max(e.stun || 0, 1.4);
+      floatText(h.center.add(V(0, 1.2, 0)), 'TOLL', 'green');
+    }
   }
 
   // ---------- enemies ----------
@@ -468,6 +483,8 @@ export class Battle {
     const h = this.host;
     if (h.dead || this.result) return;
     if (this.cocoon > 0) { floatText(h.center, 'WARDED', 'green'); return; }
+    if (this.cls === "hunter" && Math.random() < 0.25) { floatText(h.center.add(V(0, 0.8, 0)), "DODGED", "green"); return; }
+    if (this.cls === "guard" && !this.shieldUsed) { this.shieldUsed = true; floatText(h.center.add(V(0, 0.8, 0)), "BLOCKED", "green"); SFX.clink(); return; }
     dmg *= this.eff.dmgTaken;
     h.hp -= dmg;
     h.body.setFlash(0.8, 0xff3030);
@@ -505,7 +522,7 @@ export class Battle {
   }
 
   // ---------- damage and death ----------
-  spellMul() { return (this.mods.spellDmg || 1); }
+  spellMul() { return (this.mods.spellDmg || 1) * (this.cls === "witch" ? 1.25 : 1); }
 
   damage(e, dmg, o = {}) {
     if (e.dead && !e.corpse) return;
@@ -578,7 +595,7 @@ export class Battle {
       const xp = (d.xp || 3) * (creative ? 1.5 : 1);
       this.stats.kills++;
       this.stats.xp += xp;
-      this.stats.le += Math.round((d.plunder || 1) * 1.5); // plunder is now life essence
+      this.stats.le += Math.round((d.plunder || 1) * 1.5 * (this.cls === "gravedigger" ? 1.5 : 1)); // plunder is now life essence
       this.stats.le += RULES.lePerKill + (this.mods.killLE || 0);
       if (creative) { this.stats.creative++; this.stats.style += 1; }
       if (this.mods.killHeal && !this.host.dead) this.host.hp = Math.min(this.host.hpMax, this.host.hp + this.mods.killHeal);
@@ -999,8 +1016,12 @@ export class Battle {
     } else {
       const limb = ['armL', 'armR', 'legL', 'legR'].find(n => b.attached[n]);
       b.sever(limb, V((Math.random() - 0.5) * 12, 8, 2), 18);
-      this.damage(e, 16 * this.spellMul(), { cause: 'rend', dir, source: 'spell' });
+      // each tear takes a big bite: a light body comes apart in two or three shakes
+      const bite = Math.max(18, e.hpMax * 0.45) * this.spellMul();
       this.stats.rends++; this.run.stats.rends++;
+      floatText(e.center.add(V(0, 1.2, 0)), 'REND', 'green');
+      if (e.hp - bite <= 0) { b.splitTorso(V(0, 7, 0)); this.damage(e, 9999, { cause: 'rend', dir, source: 'spell' }); if (!e.dead) this.kill(e, 'rend', dir, 99); }
+      else this.damage(e, bite, { cause: 'rend', dir, source: 'spell' });
     }
     SFX.rip();
     addShake(0.3);
@@ -1470,7 +1491,7 @@ export class Battle {
       B.castT = { bellAbbot: 1.1, motherHooks: 0.7, choirColossus: 1.3, rivalParasite: 1.1 }[B.id];
       B.abilityT = { bellAbbot: 8, motherHooks: 6.5, choirColossus: 9, rivalParasite: 6 }[B.id] * (B.phase2 ? 0.75 : 1);
       if (B.id === 'bellAbbot') floatText(e.center.add(V(0, 3, 0)), 'THE BELL RISES', 'grey');
-      if (B.id === 'rivalParasite') floatText(e.center.add(V(0, 2.5, 0)), 'IT GATHERS POWER: GROUND IT', 'red');
+      if (B.id === 'rivalParasite') floatText(e.center.add(V(0, 2.5, 0)), this.has('ground') ? 'IT GATHERS POWER: GROUND IT' : 'IT GATHERS POWER', 'red');
       return;
     }
     if (B.summonT <= 0) {
@@ -1644,7 +1665,7 @@ export class Battle {
       P.mode = this.startGrab(e) ? 'grab' : 'stroke';
       P.graspDenied = P.mode === 'stroke';
     } else if (e && !e.grabbable() && this.has('grasp') && !e.dead) {
-      floatText(e.center.add(V(0, 1.5, 0)), e.weight === 'colossal' ? 'TOO VAST' : 'TOO HEAVY: GROUND IT', 'grey');
+      floatText(e.center.add(V(0, 1.5, 0)), e.weight === 'colossal' ? 'TOO VAST' : this.has('ground') ? 'TOO HEAVY: GROUND IT' : 'TOO HEAVY', 'grey');
       P.mode = 'stroke';
     } else P.mode = 'stroke';
   }
@@ -1683,7 +1704,7 @@ export class Battle {
         P.lastDirX = dir; P.extremeX = sx;
       } else if (dir === P.lastDirX && Math.abs(sx - P.extremeX) > 0) P.extremeX = dir > 0 ? Math.max(P.extremeX, sx) : Math.min(P.extremeX, sx);
       P.rev = P.rev.filter(t => now - t < 750);
-      if (P.rev.length >= 3 && this.has('rend')) {
+      if (P.rev.length >= 2 && this.has("rend")) {
         P.rev = [];
         const victim = this.grab.actors.find(a => !a.dead) || this.grab.actors[0];
         this.rendTear(victim);

@@ -246,7 +246,7 @@ export class Game {
     if (tr.includes('berserker')) dmgTaken *= 1.1;
     return {
       dmg, hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7, crit: Math.min(0.5, wits * 0.012), cleave: 1 + Math.floor(might / 9),
-      dmgTaken, cdMul: (1 - 0.12 * (this.run.passives.focusWell || 0)) * Math.min(1.2, Math.max(0.75, 1.15 - wits * 0.015)),
+      dmgTaken, cdMul: (h.archetype === "monk" ? 0.75 : 1) * (1 - 0.12 * (this.run.passives.focusWell || 0)) * Math.min(1.2, Math.max(0.75, 1.15 - wits * 0.015)),
     };
   }
 
@@ -266,6 +266,14 @@ export class Game {
   }
 
   // ---------- missions ----------
+  // how strong the worm and its host have grown: missions keep pace, so no tier stays safe forever
+  power() {
+    const r = this.run, h = this.host;
+    const spells = Object.values(r.spells).reduce((a, t) => a + (t > 0 ? 1 + (t - 1) * 0.5 : 0), 0);
+    const passives = Object.values(r.passives).reduce((a, n) => a + n, 0);
+    const ups = h ? Object.values(h.upgrades).reduce((a, n) => a + n, 0) : 0;
+    return Math.max(0, spells - 1) * 0.3 + passives * 0.1 + ups * 0.15;
+  }
   makeMissions() {
     const r = this.run, w = this.world;
     const out = [];
@@ -276,12 +284,12 @@ export class Game {
       out.push(this.makeMission({ decree: true, boss: step.boss, name: step.name, text: step.text, difficulty: 3 + r.decreeStep * 1.5 + yearD * 0.4 }));
     }
     // always one easy, one medium and one hard job; the tutorial shows them one at a time
-    const base = yearD + (r.tutorial && r.missionsDone < 3 ? -0.5 : 0);
+    const base = yearD + this.power() + (r.tutorial && r.missionsDone < 3 ? -0.5 : 0);
     const tiers = r.tutorial && r.missionsDone === 0 ? [] : r.tutorial && r.missionsDone === 1 ? ['easy', 'medium'] : ['easy', 'medium', 'hard'];
     const types = shuffle(Object.keys(MISSION_TYPES));
     tiers.forEach((tier, i) => {
       const T = MISSION_TIERS[tier];
-      const d = clamp(Math.round((base + T.dOff) * 2) / 2, 1, 8);
+      const d = clamp(Math.round((base + T.dOff) * 2) / 2, 1, 10);
       const bossOk = tier === 'hard' && this.gate('boss') && d >= 3 && R() < 0.3;
       if (bossOk) out.push(this.makeMission({ type: types[i], tier, difficulty: d, boss: w.boss, text: BOSS_MISSION_TEXTS[w.boss] }));
       else out.push(this.makeMission({ type: types[i], tier, difficulty: d }));
@@ -332,9 +340,9 @@ export class Game {
 
   wagerTier(stake) {
     if (stake <= 0) return null;
-    if (stake <= 50) return { name: 'Offering', mult: 1.5, profit: 0.1 };
-    if (stake <= 200) return { name: 'Sacrifice', mult: 2.5, profit: 0.25 };
-    return { name: 'Covenant', mult: 5, profit: 0.5 };
+    if (stake <= 50) return { name: 'Offering', mult: 1.5, profit: 0.1, danger: 1, k: 1.15 };
+    if (stake <= 200) return { name: 'Sacrifice', mult: 2.5, profit: 0.25, danger: 2, k: 1.35 };
+    return { name: 'Covenant', mult: 5, profit: 0.5, danger: 3, k: 1.6 };
   }
   maxStake() {
     if (!this.gate('wager')) return 0;

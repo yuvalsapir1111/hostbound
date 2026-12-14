@@ -43,9 +43,99 @@ class App {
     this.game.clearRun();
     this.game.newRun(parasite, decree);
     this.ui.missions = null;
-    const lines = this.game.run.tutorial ? [...LORD.intro, 'FIND ME A BODY. THE WHISPERS WILL GUIDE YOU. THEY ARE NOT ALWAYS KIND.'] : ['AGAIN, WORM.', 'TWO HUNDRED AND FIFTY YEARS. NOT ONE MORE.'];
     this.ui.clear();
-    this.ui.lordSpeech(lines, () => this.chart());
+    if (this.game.run.tutorial) {
+      // first run: a weak body almost dies, a great worm saves it and shows what you could become, then the rules in pictures
+      const lessons = () => this.ui.lordSpeech(['I AM HUNGRY.', 'YOU ARE MY MOUTH.'], () => this.ui.teachCards(['loop', 'essence', 'goal'], () => this.chart()));
+      this.rescueIntro(lessons);
+    } else this.ui.lordSpeech(['AGAIN, WORM.', 'TWO HUNDRED AND FIFTY YEARS. NOT ONE MORE.'], () => this.chart());
+  }
+
+  // ---------- the opening: a weak body nearly dies, a great worm-ridden champion saves it ----------
+  // Played in the engine with the real spells, so the new player sees what the worm can grow into. Skippable.
+  rescueIntro(done) {
+    const g = this.game;
+    const snap = JSON.stringify(g.run);
+    const offer = { id: 'gallow', whispers: [], cost: 100 };
+    const weak = g.makeCandidates(offer)[0];
+    weak.stats = { might: 7, vigor: 7, wits: 8, grace: 8, will: 8 }; weak.traits = []; weak.upgrades = {};
+    g.host = weak; g.world = WORLDS.find(w => w.id === 'gallow');
+    const mission = g.makeMission({ type: 'purge', tier: 'easy', difficulty: 2 });
+    mission.waves = [['grunt', 'ghoul', 'grunt', 'zealot', 'ghoul', 'grunt']];
+    mission.title = 'A nameless ditch';
+    const prevAll = g.devAllSpells, prevCd = g.devNoCd;
+    g.devAllSpells = true; g.devNoCd = true;
+    this.state = 'battle';
+    this.teardownTown();
+    clearFX(); buildArena(g.world);
+    R.camX = R.camTargetX = 0; R.camZoom = 1.12; R.camY = -0.5;
+    const b = this.battle = new Battle(g, mission);
+    b.stake = 0;
+    b.host.hp = b.host.hpMax * 0.55; // already bleeding
+    const spawn0 = b.spawnEnemy.bind(b); b.spawnEnemy = (...a) => { const e = spawn0(...a); if (!this.intro?.saved) e.dmg *= 2.2; return e; };
+    this.ui.battleHUD(b);
+    document.getElementById('hud')?.classList.add('intro');
+    this.setMusic('battle');
+    // the weak body cannot quite die here
+    const hurt = b.hurtHost.bind(b);
+    b.hurtHost = (dmg, src) => { if (this.intro.saved) return; hurt(Math.min(dmg, Math.max(0, b.host.hp - b.host.hpMax * 0.12)), src); };
+    const skip = document.createElement('button');
+    skip.className = 'btn intro-skip'; skip.textContent = 'Skip ▸▸'; skip.dataset.act = 'introSkip';
+    document.getElementById('ui').appendChild(skip);
+    this.ui.act('introSkip', () => end());
+    let ended = false;
+    const end = () => {
+      if (ended) return; ended = true;
+      skip.remove();
+      this.intro = null;
+      b.dispose(); this.battle = null;
+      g.devAllSpells = prevAll; g.devNoCd = prevCd;
+      g.run = JSON.parse(snap); g.host = null;
+      document.body.classList.remove('dying', 'victory');
+      this.state = 'title-intro';
+      clearFX(); buildVoid(MENU_PALETTE);
+      R.camTargetX = R.camX = 0; R.camZoom = 1; R.camY = 0;
+      this.setMusic('menu');
+      this.ui.clear();
+      done();
+    };
+    this.intro = { t: 0, saved: false, step: 0, end };
+  }
+  updateIntro(dt) {
+    const I = this.intro, b = this.battle; if (!I || !b) return;
+    I.t += dt;
+    const alive = () => b.enemies.filter(e => !e.dead && !(e.ally > 0));
+    const at = (e) => e.center.clone();
+    // the champion arrives when the body is nearly gone
+    if (!I.saved && (b.host.hp < b.host.hpMax * 0.2 || I.t > 9)) {
+      I.saved = true; I.ts = I.t;
+      b.slowmo = 1.4;
+      for (let i = 0; i < 4; i++) b.spawnEnemy(i % 2 ? 'zealot' : 'grunt', 1);
+      const c = b.spawnEnemy('knight', -1);
+      c.ally = 999; c.hp = c.hpMax = 5000; c.dmg *= 3; c.speed *= 1.6; c.pos.x = -13;
+      c.body.inner?.scale.setScalar(1.55); c.body.scale = c.scale = 1.55;
+      c.body.setEyes?.("green"); c.body.setFlash(1, 0x9dffb0);
+      ring(c.center, 0x9dffb0, 8, 0.8, false);
+      I.champ = c;
+      b.nextWave = () => {}; // the show decides when it ends
+      this.ui.waveText('A GREATER WORM');
+      SFX.possess();
+    }
+    if (!I.saved) return;
+    const s = I.t - I.ts;
+    if (I.champ && !I.champ.dead) I.champ.body.setFlash(0.3 + 0.2 * Math.sin(I.t * 5), 0x9dffb0);
+    if (alive().length < 3 && s < 8.5 && (I.spawnT = (I.spawnT || 0) - dt) <= 0) { I.spawnT = 0.6; b.spawnEnemy(Math.random() < 0.5 ? "grunt" : "ghoul", 1); }
+    const A = alive();
+    const cast = [
+      [1.2, () => { if (A.length) b.castVortex(at(A[Math.floor(A.length / 2)])); }],
+      [3.4, () => { const xs = A.map(e => e.pos.x); if (xs.length) b.castSever(new THREE.Vector3(Math.min(...xs) - 3, 1.6, 0), new THREE.Vector3(Math.max(...xs) + 3, 1.2, 0)); }],
+      [4.8, () => { if (A[0]) b.castBoil(A[0]); }],
+      [6.0, () => { const e = A[A.length - 1]; if (e) b.castPuppet(e); }],
+      [7.2, () => { b.castGround(A.slice(0, 3)); }],
+      [9.6, () => { this.ui.waveText('THIS IS WHAT YOU COULD BECOME'); }],
+    ];
+    while (I.step < cast.length && s >= cast[I.step][0]) { const f = cast[I.step][1]; I.step++; try { f(); } catch (e) { console.warn(e); } if (I.champ) b.castFlourish?.(I.champ.center); }
+    if (s > 12.5) I.end();
   }
 
   continueRun() {
@@ -64,7 +154,7 @@ class App {
     this.offers = g.offerWorlds();
     if (!g.canAffordAny(this.offers) && g.run.le < 100) return this.endRun({ win: false, cause: 'host' });
     this.ui.chart(this.offers);
-    if (g.run.tutorial && g.run.missionsDone === 6 && !g.meta.seenTips.lies) { g.meta.seenTips.lies = true; g.saveMeta(); this.ui.lordSpeech([LORD.teach.lies], () => {}); }
+    if (g.run.tutorial && g.run.missionsDone === 6 && !g.meta.seenTips.lies) { g.meta.seenTips.lies = true; g.saveMeta(); this.ui.teachCards(['lies'], () => {}); }
   }
   backToChart() { this.state = 'chart'; this.ui.chart(this.offers); buildVoid(MENU_PALETTE); }
 
@@ -123,19 +213,22 @@ class App {
     this.ui.town();
     this.showNews();
   }
-  // things that used to crowd the results screen are told in town instead
+  // things that used to crowd the results screen are told in town instead; the tutorial shows its rules as pictures
   showNews() {
     const g = this.game, r = g.run, seen = g.meta.seenTips, news = this.news || [];
     this.news = [];
     const lines = [];
     for (const n of news) if (n.lord) lines.push(n.lord);
+    const cards = [];
     if (r.tutorial) {
-      const k = r.missionsDone === 1 ? 'wager' : r.missionsDone === 2 ? 'aging' : r.missionsDone === 3 ? 'advisors' : r.missionsDone === 8 ? 'boss' : null;
-      if (k && !seen['town_' + k]) { seen['town_' + k] = true; g.saveMeta(); lines.push(LORD.teach[k]); }
+      const at = { 1: ['wager'], 2: ['aging', 'smith'], 3: ['advisors'], 5: ['leave'], 8: ['boss'] }[r.missionsDone] || [];
+      for (const k of at) if (!seen['town_' + k]) { seen['town_' + k] = true; cards.push(k); }
+      if (cards.length) g.saveMeta();
     }
     const toasts = news.filter(n => n.toast).map(n => n.toast);
     if (toasts.length) setTimeout(() => this.ui.toast(toasts.join(' · '), 4200), 600);
-    if (lines.length) this.ui.lordSpeech(lines, () => {});
+    const showCards = () => { if (cards.length) this.ui.teachCards(cards, () => {}); };
+    if (lines.length) this.ui.lordSpeech(lines, showCards); else showCards();
   }
   teardownTown() { document.getElementById('labels').innerHTML = ''; }
   rebuildHost() { if (this.state === 'town') this.ui.refreshTown(); }
@@ -157,6 +250,9 @@ class App {
   embark(mission, stake) {
     const g = this.game;
     stake = Math.min(stake, Math.floor(g.run.le));
+    // the bet raises the stakes in the arena too: tougher foes, and more of them
+    const wt = g.wagerTier(stake);
+    if (wt) mission = { ...mission, wagerK: wt.k, waves: mission.waves.map(w => [...w, ...Array(wt.danger).fill(w.find(t => t !== 'archer') || 'grunt')]) };
     this.leBefore = g.run.le;
     if (stake > 0) { SFX.thunk(); SFX.pour(1.2); } // the stake hits the table
     g.run.le -= stake;
@@ -184,7 +280,8 @@ class App {
     b.update(dt);
     SCENE.lookAt = new THREE.Vector2(b.host.pos.x / 20, 0);
     this.ui.updateGhost(b);
-    if (b.finished) this.finishBattle();
+    if (this.intro) this.updateIntro(dt);
+    else if (b.finished) this.finishBattle();
   }
   finishBattle() {
     const g = this.game, b = this.battle;

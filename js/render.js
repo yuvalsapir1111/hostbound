@@ -138,7 +138,7 @@ export function resize() {
   R.camera.aspect = w / h;
   const targetWidth = 38, dist = 44;
   const vFov = 2 * Math.atan((targetWidth / R.camera.aspect) / 2 / dist) * 180 / Math.PI;
-  R.camera.fov = Math.max(22, Math.min(46, vFov));
+  R.camera.fov = Math.max(22, Math.min(w < h ? 80 : 46, vFov)); // tall screens widen the view so the whole arena stays in frame
   R.camera.updateProjectionMatrix();
 }
 

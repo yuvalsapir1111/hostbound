@@ -159,6 +159,20 @@ export const TRAITS = {
   plague:    { name: 'Plague-Touched', good: false, desc: 'Carries a sickness that will kill them early.' },
 };
 
+
+// ---------- Host classes: every kind of body has one gift of its own ----------
+export const CLASSES = {
+  butcher:     { name: 'Rage',         icon: 'rage',   desc: 'Below 30% health: +50% damage.' },
+  gravedigger: { name: 'Grave-Robber', icon: 'coin',   desc: '+50% essence from every kill.' },
+  hunter:      { name: 'Nimble',       icon: 'dodge',  desc: 'Dodges 25% of blows.' },
+  guard:       { name: 'Shield',       icon: 'shield', desc: 'Blocks the first blow of every wave.' },
+  pilgrim:     { name: 'Faith',        icon: 'faith',  desc: 'Slowly heals during battle.' },
+  ringer:      { name: 'Toll',         icon: 'bell',   desc: 'Every 6th blow rings out and stuns nearby foes.' },
+  monk:        { name: 'Focus',        icon: 'focus',  desc: 'Spells recharge 25% faster.' },
+  widow:       { name: 'Mercy',        icon: 'mercy',  desc: 'Instantly kills foes below 15% health.' },
+  squire:      { name: 'Glory',        icon: 'glory',  desc: 'Attacks faster as the carnage grows (up to +40%).' },
+  witch:       { name: 'Hex',          icon: 'hex',    desc: 'Spells deal +25% damage.' },
+};
 // ---------- Enemies ----------
 // weight: light (can be grabbed), heavy (must be grounded / weakened), colossal (bosses)
 export const ENEMIES = {
@@ -273,7 +287,7 @@ export const SPELLS = {
     tiers: ['Vortex', 'Maelstrom: larger, lasts longer', 'Mouth of God: devours and bursts'],
   },
   rend: {
-    name: 'Rend', gesture: 'Hold an enemy and shake side to side', cd: 0.8, icon: '⚔',
+    name: 'Rend', gesture: 'Hold an enemy and shake side to side', cd: 0.35, icon: '⚔',
     desc: 'Pull a held enemy apart, limb by limb.',
     tiers: ['Rend', 'Flay: tears spray blood that damages others', 'Quarter: one shake splits them'],
   },
