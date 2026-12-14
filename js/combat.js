@@ -4,6 +4,7 @@ import { R, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } fro
 import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS } from './data.js';
+const hasRelic = (run, k) => !!run.relics?.includes(k);
 import { SFX } from './audio.js';
 import { glow } from './textures.js';
 
@@ -96,6 +97,30 @@ class Actor {
   }
 }
 
+
+// ---------- Arena objects: things the worm can lift and throw ----------
+class PropBody {
+  constructor(kind) {
+    this.kind = kind; this.scale = 0.65; this.attached = {};
+    this.root = new THREE.Group();
+    let mesh;
+    if (kind === 'keg') {
+      mesh = inked(new THREE.CylinderGeometry(0.62, 0.55, 1.35, 14), toon(0x6a3a1a));
+      for (const y of [-0.42, 0.42]) { const b2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 20), toon(0x2a2a2a)); b2.rotation.x = Math.PI / 2; b2.position.y = y; mesh.add(b2); }
+      const skull = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10), toon(0xffd27a, { emissive: 0xff7a1a, emissiveIntensity: 1.2 })); skull.position.set(0, 0.05, 0.63); mesh.add(skull);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.07, 6, 20), toon(0xc0301a, { emissive: 0xff3010, emissiveIntensity: 1.4 }));
+      band.rotation.x = Math.PI / 2; mesh.add(band);
+      mesh.position.y = 0.68;
+    } else {
+      mesh = inked(new THREE.DodecahedronGeometry(0.7, 0), toon(0x6a6a60, { emissive: 0x1a3a22, emissiveIntensity: 0.6 }));
+      mesh.position.y = 0.62; mesh.rotation.set(Math.random(), Math.random(), 0);
+    }
+    this.mesh = mesh; this.root.add(mesh);
+    this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+    this.shadow.rotation.x = -Math.PI / 2;
+  }
+  animate() {} setFlash() {} nextLimb() { return null; } sever() { return false; } splitTorso() { return false; } explode() {}
+}
 // ---------- Battle ----------
 export class Battle {
   constructor(game, mission) {
@@ -134,6 +159,7 @@ export class Battle {
     this.mods = game.parasiteMods();
     this.buildHost();
     this.buildWaves();
+    this.spawnProps();
     this.tendrilFx = [];
   }
 
@@ -279,6 +305,7 @@ export class Battle {
     this.separate();
     this.updateCorpses(dt);
     this.updateRocks(dt);
+    this.updateProps(dt);
 
     // combo decay
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.stats.combo = 0; }
@@ -522,9 +549,10 @@ export class Battle {
   }
 
   // ---------- damage and death ----------
-  spellMul() { return (this.mods.spellDmg || 1) * (this.cls === "witch" ? 1.25 : 1); }
+  spellMul() { return (this.mods.spellDmg || 1) * (this.cls === "witch" ? 1.25 : 1) * (hasRelic(this.run, "bellShard") ? 1.15 : 1); }
 
   damage(e, dmg, o = {}) {
+    if (e.prop) return;
     if (e.dead && !e.corpse) return;
     if (e.dead) { // corpses just splatter
       blood(e.center, 6, o.dir, 4, 0.8);
@@ -647,6 +675,52 @@ export class Battle {
     this.enemies = this.enemies.filter(e => !e.dead || e.corpse || e.fall < 1 || e.airborne || (e.removeT = (e.removeT || 0) + dt) < 18 || (e.remove(), false));
   }
 
+  // ---------- arena objects ----------
+  spawnProps() {
+    this.props = [];
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const kind = Math.random() < 0.4 ? 'keg' : 'stone';
+      const x = -8 + i * (16 / n) + Math.random() * 3;
+      const a = new Actor(new PropBody(kind), { x, z: (Math.random() - 0.5) * 2.6, team: 'prop', kind, hp: 1, weight: 'light' });
+      a.prop = kind; a.mode = 'idle';
+      this.props.push(a);
+    }
+  }
+  updateProps(dt) {
+    for (const p of this.props) { if (p.airborne && !p.grabbed) this.updateAirborne(p, dt); p.sync(); }
+    for (const p of this.props) if (p.gone) p.remove();
+    this.props = this.props.filter(p => !p.gone);
+    // until the worm has blown one up, the kegs call out to it
+    const meta = this.game.meta;
+    if (!meta.seenTips?.prop && this.has('hurl') && !this.grab && (this.propCueT = (this.propCueT ?? 2) - dt) <= 0) {
+      this.propCueT = 4;
+      for (const p of this.props) if (p.prop === 'keg' && !p.airborne) { floatText(p.center.add(V(0, 1.1, 0)), 'GRAB · THROW', 'green'); ring(V(p.pos.x, 0.1, p.pos.z), 0xff7a2a, 1.4, 0.5); }
+    }
+  }
+  // a powder keg bursts on any hard landing
+  kegBlast(p) {
+    if (p.gone) return;
+    p.gone = true; p.airborne = false;
+    if (this.grab && this.grab.actors.includes(p)) this.dropFromGrip(p);
+    const c = p.center;
+    ring(V(c.x, 0.1, c.z), 0xff7a2a, 6, 0.5); ring(c, 0xffb050, 5, 0.4, false);
+    decal(c.x, c.z, 2.2);
+    addShake(0.9); this.hitstop = 0.08;
+    SFX.thud(1); SFX.crunch(1);
+    floatText(c.add(V(0, 1, 0)), 'BOOM', 'crit big');
+    for (const o of this.enemies) {
+      if (o.dead || o.grabbed) continue;
+      const d = Math.hypot(o.pos.x - c.x, (o.pos.z - c.z) * 0.6);
+      if (d > 4.2) continue;
+      const dir = V(Math.sign(o.pos.x - c.x) || 1, 0.8, 0);
+      this.damage(o, (60 - d * 8) * this.spellMul(), { cause: 'impact', dir, source: 'spell' });
+      if (!o.dead && o.light) this.launch(o, V(dir.x * 9, 8, 0));
+      else if (!o.dead && o.weight === 'heavy') { o.stun = Math.max(o.stun || 0, 1.5); }
+    }
+    if (this.game.meta.seenTips && !this.game.meta.seenTips.prop) { this.game.meta.seenTips.prop = true; this.game.saveMeta(); }
+  }
+
   // ---------- physics of thrown bodies ----------
   updateAirborne(e, dt) {
     e.vel.y -= 26 * dt;
@@ -664,7 +738,7 @@ export class Battle {
         if (dx * dx + dy * dy < r * r) {
           o.lastCrash = e.id; o.lastCrashT = this.t;
           const hurlK = [1, 1, 1.5, 1.5][this.spellTier('hurl')] || 1;
-          let dmg = sp * 1.5 * hurlK * this.spellMul();
+          let dmg = sp * 1.5 * hurlK * this.spellMul() * (e.prop === "stone" ? 1.8 : 1);
           const dir = V(Math.sign(e.vel.x) || 1, 0.3, 0);
           if (o.boss && o.boss.id === 'bellAbbot') {
             dmg *= 4; o.boss.cracks++;
@@ -681,6 +755,7 @@ export class Battle {
             else if (o.dead && o.corpse) this.launch(o, V(e.vel.x * 0.6, 5, 0));
           } else this.launch(o, V(e.vel.x * 0.6, 4, 0));
           this.damage(e, sp * 1.2 * hurlK * this.spellMul(), { cause: 'crash', dir: dir.clone().negate(), source: 'spell' });
+          if (e.prop === 'keg') { this.kegBlast(e); break; }
           e.vel.multiplyScalar(0.45);
           SFX.crunch(Math.min(1, sp / 30));
           addShake(0.25);
@@ -711,12 +786,13 @@ export class Battle {
       if (Math.abs(e.vel.y) > 5) { e.vel.y = -e.vel.y * 0.22; e.vel.x *= 0.5; }
       else {
         e.airborne = false; e.vel.set(0, 0, 0); e.spin = 0;
-        if (!e.dead) { e.down = 0.9; e.fall = 1; }
+        if (!e.dead && !e.prop) { e.down = 0.9; e.fall = 1; }
       }
     }
   }
 
   impact(e, speed, dir) {
+    if (e.prop) { if (e.prop === "keg") this.kegBlast(e); else { SFX.thud(Math.min(1, speed / 30)); addShake(0.2); } return; }
     const hurlK = [1, 1, 1.5, 1.5][this.spellTier('hurl')] || 1;
     const dmg = Math.pow(Math.max(0, speed - 7), 1.35) * 2.4 * hurlK * this.spellMul() * (e.weight === 'heavy' ? 0.8 : 1);
     blood(e.center, 20 + dmg * 0.4, dir, 6 + dmg * 0.04, 1.2);
@@ -830,7 +906,7 @@ export class Battle {
     const ppu = pxPerUnit();
     let best = null, bd = 1e9;
     const out = { x: 0, y: 0 };
-    for (const e of this.enemies) {
+    for (const e of [...this.enemies, ...(this.props || [])]) {
       if (e.grabbed || (pred && !pred(e))) continue;
       worldToScreen(e.dead ? V(e.pos.x, e.pos.y + 0.35, e.pos.z) : e.center, out);
       const r = (e.dead ? 0.8 : 0.85 * e.scale) * ppu + 18;
@@ -926,6 +1002,7 @@ export class Battle {
 
   // Slamming a held body into the floor, again and again.
   gripSlam(a, speed) {
+    if (a.prop === 'keg') { this.kegBlast(a); return; }
     const g = this.grab;
     const k = clamp(speed / 30, 0.4, 1.6);
     const tierHurl = this.spellTier('hurl') || 1;
@@ -1002,6 +1079,7 @@ export class Battle {
   }
 
   rendTear(e) {
+    if (e?.prop) return;
     if (!this.has('rend') || !e || e.dead) return;
     if (!this.ready('rend', true)) return;
     this.startCd('rend');
@@ -1085,7 +1163,7 @@ export class Battle {
     const t = sec * this.cdMul(id);
     this.cds[id] = t; this.cdMax[id] = Math.max(t, 0.01);
   }
-  holdMax() { return SPELLS.grasp.hold + ((this.spellTier('grasp') || 1) - 1) * 1.5; }
+  holdMax() { return SPELLS.grasp.hold + ((this.spellTier('grasp') || 1) - 1) * 1.5 + (hasRelic(this.run, 'hookChain') ? 3 : 0); }
   cdFrac(id) { return this.cds[id] > 0 ? this.cds[id] / this.cdMax[id] : 0; }
 
   castFlourish(at) {
@@ -1658,7 +1736,7 @@ export class Battle {
       const now = performance.now();
       this.clicks = this.clicks.filter(c => now - c.t < 1300 && c.id === e.id);
       this.clicks.push({ t: now, id: e.id });
-      if (this.clicks.length >= 5 && this.has('boil')) { this.clicks = []; this.castBoil(e); P.down = false; return; }
+      if (this.clicks.length >= 5 && this.has('boil') && !e.prop) { this.clicks = []; this.castBoil(e); P.down = false; return; }
       if (this.has('boil') && this.ready('boil', true) && this.clicks.length >= 2 && !e.boss) { e.pump = this.clicks.length * 0.09; e.body.setFlash(0.35, 0xff5050); SFX.squelch(0.4 + this.clicks.length * 0.12); }
     }
     if (e && e.grabbable() && this.has('grasp')) {
@@ -1820,6 +1898,7 @@ export class Battle {
     R.punchTarget = 0; R.punch = 0; document.body.classList.remove('dying', 'victory');
     this.releaseGrab(true);
     for (const e of this.enemies) e.remove();
+    for (const p of this.props || []) p.remove();
     this.host.remove();
     for (const a of this.arrows) a.m.parent?.remove(a.m);
     for (const v of this.vortexes) v.g.parent?.remove(v.g);

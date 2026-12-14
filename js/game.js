@@ -1,6 +1,6 @@
 // HOSTBOUND — run logic: worlds and whispers, hosts, missions, wagers, aging, the Decree, unlocks, saves.
 import { MISSION_TIERS, TUNE, RULES, WORLDS, ATTRS, STAT_KEYS, NAMES_FIRST, NAMES_LAST, OMENS, TRAITS, ENEMIES, MISSION_TYPES, MISSION_TEXTS,
-  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE } from './data.js';
+  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS } from './data.js';
 
 const R = Math.random;
 const pick = (a) => a[Math.floor(R() * a.length)];
@@ -237,6 +237,7 @@ export class Game {
     if (tr.includes('drunkard')) dmg *= 0.85;
     let hpMax = (55 + vigor * 8.5) * (1 + 0.15 * (up.mail || 0)) * (1 + 0.1 * (this.run.passives.fleshward || 0)) * (mods.hostHp || 1);
     if (tr.includes('drunkard')) hpMax *= 1.1;
+    if (this.run.relics?.includes("ashHeart")) hpMax *= 1.15;
     let atkSpeed = (0.75 + grace * 0.035) * (1 + 0.15 * (up.draught || 0)) * (mods.haste || 1);
     if (tr.includes('quick')) atkSpeed *= 1.25;
     const move = (2.6 + grace * 0.12) * (mods.haste ? 1.3 : 1);
@@ -245,7 +246,7 @@ export class Game {
     if (tr.includes('brittle')) dmgTaken *= 1.25;
     if (tr.includes('berserker')) dmgTaken *= 1.1;
     return {
-      dmg, hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7, crit: Math.min(0.5, wits * 0.012), cleave: 1 + Math.floor(might / 9),
+      dmg, hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7, crit: Math.min(0.5, wits * 0.012) + (this.run.relics?.includes('rivalEye') ? 0.08 : 0), cleave: 1 + Math.floor(might / 9),
       dmgTaken, cdMul: (h.archetype === "monk" ? 0.75 : 1) * (1 - 0.12 * (this.run.passives.focusWell || 0)) * Math.min(1.2, Math.max(0.75, 1.15 - wits * 0.015)),
     };
   }
@@ -262,6 +263,7 @@ export class Game {
   agingMul() {
     let k = TUNE.aging * (this.parasiteMods().aging || 1) * (1 - 0.1 * (this.run.passives.embalm || 0));
     if (this.host?.traits.includes('cursed')) k *= 1.3;
+    if (this.run.relics?.includes('saintBone')) k *= 0.85;
     return k;
   }
 
@@ -338,6 +340,56 @@ export class Game {
     };
   }
 
+  // ---------- the Tower: floor after floor, a year a floor, the pot is lost with the host ----------
+  towerOpen() { return !this.run.tutorial || this.run.missionsDone >= 4; }
+  startTower() {
+    this.run.tower = { floor: 0, le: 0, xp: 0, relics: [], hpFrac: 1 };
+    return this.towerFloor();
+  }
+  towerFloor() {
+    const t = this.run.tower, n = t.floor + 1;
+    const relicFloor = n % TOWER.relicEvery === 0;
+    const bosses = Object.keys(BOSSES).filter(k => !BOSSES[k].decree && !BOSSES[k].final);
+    const m = this.makeMission({ type: 'purge', tier: n < 6 ? 'easy' : n < 12 ? 'medium' : 'hard', difficulty: 1 + this.power() + n * 0.45, boss: relicFloor ? pick(bosses) : null, name: `The Tower — floor ${n}` });
+    m.waves = m.waves.slice(0, relicFloor || n < 8 ? 1 : 2);
+    m.tower = n; m.years = 1;
+    return m;
+  }
+  // the pot each floor pays into
+  towerPrize(n) { return { le: Math.round(25 + n * 14), xp: Math.round(8 + n * 4), relic: n % TOWER.relicEvery === 0 }; }
+  finishTowerFloor(mission, battle) {
+    const r = this.run, h = this.host, t = r.tower, st = battle.stats;
+    const won = battle.result?.win;
+    const rep = { tower: true, won, floor: mission.tower, hostDied: false };
+    r.stats.kills += st.kills; h.kills += st.kills; h.realTime += battle.t;
+    if (won) {
+      const p = this.towerPrize(mission.tower);
+      t.le += p.le + st.le; t.xp += p.xp + Math.round(st.xp * TUNE.xpGain);
+      if (p.relic) {
+        const free = Object.keys(RELICS).filter(k => !(r.relics || []).includes(k) && !t.relics.includes(k));
+        if (free.length) { const k = pick(free); t.relics.push(k); rep.relic = k; }
+      }
+      t.floor = mission.tower;
+      t.hpFrac = Math.min(1, battle.host.hp / battle.host.hpMax + 0.2); // a breath between floors
+      this.passYears(1);
+      const fateAge = h.fate.cause === 'age' ? h.lifespan : h.fate.age;
+      if (h.age >= Math.min(fateAge, h.lifespan) && !(h.fate.cause === 'plague' && h.upgrades.leech)) { rep.hostDied = true; rep.cause = h.fate.cause; }
+    } else { rep.hostDied = true; rep.cause = 'battle'; }
+    if (rep.hostDied) { rep.lost = { ...t }; r.tower = null; this.endHost(rep.cause); }
+    rep.runEnd = this.checkRunEnd(rep);
+    this.saveRun();
+    return rep;
+  }
+  cashOutTower() {
+    const r = this.run, t = r.tower;
+    if (!t) return null;
+    r.le += t.le; r.xp += t.xp; r.xpTotal += t.xp;
+    r.relics = [...(r.relics || []), ...t.relics];
+    r.tower = null;
+    this.saveRun();
+    return t;
+  }
+
   wagerTier(stake) {
     if (stake <= 0) return null;
     if (stake <= 50) return { name: 'Offering', mult: 1.5, profit: 0.1, danger: 1, k: 1.15 };
@@ -377,6 +429,7 @@ export class Game {
       rep.satRaw = sat;
       if (tier) sat = Math.round(sat * (1 + (tier.mult - 1) * TUNE.wagerMult));
       if (h.affinity.best === mission.type) sat = Math.round(sat * 1.1);
+      if (r.relics?.includes('choirTongue')) sat = Math.round(sat * 1.2);
       this.addSat(sat, rep);
       rep.satGain = sat;
       rep.lines.push(['The Lord\'s satisfaction', '+' + sat + (tier ? ` (${tier.name} x${tier.mult})` : '')]);

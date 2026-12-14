@@ -10,7 +10,7 @@ import { UI } from './ui.js';
 import { ART } from './art.js';
 import { PUPPET } from './puppet.js';
 import { initAudio, playMusic, SFX } from './audio.js';
-import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES } from './data.js';
+import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES, TOWER } from './data.js';
 import { initDev } from './dev.js';
 
 const MENU_PALETTE = WORLDS[0].palette;
@@ -211,6 +211,7 @@ class App {
     R.camX = R.camTargetX = 0; R.camZoom = 1; R.camY = 0;
     this.setMusic('town');
     this.ui.town();
+    if (g.run.tower && g.host) { const t = g.run.tower; this.ui.towerBreak(null, () => this.towerEmbark(g.towerFloor()), () => { g.cashOutTower(); this.ui.towerEnd(true, t, () => this.town()); }); return; } // resume a climb after a reload
     this.showNews();
   }
   // things that used to crowd the results screen are told in town instead; the tutorial shows its rules as pictures
@@ -286,6 +287,7 @@ class App {
   finishBattle() {
     const g = this.game, b = this.battle;
     this.battle = null;
+    if (this.mission.tower) return this.finishTower(b);
     const hostName = g.host.name;
     const hostStats = g.host.stats;
     const rep = g.finishMission(this.mission, this.stake, b);
@@ -313,6 +315,35 @@ class App {
       }
       else this.town();
     });
+  }
+
+  // ---------- the Tower ----------
+  startTower() { this.towerEmbark(this.game.startTower()); }
+  towerEmbark(m) {
+    this.embark(m, 0);
+    const b = this.battle, t = this.game.run.tower;
+    b.host.hp = Math.max(1, Math.round(b.host.hpMax * t.hpFrac));
+  }
+  finishTower(b) {
+    const g = this.game, hostName = g.host.name;
+    const rep = g.finishTowerFloor(this.mission, b);
+    b.dispose();
+    this.ui.missions = null;
+    this.state = 'results';
+    this.ui.clear();
+    if (rep.hostDied) {
+      this.setMusic('menu');
+      const cause = { battle: 'FELL IN THE TOWER', age: 'DIED OF OLD AGE ON THE STAIRS', plague: 'DIED OF THE PLAGUE', heart: 'DIED WHEN ITS HEART BURST' }[rep.cause] || 'DIED IN THE TOWER';
+      this.ui.towerEnd(false, rep.lost, () => {
+        if (rep.runEnd) return this.endRun(rep.runEnd);
+        this.ui.lordSpeech([`${hostName.toUpperCase()} ${cause}.`], () => this.chart());
+      });
+      return;
+    }
+    if (rep.runEnd) return this.endRun(rep.runEnd);
+    const cash = () => { const t = g.cashOutTower(); SFX.pour(1.2); this.ui.towerEnd(true, t, () => this.town()); };
+    if (g.run.tower.floor >= TOWER.floors) return cash();
+    this.ui.towerBreak(rep, () => this.towerEmbark(g.towerFloor()), cash);
   }
 
   endRun(result) {

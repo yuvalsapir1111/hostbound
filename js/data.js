@@ -173,6 +173,17 @@ export const CLASSES = {
   squire:      { name: 'Glory',        icon: 'glory',  desc: 'Attacks faster as the carnage grows (up to +40%).' },
   witch:       { name: 'Hex',          icon: 'hex',    desc: 'Spells deal +25% damage.' },
 };
+
+// ---------- The Tower: twenty floors, relics on every fifth (kept only if you cash out) ----------
+export const TOWER = { floors: 20, relicEvery: 5 };
+export const RELICS = {
+  bellShard:   { name: 'Bell-Shard',   icon: 'bell',      desc: 'Spells deal +15% damage.' },
+  hookChain:   { name: 'Hook-Chain',   icon: 'will',      desc: 'Grasp holds 3 seconds longer.' },
+  choirTongue: { name: 'Choir-Tongue', icon: 'favour',    desc: '+20% favour from missions.' },
+  rivalEye:    { name: "Rival's Eye",  icon: 'wits',      desc: '+8% critical chance for every host.' },
+  ashHeart:    { name: 'Ash-Heart',    icon: 'vigor',     desc: 'Every host has +15% health.' },
+  saintBone:   { name: 'Saint-Bone',   icon: 'hourglass', desc: 'Hosts age 15% slower.' },
+};
 // ---------- Enemies ----------
 // weight: light (can be grabbed), heavy (must be grounded / weakened), colossal (bosses)
 export const ENEMIES = {

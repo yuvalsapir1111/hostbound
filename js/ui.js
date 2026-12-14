@@ -6,7 +6,7 @@ import { portrait } from './portraits.js';
 import { worldToScreen } from './render.js';
 import { SFX, AUDIO, setVolumes } from './audio.js';
 import { ART } from './art.js';
-import { ENEMIES, CLASSES, MISSION_TIERS } from './data.js';
+import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS } from './data.js';
 import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -193,6 +193,49 @@ export class UI {
     this.act('tcNext', () => { i++; SFX.ui(); if (i >= kinds.length) { this.over.innerHTML = ''; done && done(); } else show(); });
     SFX.lord();
     show();
+  }
+
+  // ---------- the Tower ----------
+  towerDoor() {
+    const g = this.game;
+    return g.towerOpen() ? `<div class="tower-door frame" data-act="tower" title="Climb floor after floor. Each floor ages the host 1 year. Cash out between floors. If the host dies in the Tower, the pot is lost.">
+          <span class="td-ic">${GLYPH.tower}</span><div class="td-t">The Tower</div>
+          <div class="td-i"><span>${GLYPH.hourglass}<b>1</b><small>per floor</small></span><span>${GLYPH.skull}${GLYPH.up}<small>harder</small></span><span class="rel">${GLYPH.relic}<small>every 5</small></span><span class="bad">${GLYPH.skull}<b>=</b>${GLYPH.essence}<b>✕</b><small>die: lose pot</small></span></div>
+        </div>` : '';
+  }
+  relicChip(k) { const d = RELICS[k]; return `<span class="relic-chip" title="${esc(d.name)}: ${esc(d.desc)}">${GLYPH[d.icon] || GLYPH.relic}<b>${esc(d.name)}</b></span>`; }
+  towerFloors(done, next) {
+    return `<div class="t-floors">${Array.from({ length: TOWER.floors }, (_, i) => { const n = i + 1; return `<i class="${n <= done ? 'done' : n === next ? 'next' : ''} ${n % TOWER.relicEvery === 0 ? 'rel' : ''}">${n % TOWER.relicEvery === 0 ? GLYPH.relic : n}</i>`; }).join('')}</div>`;
+  }
+  towerBreak(rep, onClimb, onCash) {
+    const g = this.game, t = g.run.tower, h = g.host, next = t.floor + 1, p = g.towerPrize(next);
+    const life = h.lifespan, left = Math.max(0, life - h.age);
+    const pot = `<div class="t-pot"><div class="tp-i ess">${GLYPH.essence}<b>${t.le}</b></div><div class="tp-i xp">${GLYPH.xp}<b>${t.xp}</b></div>${t.relics.map(k => this.relicChip(k)).join('')}</div>`;
+    this.over.innerHTML = `<div class="panel-wrap"><div class="panel frame tower-panel">
+      <h2>${GLYPH.tower} Floor ${t.floor} cleared</h2>
+      ${rep?.relic ? `<div class="t-new">${GLYPH.relic} ${this.relicChip(rep.relic)}</div>` : ''}
+      ${this.towerFloors(t.floor, next)}
+      <div class="t-cols">
+        <div class="t-col"><div class="t-lab">The pot</div>${pot}<div class="t-warn">${GLYPH.skull} host dies → pot lost</div></div>
+        <div class="t-col"><div class="t-lab">${esc(h.name)}</div>
+          <div class="t-hp"><span>${GLYPH.vigor}</span><div class="bar"><i style="width:${Math.round(t.hpFrac * 100)}%"></i></div></div>
+          <div class="t-hp"><span>${GLYPH.hourglass}</span><b>${h.age}</b><small>of ~${life}</small></div>
+        </div>
+      </div>
+      <div class="t-btns">
+        <button class="btn big" data-act="tCash">${GLYPH.essence} Cash out</button>
+        <button class="btn red big" data-act="tClimb">${GLYPH.up} Floor ${next} <small>${GLYPH.hourglass}+1 · ${GLYPH.essence}+${p.le}${p.relic ? ' · ' + GLYPH.relic : ''}</small></button>
+      </div>
+    </div></div>`;
+    this.act('tClimb', () => { this.over.innerHTML = ''; SFX.ui(); onClimb(); });
+    this.act('tCash', () => { this.over.innerHTML = ''; SFX.ui(); onCash(); });
+  }
+  towerEnd(won, t, done) {
+    this.over.innerHTML = `<div class="lord tcard-wrap" data-act="tEnd"><div class="tcard">
+      <div class="tc-t">${won ? 'YOU CARRY IT DOWN' : 'THE TOWER KEEPS IT ALL'}</div>
+      <div class="tc-row ${won ? '' : 'lost'}"><div class="tc-i">${GLYPH.tower}<b>${t.floor}</b><span>floors</span></div><div class="tc-i ess">${GLYPH.essence}<b>${won ? '+' : '✕ '}${t.le}</b><span>essence</span></div><div class="tc-i">${GLYPH.xp}<b>${won ? '+' : '✕ '}${t.xp}</b><span>XP</span></div>${t.relics.map(k => `<div class="tc-i fav">${GLYPH[RELICS[k].icon] || GLYPH.relic}<b>${won ? '' : '✕ '}${esc(RELICS[k].name)}</b><span>${esc(RELICS[k].desc)}</span></div>`).join('')}</div>
+    </div><div class="lord-hint">click</div></div>`;
+    this.act('tEnd', () => { this.over.innerHTML = ''; done(); });
   }
 
   // ---------- top plaques ----------
@@ -468,12 +511,13 @@ export class UI {
             <div class="tiers" title="A bigger bet multiplies the Lord's favour, but brings stronger foes. Lost if the host dies.">${tierHtml(tier)}</div>
           </div>${g.isOpen("wager") ? "" : "-->"}
           <button class="btn red big" data-act="embark">Embark</button>
-        </div>`);
+        </div>${this.towerDoor()}`);
       const s = $('#stake');
       if (s) s.addEventListener('input', (e) => { g.touch('wager'); $('.wager')?.classList.remove('coach'); stake = +e.target.value; const t = g.wagerTier(stake); $('#stake-v').textContent = stake; $('.wager .tiers').innerHTML = tierHtml(t); refreshSkulls(); });
     };
     this.act('msel', (i) => { g.touch('tier'); this.over.querySelector('.posters')?.classList.remove('coach'); if (+i === sel) return; sel = +i; SFX.hover(); this.over.querySelectorAll('.poster').forEach((p, k) => p.classList.toggle('sel', k === sel)); refreshSkulls(); });
     this.act('embark', () => { this.over.innerHTML = ''; this.app.embark(ms[sel], stake); });
+    this.act('tower', () => { this.over.innerHTML = ''; this.app.startTower(); });
     draw();
   }
 

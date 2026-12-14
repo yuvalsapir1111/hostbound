@@ -13,6 +13,9 @@ export const GLYPH = {
   will: S(`<rect ${ink} x="4" y="12" width="11" height="8" rx="4"/><rect ${ink} x="17" y="12" width="11" height="8" rx="4"/><path ${ink} d="M12 16 H20"/>`),
   // time
   life: (len = 1) => { const b = 17 + len * 13; return S(`<circle cx="16" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9 Q16 2 23 9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="11" r="1.3" fill="currentColor"/><circle cx="19" cy="11" r="1.3" fill="currentColor"/><path fill="currentColor" opacity=".85" d="M9.5 14 Q16 19 22.5 14 L22 ${b - 4} Q19 ${b - 2} 18 ${b} L16 ${b - 3} L14 ${b} Q13 ${b - 2} 10 ${b - 4} Z"/><path d="M13.5 15.5 Q16 14.5 18.5 15.5" stroke="currentColor" stroke-width="1.6" fill="none"/>`, '0 0 32 40'); },
+  tower: S(`<path ${ink} d="M10 29 V12 L8 12 V6 H11 V8 H14 V6 H18 V8 H21 V6 H24 V12 H22 V29 Z"/><path ${ink} d="M14 29 V23 Q16 20 18 23 V29"/><path ${ink} d="M15 14 H17 V17 H15 Z"/>`),
+  relic: S(`<path ${ink} d="M16 4 L24 13 L16 28 L8 13 Z"/><path ${ink} d="M8 13 H24 M12 13 L16 4 L20 13 L16 28"/>`),
+  up: S(`<path ${ink} d="M16 27 V6 M8 14 L16 6 L24 14"/>`),
   hourglass: S(`<path ${ink} d="M9 4 H23 M9 28 H23 M10 4 C10 12 22 12 22 16 C22 20 10 20 10 28 M22 4 C22 12 10 12 10 16 C10 20 22 20 22 28"/><path fill="currentColor" d="M12 26 L20 26 L16 21 Z"/>`),
   skull: S(`<path fill="currentColor" d="M16 4 C9 4 5 9 5 15 C5 19 7 21 9 22 L9 26 L23 26 L23 22 C25 21 27 19 27 15 C27 9 23 4 16 4 Z"/><circle cx="11.5" cy="15" r="3.4" fill="#d8ccb0"/><circle cx="20.5" cy="15" r="3.4" fill="#d8ccb0"/><path d="M16 18 L14 22 H18 Z" fill="#d8ccb0"/><path d="M13 26 V23 M16 26 V23 M19 26 V23" stroke="#d8ccb0" stroke-width="1.5"/>`),
   essence: S(`<path fill="currentColor" d="M16 3 C20 10 26 13 24 21 C23 26 19 29 16 29 C11 29 7 26 7 20 C7 15 11 12 13 7 C14 11 16 12 17 14 C17 10 16 7 16 3 Z"/>`),
