@@ -70,7 +70,7 @@ export class Game {
       parasite, decreeId, decreeStep: 0,
       year: 0, le: TUNE.startLE, sat: 0, satPeak: 0, titheMark: 0,
       xp: first ? 0 : 15, xpTotal: 0, // a returning worm remembers enough for its first gift
-      spells: {}, // every gift is learned in the Cathedral with XP
+      spells: { grasp: 1 }, // the worm wakes able to grab; every other gift is learned in the Cathedral with XP
       passives: {},
       missionsDone: 0, hostsUsed: 0, tutorial: first,
       stats: { rends: 0, puppets: 0, kills: 0, wagerProfit: 0, advisorUses: 0, fastWin: false, oldAge: 0, bosses: 0, hosts: [] },
@@ -288,7 +288,7 @@ export class Game {
     }
     // always one easy, one medium and one hard job; the tutorial shows them one at a time
     const base = yearD + this.power() + (r.tutorial && r.missionsDone < 3 ? -0.5 : 0);
-    const tiers = r.tutorial && r.missionsDone === 0 ? [] : r.tutorial && r.missionsDone === 1 ? ['easy', 'medium'] : ['easy', 'medium', 'hard'];
+    const tiers = r.tutorial && r.missionsDone === 0 ? [] : r.tutorial && r.missionsDone < 5 ? ['easy', 'medium'] : ['easy', 'medium', 'hard'];
     const types = shuffle(Object.keys(MISSION_TYPES));
     tiers.forEach((tier, i) => {
       const T = MISSION_TIERS[tier];
@@ -515,7 +515,7 @@ export class Game {
     const decay = RULES.satDecayPerYear * years;
     r.sat = Math.max(0, r.sat - decay);
     if (rep) {
-      rep.lines.push([`${years} years pass`, `${h.name} is now ${h.age}`]);
+      rep.lines.push([`${years} year${years === 1 ? "" : "s"} pass`, `${h.name} is now ${h.age}`]);
       rep.lines.push(['Upkeep to ride the host', `-${cost} LE`]);
     }
   }
@@ -550,7 +550,7 @@ export class Game {
 
   // ---------- tutorial: the hamlet opens one place at a time ----------
   // missions finished before each part of the hamlet opens
-  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 1, tier: 1, smith: 2, advisors: 3, ledger: 4, leave: 5 };
+  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, smith: 2, advisors: 4, ledger: 4, leave: 6 };
   isOpen(id) {
     const r = this.run;
     if (!r?.tutorial) return true;

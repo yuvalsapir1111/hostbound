@@ -107,8 +107,8 @@ class App {
     const alive = () => b.enemies.filter(e => !e.dead && !(e.ally > 0));
     const at = (e) => e.center.clone();
     // the champion arrives when the body is nearly gone
-    if (!I.saved && (b.host.hp < b.host.hpMax * 0.2 || I.t > 9)) {
-      I.saved = true; I.ts = I.t;
+    if (!I.saved && (b.host.hp < b.host.hpMax * 0.2 || I.t > 4.5)) {
+      I.saved = true; I.ts = I.t; this.ui.clearHint?.();
       b.slowmo = 1.4;
       for (let i = 0; i < 4; i++) b.spawnEnemy(i % 2 ? 'zealot' : 'grunt', 1);
       const c = b.spawnEnemy('knight', -1);
@@ -118,10 +118,10 @@ class App {
       ring(c.center, 0x9dffb0, 8, 0.8, false);
       I.champ = c;
       b.nextWave = () => {}; // the show decides when it ends
-      this.ui.waveText('A GREATER WORM');
+      this.ui.waveText('A STRONG WORM');
       SFX.possess();
     }
-    if (!I.saved) return;
+    if (!I.saved) { if (!I.hinted && I.t > 0.8) { I.hinted = true; this.ui.tutorialHint('grasp'); } return; }
     const s = I.t - I.ts;
     if (I.champ && !I.champ.dead) I.champ.body.setFlash(0.3 + 0.2 * Math.sin(I.t * 5), 0x9dffb0);
     if (alive().length < 3 && s < 8.5 && (I.spawnT = (I.spawnT || 0) - dt) <= 0) { I.spawnT = 0.6; b.spawnEnemy(Math.random() < 0.5 ? "grunt" : "ghoul", 1); }
@@ -132,7 +132,7 @@ class App {
       [4.8, () => { if (A[0]) b.castBoil(A[0]); }],
       [6.0, () => { const e = A[A.length - 1]; if (e) b.castPuppet(e); }],
       [7.2, () => { b.castGround(A.slice(0, 3)); }],
-      [9.6, () => { this.ui.waveText('THIS IS WHAT YOU COULD BECOME'); }],
+      [9.6, () => { this.ui.waveText('YOU, ONE DAY'); }],
     ];
     while (I.step < cast.length && s >= cast[I.step][0]) { const f = cast[I.step][1]; I.step++; try { f(); } catch (e) { console.warn(e); } if (I.champ) b.castFlourish?.(I.champ.center); }
     if (s > 12.5) I.end();
@@ -222,7 +222,7 @@ class App {
     for (const n of news) if (n.lord) lines.push(n.lord);
     const cards = [];
     if (r.tutorial) {
-      const at = { 1: ['wager'], 2: ['aging', 'smith'], 3: ['advisors'], 5: ['leave'], 8: ['boss'] }[r.missionsDone] || [];
+      const at = { 2: ['smith'], 3: ['aging'], 4: ['advisors'], 5: ['wager'], 6: ['leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
       for (const k of at) if (!seen['town_' + k]) { seen['town_' + k] = true; cards.push(k); }
       if (cards.length) g.saveMeta();
     }
@@ -272,9 +272,9 @@ class App {
   battleTips() {
     const g = this.game, r = g.run, seen = g.meta.seenTips;
     const owned = (s) => (r.spells[s] || 0) > 0;
-    if (r.tutorial && r.missionsDone === 0) { setTimeout(() => this.ui.tutorialHint('watch'), 1500); return; }
+    // wait until a foe is actually on screen, then show the gesture over it
     const next = SPELL_ORDER.find(s => owned(s) && !seen[s]);
-    if (next) setTimeout(() => { if (this.battle) this.ui.tutorialHint(next); }, 1800);
+    if (next) { const b0 = this.battle; const wait = () => { if (this.battle !== b0) return; if (b0.enemies.some(e => !e.dead && Math.abs(e.pos.x - b0.host.pos.x) < 9)) this.ui.tutorialHint(next); else setTimeout(wait, 300); }; setTimeout(wait, 600); }
   }
   updateBattle(dt) {
     const b = this.battle;
@@ -299,7 +299,7 @@ class App {
     for (const u of rep.unlocks) news.push({ lord: LORD.teach[u] || `I TEACH YOU ${SPELLS[u].name.toUpperCase()}.` }, { toast: `${SPELLS[u].name}: ${SPELLS[u].gesture}` });
     if (rep.tome) news.push({ lord: `${LORD.teach.tome} ${SPELLS[rep.tome].name.toUpperCase()}.` }, { toast: `${SPELLS[rep.tome].name}: ${SPELLS[rep.tome].gesture}` });
     if (!rep.hostDied) {
-      if (rep.years) news.push({ toast: `${rep.years} years pass. ${hostName} is now ${g.host.age}` });
+      if (rep.years) news.push({ toast: `${rep.years} year${rep.years === 1 ? "" : "s"} pass. ${hostName} is now ${g.host.age}` });
       if (rep.revealStat) news.push({ toast: `The worm learns its body: ${STAT_NAMES[rep.revealStat]} ${hostStats?.[rep.revealStat] ?? ''}` });
       if (rep.revealTrait) news.push({ toast: `Hidden trait: ${TRAITS[rep.revealTrait].name}` });
     }

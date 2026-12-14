@@ -226,6 +226,7 @@ export class Battle {
     this.waveIdx++;
     this.shieldUsed = false; // the guard raises the shield again
     const isBossWave = this.mission.boss && this.waveIdx === this.waves.length;
+    { const n = this.waves.length + (this.mission.boss ? 1 : 0); if (!this.game.ui.app?.intro) this.game.ui.wavePips(Math.min(this.waveIdx, n), n, !!this.mission.boss); }
     if (this.waveIdx >= this.waves.length + (this.mission.boss ? 1 : 0)) { this.win(); return; }
     if (isBossWave) {
       this.game.ui.waveText('THE ' + (this.mission.decree ? 'DECREE' : 'GREAT ONE'));

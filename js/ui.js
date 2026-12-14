@@ -11,6 +11,8 @@ import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// "tap to go on", drawn rather than written: a hand pressing, with a ring
+const TAP = `<svg class="tap" viewBox="0 0 60 60" aria-hidden="true"><circle cx="24" cy="16" r="8" fill="none" stroke="#9dffb0" stroke-width="3"><animate attributeName="r" values="4;14;4" dur="1.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="1.1s" repeatCount="indefinite"/></circle><g><path d="M20 16 V40 L15 35 Q11 32 9 36 L20 52 H42 L46 34 Q46 29 41 29 H38 V27 Q38 23 34 23 H32 V22 Q32 18 28 18 H27 V16 Q27 12 23.5 12 Q20 12 20 16 Z" fill="#e8e2cc" stroke="#111" stroke-width="2" stroke-linejoin="round"/><animateTransform attributeName="transform" type="translate" values="0 0;0 4;0 0" dur="1.1s" repeatCount="indefinite"/></g></svg>`;
 const KEYS = { grasp: 'Q', hurl: 'W', ground: 'E', vortex: 'R', rend: 'A', sever: 'S', boil: 'D', puppet: 'F', leech: 'G', smite: 'H' };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -73,8 +75,8 @@ export class UI {
         <div class="logo">HOSTBOUND</div>
         <div class="orn" style="width:520px"><span class="diamond"></span></div>
         <div class="title-menu">
-          ${cont ? `<button class="btn big green" data-act="continue">Continue the Run</button>` : ''}
-          <button class="btn big ${cont ? '' : 'green'}" data-act="new">${cont ? 'Abandon and Begin Anew' : 'Begin'}</button>
+          ${cont ? `<button class="btn big green" data-act="continue">▶ Continue</button>` : ''}
+          <button class="btn big ${cont ? '' : 'green nudge'}" data-act="new">${cont ? 'New game' : '▶ Play'}</button>
           <button class="btn" data-act="how">How to Play</button>
           <button class="btn" data-act="settings">Settings</button>
         </div>
@@ -126,6 +128,8 @@ export class UI {
     const g = this.game;
     let para = g.meta.parasites.includes('vermis') ? 'vermis' : g.meta.parasites[0];
     let dec = 'bells';
+    // only one worm is known at first: nothing to choose, so go straight in
+    if (g.meta.parasites.length <= 1) { this.app.startRun(para, dec); return; }
     const draw = () => {
       const pc = PARASITE_ORDER.map(id => {
         const P = PARASITES[id], un = g.meta.parasites.includes(id);
@@ -143,7 +147,7 @@ export class UI {
         <h2>Choose your parasite</h2><div class="sub">Each lives in a different part of the host, and gives the run its own shape.</div>
         <div class="para-grid">${pc}</div>
         <div class="section-h">The Decree</div><div class="decree-steps">${dc}</div>
-        <div style="display:flex;justify-content:center;margin-top:22px"><button class="btn big green" data-act="begin">Wake the Worm</button></div>
+        <div style="display:flex;justify-content:center;margin-top:22px"><button class="btn big green nudge" data-act="begin">▶ Play</button></div>
       </div></div>`;
     };
     this.act('para', (id) => { para = id; draw(); });
@@ -158,10 +162,11 @@ export class UI {
     let i = 0;
     SFX.lord();
     const show = () => {
-      this.over.innerHTML = `<div class="lord" data-act="lordNext"><div class="lord-eye">${eyeSVG(1)}</div><div class="lord-line">${[...lines[i]].map((c, k) => `<span class="ch" style="animation-delay:${k * 0.035}s">${esc(c)}</span>`).join('')}</div><div class="lord-hint">click to continue</div></div>`;
+      this.over.innerHTML = `<div class="lord" data-act="lordNext"><div class="lord-eye">${eyeSVG(1)}</div><div class="lord-line">${[...lines[i]].map((c, k) => `<span class="ch" style="animation-delay:${k * 0.035}s">${esc(c)}</span>`).join('')}</div><div class="lord-hint">${TAP}</div></div>`;
+      clearTimeout(this.autoT); const n0 = i; this.autoT = setTimeout(() => { if (i === n0 && this.over.querySelector('[data-act=lordNext]')) this.actions.lordNext(); }, lines[i].length * 35 + 2600);
     };
     this.act('lordNext', () => {
-      i++;
+      clearTimeout(this.autoT); i++;
       if (i >= lines.length) { this.over.innerHTML = ''; done && done(); }
       else { show(); if (Math.random() < 0.5) SFX.whisper(); }
     });
@@ -174,23 +179,24 @@ export class UI {
     const g = this.game, arrowR = '<div class="tc-arrow">➜</div>';
     const face = (k) => `<div class="tc-face" style="--k:${k}">${GLYPH.life(0.3 + k * 1.6)}</div>`;
     const C = {
-      loop: ['THE WORM\'S LIFE', `<div class="tc-row">${`<div class="tc-i">${GLYPH.wits}<span>pick a world</span></div>`}${arrowR}<div class="tc-i">${GLYPH.vigor}<span>take a body</span></div>${arrowR}<div class="tc-i">${GLYPH.might}<span>fight</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<span>please the Lord</span></div></div>`],
-      essence: ['ESSENCE IS EVERYTHING', `<div class="tc-row"><div class="tc-i ess">${GLYPH.essence}<span>buys bodies</span></div><div class="tc-i ess">${GLYPH.essence}<span>pays to ride them</span></div><div class="tc-i bad">${GLYPH.essence}<b class="tc-zero">0</b><span>you burn</span></div></div>`],
-      goal: ['YOUR GOAL', this.goalTrack()],
-      wager: ['BET ESSENCE', `<div class="tc-row"><div class="tc-i ess tc-bet">${GLYPH.stake}<span>bet more</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<b>×2.5</b><span>more favour</span></div><div class="tc-plus">+</div><div class="tc-i bad">${GLYPH.skull}<b>+☠</b><span>worse foes</span></div></div><div class="tc-note">${GLYPH.skull} host dies: the bet is lost</div>`],
-      aging: ['EVERY MISSION AGES YOUR HOST', `<div class="tc-row tc-age">${face(0)}${arrowR}${face(0.5)}${arrowR}${face(1)}${arrowR}<div class="tc-i bad">${GLYPH.skull}<span>dies at a hidden age</span></div></div><div class="tc-note">${GLYPH.hourglass} longer missions = more years</div>`],
-      advisors: ['THE DEAD KNOW', `<div class="tc-row"><div class="tc-adv">${advisorFace('mourner')}</div>${arrowR}<div class="tc-i">${GLYPH.life(1.6)}<b>†63</b><span>when it dies</span></div><div class="tc-adv">${advisorFace('boneReader')}</div>${arrowR}<div class="tc-i">${GLYPH.vigor}<b>14</b><span>true stats</span></div></div><div class="tc-note">${GLYPH.essence} they cost essence</div>`],
-      smith: ['ARM THE BODY', `<div class="tc-row"><div class="tc-i">${GLYPH.dmg}<b>24 ➜ 28</b><span>damage</span></div><div class="tc-i">${GLYPH.vigor}<b>140 ➜ 161</b><span>health</span></div></div><div class="tc-note">${GLYPH.skull} it all dies with the host</div>`],
-      leave: ['LEAVE A BODY', `<div class="tc-row">${face(0.8)}${arrowR}<div class="tc-i ess">${GLYPH.essence}<b>+40%</b><span>refund</span></div>${arrowR}<div class="tc-i">${GLYPH.vigor}<span>take a new one</span></div></div>`],
-      lies: ['WHISPERS LIE NOW', `<div class="tc-row"><div class="tc-i bad">${GLYPH.lie}<span>world hints can be false</span></div><div class="tc-i">${advisorFace('boneReader')}<span>the dead never lie</span></div></div>`],
-      boss: ['A GREAT ONE WAITS', `<div class="tc-row"><div class="tc-i bad">${GLYPH.boss}<span>boss missions</span></div><div class="tc-i fav">${GLYPH.favour}<b>+favour</b><span>moves you toward the goal</span></div></div>`],
+      loop: ['HOW TO PLAY', `<div class="tc-row">${`<div class="tc-i">${planetSVG(WORLDS[0], 72)}<span>world</span></div>`}${arrowR}<div class="tc-i">${GLYPH.vigor}<span>body</span></div>${arrowR}<div class="tc-i">${GLYPH.might}<span>fight</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<span>win</span></div></div>`],
+      essence: ['GREEN FIRE', `<div class="tc-row"><div class="tc-i ess">${GLYPH.essence}<span>buy</span></div><div class="tc-i ess">${GLYPH.essence}<span>spend</span></div><div class="tc-i bad">${GLYPH.essence}<b class="tc-zero">0</b><span>dead</span></div></div>`],
+      goal: ['KILL 3 BOSSES', this.goalTrack()],
+      wager: ['BET', `<div class="tc-row"><div class="tc-i ess tc-bet">${GLYPH.stake}<span>bet</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<b>×2.5</b><span>more</span></div><div class="tc-plus">+</div><div class="tc-i bad">${GLYPH.skull}<b>+☠</b><span>harder</span></div></div><div class="tc-note">${GLYPH.skull} = ${GLYPH.essence}✕</div>`],
+      aging: ['BODIES GET OLD', `<div class="tc-row tc-age">${face(0)}${arrowR}${face(0.5)}${arrowR}${face(1)}${arrowR}<div class="tc-i bad">${GLYPH.skull}<span>dies</span></div></div><div class="tc-note">${GLYPH.hourglass} ${GLYPH.up}</div>`],
+      advisors: ['THE DEAD KNOW', `<div class="tc-row"><div class="tc-adv">${advisorFace('mourner')}</div>${arrowR}<div class="tc-i">${GLYPH.life(1.6)}<b>†63</b><span>death</span></div><div class="tc-adv">${advisorFace('boneReader')}</div>${arrowR}<div class="tc-i">${GLYPH.vigor}<b>14</b><span>stats</span></div></div><div class="tc-note">${GLYPH.essence}</div>`],
+      smith: ['WEAPONS', `<div class="tc-row"><div class="tc-i">${GLYPH.dmg}<b class="tc-up">${GLYPH.up}</b><span>hit</span></div><div class="tc-i">${GLYPH.vigor}<b class="tc-up">${GLYPH.up}</b><span>life</span></div></div><div class="tc-note">${GLYPH.skull} = ✕</div>`],
+      leave: ['LEAVE A BODY', `<div class="tc-row">${face(0.8)}${arrowR}<div class="tc-i ess">${GLYPH.essence}<b>+40%</b><span>back</span></div>${arrowR}<div class="tc-i">${GLYPH.vigor}<span>new</span></div></div>`],
+      lies: ['HINTS LIE', `<div class="tc-row"><div class="tc-i bad">${GLYPH.lie}<span>lies</span></div><div class="tc-i">${advisorFace('boneReader')}<span>truth</span></div></div>`],
+      boss: ['BOSS', `<div class="tc-row"><div class="tc-i bad">${GLYPH.boss}<span>boss</span></div><div class="tc-i fav">${GLYPH.favour}<b>+favour</b><span>goal</span></div></div>`],
     };
     let i = 0;
     const show = () => {
       const [t, body] = C[kinds[i]] || ['', ''];
-      this.over.innerHTML = `<div class="lord tcard-wrap" data-act="tcNext"><div class="lord-eye small">${eyeSVG(1)}</div><div class="tcard"><div class="tc-t">${t}</div>${body}</div><div class="lord-hint">click</div></div>`;
+      this.over.innerHTML = `<div class="lord tcard-wrap" data-act="tcNext"><div class="lord-eye small">${eyeSVG(1)}</div><div class="tcard"><div class="tc-t">${t}</div>${body}</div><div class="lord-hint">${TAP}</div></div>`;
+      clearTimeout(this.autoT); const n0 = i; this.autoT = setTimeout(() => { if (i === n0 && this.over.querySelector('[data-act=tcNext]')) this.actions.tcNext(); }, 7000);
     };
-    this.act('tcNext', () => { i++; SFX.ui(); if (i >= kinds.length) { this.over.innerHTML = ''; done && done(); } else show(); });
+    this.act('tcNext', () => { clearTimeout(this.autoT); i++; SFX.ui(); if (i >= kinds.length) { this.over.innerHTML = ''; done && done(); } else show(); });
     SFX.lord();
     show();
   }
@@ -234,7 +240,7 @@ export class UI {
     this.over.innerHTML = `<div class="lord tcard-wrap" data-act="tEnd"><div class="tcard">
       <div class="tc-t">${won ? 'YOU CARRY IT DOWN' : 'THE TOWER KEEPS IT ALL'}</div>
       <div class="tc-row ${won ? '' : 'lost'}"><div class="tc-i">${GLYPH.tower}<b>${t.floor}</b><span>floors</span></div><div class="tc-i ess">${GLYPH.essence}<b>${won ? '+' : '✕ '}${t.le}</b><span>essence</span></div><div class="tc-i">${GLYPH.xp}<b>${won ? '+' : '✕ '}${t.xp}</b><span>XP</span></div>${t.relics.map(k => `<div class="tc-i fav">${GLYPH[RELICS[k].icon] || GLYPH.relic}<b>${won ? '' : '✕ '}${esc(RELICS[k].name)}</b><span>${esc(RELICS[k].desc)}</span></div>`).join('')}</div>
-    </div><div class="lord-hint">click</div></div>`;
+    </div><div class="lord-hint">${TAP}</div></div>`;
     this.act('tEnd', () => { this.over.innerHTML = ''; done(); });
   }
 
@@ -258,7 +264,7 @@ export class UI {
     // a world is its picture, its name and what its people are like: icons, not sentences
     const cards = offers.map((o, i) => {
       const w = WORLDS.find(x => x.id === o.id);
-      return `<div class="world-card frame" data-act="world" data-arg="${i}" title="${esc(w.lore)}">
+      return `<div class="world-card frame ${i === 0 && this.game.run?.tutorial ? 'nudge' : ''}" data-act="world" data-arg="${i}" title="${esc(w.lore)}">
         <div class="planet">${planetSVG(w)}</div>
         <div class="world-name">${w.name}</div><div class="world-epithet">${w.epithet}</div>
         <div class="gtiles wt">${o.whispers.map(wh => whisperTile(wh.attr, wh.text + (lies ? ' (whispers can lie)' : ''))).join('')}${tile(beard((w.life[0] + w.life[1]) / 2), lifeLevel((w.life[0] + w.life[1]) / 2), { tip: `They live ${w.life[0]} to ${w.life[1]} years`, num: `${w.life[0]}–${w.life[1]}`, cls: 'k-life' })}</div>
@@ -267,7 +273,7 @@ export class UI {
     }).join('');
     this.root.innerHTML = `<div class="screen">
       <div class="topbar"><div class="brand">HOSTBOUND</div>${this.plaques()}</div>
-      <div class="screen-title" style="top:80px"><span class="dropcap">W</span><span class="t parchment" style="font-size:24px">here will you crawl?</span></div>
+      <div class="screen-title" style="top:80px"><span class="dropcap">P</span><span class="t parchment" style="font-size:30px">ick a world</span></div>
       <div class="chart" style="top:160px">${cards}</div>
       <div class="keyhints"><span class="legend">${lies ? `<span class="lg">${GLYPH.lie} Some whispers lie</span>` : ''}<span class="lg"><span class="arw good"><svg viewBox="0 0 12 8"><path d="M1 7 L6 1 L11 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span> good</span><span class="lg"><span class="arw bad"><svg viewBox="0 0 12 8"><path d="M1 1 L6 7 L11 1" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span> bad</span></span><span><button class="btn" data-act="worm">Worm</button>&nbsp;<button class="btn" data-act="ledger">Goal</button></span></div>
     </div>`;
@@ -327,7 +333,7 @@ export class UI {
         return `<div class="vcard ${sel === i ? 'sel' : ''}" data-act="selc" data-arg="${i}">
           <div class="vportrait"><div class="halo"></div><div class="spires">${spiresSVG()}</div><img src="${img}" alt=""><div class="vclass" title="${C.name}: ${C.desc}">${GLYPH[C.icon]}<span>${C.name}</span></div></div>
           <div class="vinfo parchment">
-            <div class="vhead"><div class="vt">${h.title}</div><div class="vcost" title="Essence to possess this body">${GLYPH.essence}${h.cost}</div></div>
+            <div class="vhead"><div class="vt" title="${esc(h.title)}">${esc(h.name)}</div><div class="vcost" title="Essence to possess this body">${GLYPH.essence}${h.cost}</div></div>
             <div class="gtiles">${stats}${life}</div>
             <div class="lifeline ${h.knowsFate ? '' : 'est'}" title="Age ${h.age}${h.knowsFate ? `, dies at ${fateAge}` : ''}"><span class="la">${GLYPH.hourglass}${h.age}</span><div class="lb"><i style="width:${spent}%"></i></div><span class="ld">${h.knowsFate ? '†' + fateAge : '†?'}</span></div>
             ${chips ? `<div class="chips">${chips}</div>` : ''}
@@ -349,16 +355,16 @@ export class UI {
       this.root.innerHTML = `<div class="vessel">
         <div class="vines">${vinesSVG()}</div>
         <div class="topbar"><div class="brand">HOSTBOUND</div><div id="v-plaques">${this.plaques()}</div></div>
-        <div class="screen-title"><span class="dropcap">C</span><span class="t parchment">hoose your vessel</span></div>
+        <div class="screen-title"><span class="dropcap">P</span><span class="t parchment">ick a body</span></div>
         <div class="world-panel">
           <div class="wp-head frame"><div><div class="small">SELECTED WORLD</div><div class="name">${w.name}</div><div class="meta">${w.epithet}</div></div><div class="seal">${w.name[0]}</div></div>
           <div class="planet wp-planet">${planetSVG(w)}</div>
           <div class="wp-list frame"><div class="gtiles wt">${offer.whispers.map(wh => whisperTile(wh.attr, wh.text)).join('')}${tile(beard(lifeMid), lifeLevel(lifeMid), { num: `${w.life[0]}–${w.life[1]}`, tip: `They live ${w.life[0]} to ${w.life[1]} years`, cls: 'k-life' })}</div></div>
         </div>
         <div class="cards">${cardsHtml}</div>
-        <div class="advisors-strip frame"><div class="adv-label plaque">Advisors</div>${advStrip}</div>
+        <div class="advisors-strip frame" ${g.isOpen("advisors") ? "" : "style=\"display:none\""}><div class="adv-label plaque">Advisors</div>${advStrip}</div>
         <div class="vlegend"><span>${GLYPH.might}Damage</span><span>${GLYPH.vigor}Health</span><span>${GLYPH.wits}Crits</span><span>${GLYPH.grace}Speed</span><span>${GLYPH.will}Fights the worm</span><span>${GLYPH.life(1)}Lifespan</span></div>
-        <div class="keyhints"><span><button class="btn" data-act="backChart">← World</button></span><span><button class="btn green big" data-act="possess">Possess <span class="pn">${esc(cands[sel].title)}</span></button></span></div>
+        <div class="keyhints"><span><button class="btn" data-act="backChart">← World</button></span><span><button class="btn green big ${g.run.tutorial ? "nudge" : ""}" data-act="possess">▶ Go <span class="pn" style="display:none">${esc(cands[sel].title)}</span></button></span></div>
       </div>`;
     };
     this.refreshPlaques = () => { const p = this.root.querySelector('#v-plaques'); if (p) p.innerHTML = this.plaques(); };
@@ -403,11 +409,13 @@ export class UI {
       { id: 'ledger', l: 84.5, t: 2, w: 15.5, h: 73, name: 'The Scriptorium', verb: 'Your goal', lx: 91.5, ly: 22 },
     ];
     // tutorial: places the worm doesn't need yet stay shut in fog; newly opened ones pulse until used
-    const TAG = { missions: 'Choose a mission', worm: 'Learn a gift', smith: 'Arm your host', advisors: 'Ask the dead', ledger: 'Your goal', leave: 'Leave this body', host: 'Your host' };
+    const TAG = { missions: 'Fight', worm: 'Learn', smith: 'Weapons', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
+    // the one place to go next, on the first run: a big bouncing arrow
     const open = (id) => g.isOpen(id), coach = (id) => g.needsCoach(id);
+    const nextId = !g.run.tutorial ? null : Object.keys(SKILL_TREE).some(s => g.skillState(s) === 'ready') && open('worm') ? 'worm' : 'missions';
     const spots = SPOTS.map(s => open(s.id)
       ? `<div class="hspot ${coach(s.id) ? 'coach' : ''}" data-act="tab" data-arg="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%"></div>
-      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${s.name}</div><div class="hv">${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
+${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"></div>` : ""}      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${s.name}</div><div class="hv">${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
       : `<div class="hshut" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%"></div>`).join('');
     const navBtn = (id, label) => open(id) ? `<button class="${coach(id) ? 'coach' : ''}" data-act="tab" data-arg="${id}">${label}</button>` : '';
     const img = portrait(h, w, g.run.parasite);
@@ -503,14 +511,14 @@ export class UI {
       const tiers = [['Offering', 50, 1.5, 1], ['Sacrifice', 200, 2.5, 2], ['Covenant', null, 5, 3]];
       const tierHtml = (t) => tiers.map(x => `<span class="wtier ${t && t.name === x[0] ? 'on' : ''}">${GLYPH.favour}×${x[2]}<i>${GLYPH.skull.repeat(x[3])}</i></span>`).join('');
       this.panel(`<h2>The Mission Board</h2>
-        <div class="posters ${g.needsCoach('tier') && ms.length > 1 ? 'coach' : ''}" data-tag="Harder jobs pay more, but age the host more">${posters}</div>
-        <div class="wager frame ${g.needsCoach('wager') && maxStake > 0 ? 'coach' : ''}" data-tag="Bet essence: win and favour multiplies, lose and it is gone">
+        <div class="posters ${g.needsCoach('tier') && ms.length > 1 ? 'coach' : ''}" data-tag="Pick one">${posters}</div>
+        <div class="wager frame ${g.needsCoach('wager') && maxStake > 0 ? 'coach' : ''}" data-tag="Bet = more">
           ${g.isOpen("wager") ? "" : "<div class=\"wt\"></div><!--"}<div>
             <div class="wt"><span class="ic">${GLYPH.stake}</span>Wager <b id="stake-v">${stake}</b> ${GLYPH.essence}</div>
             ${maxStake > 0 ? `<input type="range" id="stake" min="0" max="${maxStake}" step="5" value="${stake}">` : `<div class="locked">${GLYPH.lock}</div>`}
             <div class="tiers" title="A bigger bet multiplies the Lord's favour, but brings stronger foes. Lost if the host dies.">${tierHtml(tier)}</div>
           </div>${g.isOpen("wager") ? "" : "-->"}
-          <button class="btn red big" data-act="embark">Embark</button>
+          <button class="btn red big go-btn ${g.run.tutorial ? "nudge" : ""}" data-act="embark">⚔ Fight</button>
         </div>${this.towerDoor()}`);
       const s = $('#stake');
       if (s) s.addEventListener('input', (e) => { g.touch('wager'); $('.wager')?.classList.remove('coach'); stake = +e.target.value; const t = g.wagerTier(stake); $('#stake-v').textContent = stake; $('.wager .tiers').innerHTML = tierHtml(t); refreshSkulls(); });
@@ -541,7 +549,7 @@ export class UI {
       if (id === 'leech') return { now: '', next: '', unit: 'plague death', pct: h.knowsFate && h.fate.cause === 'plague' ? 'cured' : 'cured (if any)' };
     };
     const draw = () => {
-      const items = Object.keys(UPGRADES).map(id => {
+      const items = Object.keys(UPGRADES).filter(id => !(g.run.tutorial && g.run.missionsDone < 5) || id === 'blade' || id === 'mail').map(id => {
         const u = UPGRADES[id], rank = h.upgrades[id] || 0, cost = g.upgradeCost(id), fx = effect(id);
         const nums = fx.now !== '' ? `<span class="sm-now">${fx.now}</span><span class="sm-arr">→</span><span class="sm-next">${fx.next}</span>` : '';
         return `<div class="item smith-item"><div class="sm-ic">${GLYPH[ICON[id]]}</div><div class="in">${u.name}</div>
@@ -648,9 +656,9 @@ export class UI {
     };
     this.panel(`<h2>The Cathedral</h2><div class="sub">${PARASITES[r.parasite].name}. What the worm learns, it keeps for the whole run. XP: <b class="wxp" style="color:var(--glow)">${r.xp}</b></div>
       <div class="skillwrap"><div class="stree">${treeHtml()}</div><div class="sdetail frame">${detailHtml()}</div></div>
-      <div class="section-h">Passives</div><div class="shop pas">${pasHtml()}</div>`);
+      <div ${r.tutorial && r.missionsDone < 4 ? "style=\"display:none\"" : ""}><div class="section-h">Passives</div><div class="shop pas">${pasHtml()}</div></div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; SFX.hover(); refresh(); });
-    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); } });
+    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); if (r.tutorial) setTimeout(() => { this.over.innerHTML = ''; this.town(); }, 900); } });
     this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); } });
     this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); } });
   }
@@ -707,7 +715,7 @@ export class UI {
       <div class="hud-host"><div class="hud-portrait"><img src="${img}" style="filter:${this.ageFilter(g.host)}"></div>
         <div class="bars">
           <div class="bar-row"><span class="hv">${GLYPH.vigor}</span><span id="h-hp">0 / 0</span></div><div class="bar hp"><i class="lag" id="h-lag"></i><i id="h-hpb"></i></div>${this.ageBar(g.host)}</div></div>
-      <div class="hud-center"><div class="hud-year">${GLYPH.hourglass}${Math.max(0, RULES.runYears - Math.floor(g.run.year))} YEARS LEFT</div><div class="hud-le"><span class="flame"></span><b id="h-le">0</b></div></div>
+      <div class="hud-center"><div id="wpips" class="wpips"></div><div class="hud-year">${GLYPH.hourglass}${Math.max(0, RULES.runYears - Math.floor(g.run.year))} YEARS LEFT</div><div class="hud-le"><span class="flame"></span><b id="h-le">0</b></div></div>
       <div class="hud-sat"><div class="eye-icon">${eyeSVG(1)}</div><div class="sat-wrap"><div class="sat-label"><span>FAVOUR</span><small id="h-satn"></small></div><div class="segbar" id="h-seg">${'<i></i>'.repeat(12)}</div></div></div>
       <div class="boss-bar hidden" id="bossbar"><img class="bb-img" id="bb-img" alt=""><div class="bn" id="bb-n"></div><div class="bt" id="bb-t"></div><div class="bar"><i id="bb-b" style="width:100%"></i></div></div>
       <div class="wave-text" id="wave"></div>
@@ -765,6 +773,7 @@ export class UI {
     }
   }
   waveText(t) { const el = $('#wave'); if (!el) return; el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+  wavePips(i, n, boss) { const el = $('#wpips'); if (!el) return; el.innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''} ${boss && k === n - 1 ? 'boss' : ''}">${boss && k === n - 1 ? GLYPH.skull : ''}</i>`).join(''); }
   bossBar(name, title, frac) {
     const el = $('#bossbar'); if (!el) return;
     el.classList.remove('hidden');
@@ -845,6 +854,7 @@ export class UI {
     gh.style.opacity = 1; gh.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
   }
   clearGhost() { this.ghost?.remove(); this.ghost = null; document.querySelectorAll('.spell.coach').forEach(e => e.classList.remove('coach')); }
+  clearHint() { const el = $('#hint'); if (el) el.classList.remove('show'); this.hintFor = null; this.clearGhost(); document.querySelectorAll('.spell.coach').forEach(s => s.classList.remove('coach')); }
   tutorialDone(id) {
     if (this.hintFor === id || (id === 'hurl' && this.hintFor === 'grasp' && !this.game.run.spells.hurl)) {
       const el = $('#hint'); if (el) el.classList.remove('show');
@@ -871,7 +881,16 @@ export class UI {
     SFX.lord();
   }
   hurtFlash(k) { const el = $('#hurt'); el.style.transition = 'none'; el.style.opacity = k; requestAnimationFrame(() => { el.style.transition = 'opacity 0.6s'; el.style.opacity = 0; }); }
-  onCooldown(id, left) { this.toast(`${SPELLS[id].name} returns in ${left.toFixed(1)}s`, 700); }
+  // too early: a draining clock under the cursor and a shaking icon say "wait" without words
+  onCooldown(id, left) {
+    const b = this.app.battle, P = b?.pointer, frac = b ? b.cdFrac(id) : 0;
+    const el = document.createElement('div'); el.className = 'cdclock';
+    el.style.left = (P ? P.x : innerWidth / 2) + 'px'; el.style.top = (P ? P.y : innerHeight / 2) + 'px';
+    el.style.setProperty('--f', frac); el.style.setProperty('--t', left + 's');
+    el.innerHTML = `<div class="cdi">${SPELL_ICON[id] || ''}</div>`;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 900);
+    const sp = $('#sp-' + id); if (sp) { sp.classList.remove('shake'); void sp.offsetWidth; sp.classList.add('shake'); }
+  }
 
   // ---------- gesture trail ----------
   resizeTrail() { this.trailCanvas.width = innerWidth * devicePixelRatio; this.trailCanvas.height = innerHeight * devicePixelRatio; }
@@ -917,7 +936,7 @@ export class UI {
     for (let i = 0; i < 26; i++) strip.push(pool[Math.floor(Math.random() * pool.length)]);
     strip.push(won ? fmtM(tier ? tier.mult : 1) : '☠');
     const chips = Math.min(12, Math.max(stake ? 2 : 0, Math.round(Math.sqrt(stake) / 1.6)));
-    const btnTxt = rep.runEnd ? 'Face the Lord' : rep.hostDied ? 'Find a new host' : 'Return to the hamlet';
+    const btnTxt = rep.runEnd ? 'The end' : rep.hostDied ? '✚ New body' : '⌂ Home';
     this.act('cont', () => { stop(); cont(); });
     this.root.innerHTML = `<div class="panel-wrap payout-wrap ${won ? 'won' : 'lost'}"><div class="coinrain"></div>
       <div class="results simple payout parchment ${won ? 'won' : 'lost'} tier-${tier ? tier.name.toLowerCase() : 'none'}">
@@ -932,11 +951,11 @@ export class UI {
       <div class="rgrid">
         <div class="rcell ess ${coin < 0 ? 'neg' : ''}"><div class="rv" data-to="${coin}">0</div><div class="rk">Essence</div></div>
         <div class="rcell xp"><div class="rv" data-to="${xp}">0</div><div class="rk">XP</div></div>
-        <div class="rcell fav"><div class="rv" data-to="${fav}">0</div><div class="rk">Favor${won && tier ? ` <b>${fmtM(tier.mult)}</b>` : ''}</div></div>
+        <div class="rcell fav"><div class="rv" data-to="${fav}">0</div><div class="rk">Favour${won && tier ? ` <b>${fmtM(tier.mult)}</b>` : ''}</div></div>
       </div>
       <div class="po-total">Life essence <b class="po-le">${Math.round(rep.leBefore ?? 0)}</b></div>
       <div class="po-stamp">${won ? (tier ? 'PAID' : 'SPARED') : 'TAKEN'}</div>
-      <div class="acts"><button class="btn big ${won ? 'green' : ''}" data-act="cont">${btnTxt}</button></div>
+      <div class="acts"><button class="btn big ${won ? 'green' : ''} ${this.game.run?.tutorial ? 'nudge' : ''}" data-act="cont">${btnTxt}</button></div>
       <div class="po-skip">click to settle the bet</div>
     </div></div>`;
     const el = this.root.querySelector('.payout'), wrap = this.root.querySelector('.payout-wrap');
