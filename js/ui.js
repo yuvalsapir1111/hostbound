@@ -1,6 +1,7 @@
 // HOSTBOUND — all screens and the battle HUD (DOM over the WebGL canvas).
 import { statEstimate } from "./game.js";
 import { TUNE, RULES, WORLDS, STAT_KEYS, STAT_NAMES, STAT_DESC, TRAITS, SPELLS, SPELL_ORDER, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, LORD, MISSION_TYPES, BOSSES, ATTRS, SKILL_TREE } from './data.js';
+import { spellScene, lessonScene } from './spellscenes.js';
 import { SPELL_ICON, eyeSVG, planetSVG, posterPic, advisorFace, vinesSVG, spiresSVG, parasiteSVG, WHISPER_ICON } from './icons.js';
 import { portrait } from './portraits.js';
 import { worldToScreen } from './render.js';
@@ -190,6 +191,9 @@ export class UI {
       lies: ['HINTS LIE', `<div class="tc-row"><div class="tc-i bad">${GLYPH.lie}<span>lies</span></div><div class="tc-i">${advisorFace('boneReader')}<span>truth</span></div></div>`],
       boss: ['BOSS', `<div class="tc-row"><div class="tc-i bad">${GLYPH.boss}<span>boss</span></div><div class="tc-i fav">${GLYPH.favour}<b>+favour</b><span>goal</span></div></div>`],
     };
+    // the abstract rules play as little scenes instead of icon rows
+    const SC = { essence: 'kill → fire → body', goal: 'win → boss → kill', aging: 'old → dead', wager: 'bet more, win more', advisors: 'ghosts see death' };
+    for (const k in SC) if (C[k]) C[k][1] = `${lessonScene(k)}<div class="tc-cap">${SC[k]}</div>`;
     let i = 0;
     const show = () => {
       const [t, body] = C[kinds[i]] || ['', ''];
@@ -281,7 +285,7 @@ export class UI {
       return `<div class="world-card frame ${i === 0 && this.game.run?.tutorial ? 'nudge' : ''}" data-act="world" data-arg="${i}" title="${esc(w.lore)}">
         <div class="planet">${planetSVG(w)}</div>
         <div class="world-name">${w.name}</div><div class="world-epithet">${w.epithet}</div>
-        <div class="gtiles wt">${o.whispers.map(wh => whisperTile(wh.attr, wh.text + (lies ? ' (whispers can lie)' : ''))).join('')}${tile(beard((w.life[0] + w.life[1]) / 2), lifeLevel((w.life[0] + w.life[1]) / 2), { tip: `They live ${w.life[0]} to ${w.life[1]} years`, num: `${w.life[0]}–${w.life[1]}`, cls: 'k-life' })}</div>
+        <div class="gtiles wt">${o.whispers.map(wh => whisperTile(wh.attr, wh.text + (lies ? ' (whispers can lie)' : ''))).join('')}${tile(beard((w.life[0] + w.life[1]) / 2), lifeLevel((w.life[0] + w.life[1]) / 2), { key: "life", tip: `They live ${w.life[0]} to ${w.life[1]} years`, num: `${w.life[0]}–${w.life[1]}`, cls: 'k-life' })}</div>
         <div class="world-meta"><span class="gcost" title="Rough price of a body here">${GLYPH.essence}~${o.cost}</span></div>
       </div>`;
     }).join('');
@@ -333,11 +337,11 @@ export class UI {
         const stats = STAT_KEYS.map(k => {
           const known = h.revealed[k];
           const [lo, hi] = known ? [h.stats[k], h.stats[k]] : statEstimate(h, k);
-          return tile(GLYPH[k], level((lo + hi) / 2), { good: k !== 'will', guess: !known, num: known ? h.stats[k] : '', tip: `${STAT_NAMES[k]}: ${STAT_DESC[k]}${known ? '' : ` (a guess, ${lo} to ${hi}: the Bone Reader knows)`}`, cls: 'k-' + k });
+          return tile(GLYPH[k], level((lo + hi) / 2), { good: k !== 'will', guess: !known, num: known ? h.stats[k] : '', tip: known ? "" : `a guess: ${lo}–${hi}`, cls: "k-" + k, key: k });
         }).join('');
         const fateAge = h.fate.cause === 'age' ? h.lifespan : h.fate.age;
         const lifeEst = h.knowsFate ? fateAge : lifeMid;
-        const life = tile(beard(lifeEst), lifeLevel(lifeEst), { guess: !h.knowsFate, num: h.knowsFate ? '†' + fateAge : '', tip: h.knowsFate ? `Dies ${h.fate.cause === 'age' ? 'of old age' : 'of ' + h.fate.cause} at ${fateAge}` : 'How long they live: ask the Mourner', cls: 'k-life' });
+        const life = tile(beard(lifeEst), lifeLevel(lifeEst), { guess: !h.knowsFate, num: h.knowsFate ? '†' + fateAge : '', tip: h.knowsFate ? `dies at ${fateAge}` : 'ask the Mourner', cls: 'k-life', key: 'life' });
         // the life line: how much of their life is already spent
         const spent = Math.min(100, h.age / lifeEst * 100);
         const chips = [
@@ -373,11 +377,10 @@ export class UI {
         <div class="world-panel">
           <div class="wp-head frame"><div><div class="small">SELECTED WORLD</div><div class="name">${w.name}</div><div class="meta">${w.epithet}</div></div><div class="seal">${w.name[0]}</div></div>
           <div class="planet wp-planet">${planetSVG(w)}</div>
-          <div class="wp-list frame"><div class="gtiles wt">${offer.whispers.map(wh => whisperTile(wh.attr, wh.text)).join('')}${tile(beard(lifeMid), lifeLevel(lifeMid), { num: `${w.life[0]}–${w.life[1]}`, tip: `They live ${w.life[0]} to ${w.life[1]} years`, cls: 'k-life' })}</div></div>
+          <div class="wp-list frame"><div class="gtiles wt">${offer.whispers.map(wh => whisperTile(wh.attr, wh.text)).join('')}${tile(beard(lifeMid), lifeLevel(lifeMid), { key: "life", num: `${w.life[0]}–${w.life[1]}`, tip: `They live ${w.life[0]} to ${w.life[1]} years`, cls: 'k-life' })}</div></div>
         </div>
         <div class="cards">${cardsHtml}</div>
         <div class="advisors-strip frame" ${g.isOpen("advisors") ? "" : "style=\"display:none\""}><div class="adv-label plaque">Advisors</div>${advStrip}</div>
-        <div class="vlegend"><span>${GLYPH.might}Damage</span><span>${GLYPH.vigor}Health</span><span>${GLYPH.wits}Crits</span><span>${GLYPH.grace}Speed</span><span>${GLYPH.will}Fights the worm</span><span>${GLYPH.life(1)}Lifespan</span></div>
         <div class="keyhints"><span><button class="btn" data-act="backChart">← World</button></span><span><button class="btn green big ${g.run.tutorial ? "nudge" : ""}" data-act="possess">▶ Go <span class="pn" style="display:none">${esc(cands[sel].title)}</span></button></span></div>
       </div>`;
     };
@@ -652,7 +655,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       else if (st === 'locked') act = `<div class="sneed">First learn ${need.join(' and ')}</div>`;
       else if (cost != null) act = `<button class="btn" data-act="tier" data-arg="${s}" ${r.xp < cost ? 'disabled' : ''}>Deepen to tier ${t + 1} · ${cost} XP</button>`;
       else act = `<div class="sneed">Mastered</div>`;
-      return `<div class="sdh">${SPELL_ICON[s]} ${S.name}</div><div class="sdg">${S.gesture}</div><div class="sdd">${S.desc}</div>
+      return `<div class="sdh">${SPELL_ICON[s]} ${S.name}</div>${spellScene(s)}<div class="sdg">${S.gesture}</div><div class="sdd">${S.desc}</div>
         <div class="sdt">${S.tiers.map((x, i) => `<div class="${i < t ? 'on' : ''}">${i < t ? '◆' : '◇'} ${x}</div>`).join('')}</div>
         ${S.cd ? `<div class="sdc">Recharge ${S.cd}s</div>` : ''}${act}`;
     };
@@ -668,10 +671,12 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       q('.stree').innerHTML = treeHtml(); q('.sdetail').innerHTML = detailHtml(); q('.shop.pas').innerHTML = pasHtml();
       q('.wxp').textContent = r.xp;
     };
-    this.panel(`<h2>The Cathedral</h2><div class="sub">${PARASITES[r.parasite].name}. What the worm learns, it keeps for the whole run. XP: <b class="wxp" style="color:var(--glow)">${r.xp}</b></div>
+    this.panel(`<h2>The Cathedral</h2><div class="sub">${GLYPH.xp} <b class="wxp" style="color:var(--glow)">${r.xp}</b></div>
       <div class="skillwrap"><div class="stree">${treeHtml()}</div><div class="sdetail frame">${detailHtml()}</div></div>
       <div ${r.tutorial && r.missionsDone < 4 ? "style=\"display:none\"" : ""}><div class="section-h">Passives</div><div class="shop pas">${pasHtml()}</div></div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; SFX.hover(); refresh(); });
+    // hovering a gift shows it at work
+    this.over.querySelector('.stree')?.addEventListener('mouseover', (e) => { const n = e.target.closest('.snode'); if (!n || n.dataset.arg === pick) return; pick = n.dataset.arg; refresh(); });
     this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); if (r.tutorial) setTimeout(() => { this.over.innerHTML = ''; this.spellDemo(s, () => this.town()); }, 600); } });
     this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); } });
     this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); } });

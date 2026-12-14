@@ -277,56 +277,16 @@ export const BOSS_MISSION_TEXTS = {
 
 // ---------- Spells ----------
 export const SPELLS = {
-  grasp: {
-    name: 'Grasp', gesture: 'Click and hold an enemy', cd: 5, hold: 6, icon: '✋',
-    desc: 'Lift a light enemy with your off hand. Lift high and drive down to slam it into the floor. Heavy enemies only when stunned or badly hurt.',
-    tiers: ['Grasp: hold 1 enemy', 'Many Hands: grab 3 near each other', 'Crown of Hands: grab 6'],
-  },
-  hurl: {
-    name: 'Hurl', gesture: 'Hold, then flick and release', cd: 0, icon: '➶',
-    desc: 'Throw what you hold. Speed is damage. Walls, spikes and bodies break things.',
-    tiers: ['Hurl', 'Heavy Hurl: +50% impact damage', 'Meteor: impacts explode'],
-  },
-  ground: {
-    name: 'Ground', gesture: 'Fast downward swipe on an enemy', cd: 6, icon: '⤓',
-    desc: 'Slam an enemy into the earth and pin it. Swipe down on a pinned body to stomp it again for free. Stuns heavies so they can be grabbed.',
-    tiers: ['Ground', 'Impale: slams raise bone spikes', 'Graveyard: spikes stay as a field'],
-  },
-  vortex: {
-    name: 'Vortex', gesture: 'Draw a circle', cd: 16, icon: '◎',
-    desc: 'A grinding whirl that drags enemies in and tears them apart. Press inside it and stir to feed it.',
-    tiers: ['Vortex', 'Maelstrom: larger, lasts longer', 'Mouth of God: devours and bursts'],
-  },
-  rend: {
-    name: 'Rend', gesture: 'Hold an enemy and shake side to side', cd: 0.35, icon: '⚔',
-    desc: 'Pull a held enemy apart, limb by limb.',
-    tiers: ['Rend', 'Flay: tears spray blood that damages others', 'Quarter: one shake splits them'],
-  },
-  sever: {
-    name: 'Sever', gesture: 'Fast straight slash across the screen', cd: 9, icon: '⟋',
-    desc: 'Cut every enemy on the line in two, or saw back and forth through one body. Cuts chains.',
-    tiers: ['Sever', 'Twin Sever: leaves a second cut', 'Horizon: the line burns for a moment'],
-  },
-  boil: {
-    name: 'Boil', gesture: 'Click one enemy rapidly (5 clicks)', cd: 10, icon: '✺',
-    desc: 'Boil their blood. Keep clicking to pump them until they burst.',
-    tiers: ['Boil', 'Contagion: bursts spread the boil', 'Red Rain: bursts hit everyone near'],
-  },
-  puppet: {
-    name: 'Puppet', gesture: 'Draw a spiral on an enemy', cd: 20, icon: '꩜',
-    desc: 'Mind control: the enemy fights its allies. Hold the mouse near a foe to steer puppets onto it.',
-    tiers: ['Puppet', 'Hivemind: also takes 2 nearby', 'Rotten Strings: puppets explode when freed'],
-  },
-  leech: {
-    name: 'Leech', gesture: 'Fast upward swipe through enemies', cd: 8, icon: '⤒',
-    desc: 'Rip the blood out of every enemy on the line and pour it into your host.',
-    tiers: ['Leech: drain up to 4', 'Gorge: drain 6, heal twice as much', 'Blood Tithe: drained foes pay essence'],
-  },
-  smite: {
-    name: 'Smite', gesture: 'Draw a zigzag', cd: 14, icon: 'ϟ',
-    desc: 'The Eye burns where you point: green fire falls from the sky and stuns whatever survives.',
-    tiers: ['Smite', 'Wrath: wider, stuns longer', 'Judgement: three strikes'],
-  },
+  grasp:  { name: 'Grasp',  gesture: 'Hold on a foe',       cd: 5, hold: 6, icon: '✋', desc: 'Grab a foe and lift it.',        tiers: ['Grab 1', 'Grab 3', 'Grab 6'] },
+  hurl:   { name: 'Hurl',   gesture: 'Hold, flick, let go', cd: 0,  icon: '➶', desc: 'Throw what you hold.',           tiers: ['Throw', 'Harder hits', 'Hits explode'] },
+  ground: { name: 'Ground', gesture: 'Swipe down on a foe', cd: 6,  icon: '⤓', desc: 'Smash a foe into the ground.',   tiers: ['Smash', 'Bone spikes', 'Spike field'] },
+  vortex: { name: 'Vortex', gesture: 'Draw a circle',       cd: 16, icon: '◎', desc: 'A whirl that eats foes.',        tiers: ['Whirl', 'Bigger whirl', 'Whirl bursts'] },
+  rend:   { name: 'Rend',   gesture: 'Hold + shake',        cd: 0.35, icon: '⚔', desc: 'Tear a held foe apart.',     tiers: ['Tear', 'Blood spray', 'One shake splits'] },
+  leech:  { name: 'Leech',  gesture: 'Swipe up',            cd: 8,  icon: '⤒', desc: 'Drain foes, heal your body.',    tiers: ['Drain 4', 'Drain 6, heal more', 'Drain gives fire'] },
+  sever:  { name: 'Sever',  gesture: 'Slash',               cd: 9,  icon: '⟋', desc: 'Cut every foe on a line.',       tiers: ['Cut', 'Double cut', 'Burning cut'] },
+  boil:   { name: 'Boil',   gesture: 'Click 5 times',       cd: 10, icon: '✺', desc: 'Boil a foe until it pops.',      tiers: ['Boil', 'Boil spreads', 'Pops hit all'] },
+  smite:  { name: 'Smite',  gesture: 'Draw a zigzag',       cd: 14, icon: 'ϟ', desc: 'Fire falls from the sky.',       tiers: ['Strike', 'Wider strike', 'Three strikes'] },
+  puppet: { name: 'Puppet', gesture: 'Draw a spiral',       cd: 20, icon: '꩜', desc: 'Make a foe fight for you.',      tiers: ['Control 1', 'Control 3', 'Puppets explode'] },
 };
 export const SPELL_ORDER = ['grasp', 'hurl', 'ground', 'vortex', 'rend', 'leech', 'sever', 'boil', 'smite', 'puppet'];
 export const TOME_SPELLS = ['vortex', 'rend', 'boil', 'sever', 'puppet', 'leech', 'smite'];

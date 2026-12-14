@@ -54,9 +54,17 @@ export function arrows(lv, { good = true, guess = false } = {}) {
   return `<span class="arw ${pos ? 'good' : 'bad'} ${guess ? 'guess' : ''}">${ch.repeat(n)}</span>`;
 }
 
-// one picture-tile: icon, arrows, optional little number; title gives the words on hover
-export function tile(icon, lv, { good = true, guess = false, num = '', tip = '', cls = '' } = {}) {
-  return `<div class="gtile ${cls} ${guess ? 'unknown' : ''}" title="${tip}"><div class="gi">${icon}${guess ? '<b class="gq">?</b>' : ''}</div>${lv == null ? '' : arrows(lv, { good, guess })}${num !== '' ? `<div class="gn">${num}</div>` : ''}</div>`;
+// one word under each stat picture, and a short line on hover
+export const STAT_WORD = {
+  might: ['Power', 'Hits harder'], vigor: ['Health', 'Can take more hits'], wits: ['Luck', 'More big hits'],
+  grace: ['Speed', 'Swings and moves faster'], will: ['Will', 'High will fights the worm: costs more to ride'],
+  life: ['Lifespan', 'How long this body lives'],
+};
+// one picture-tile: icon, arrows, a word below, a short tip on hover
+export function tile(icon, lv, { good = true, guess = false, num = '', tip = '', cls = '', key = '' } = {}) {
+  const w = STAT_WORD[key];
+  const hover = w ? `${w[1]}${tip ? ' · ' + tip : ''}` : tip;
+  return `<div class="gtile ${cls} ${guess ? 'unknown' : ''}" data-tip="${hover}"><div class="gi">${icon}${guess ? '<b class="gq">?</b>' : ''}</div>${lv == null ? '' : arrows(lv, { good, guess })}${num !== '' ? `<div class="gn">${num}</div>` : ''}${w ? `<div class="gw">${w[0]}</div>` : ''}</div>`;
 }
 
 // beard length from a lifespan: short beards die young
@@ -72,5 +80,5 @@ export const ATTR_GLYPH = {
 export function whisperTile(attr, text) {
   const [k, lv] = ATTR_GLYPH[attr] || ['wits', 0];
   const icon = k === 'life' ? GLYPH.life(lv > 0 ? 1.6 : 0.3) : GLYPH[k];
-  return tile(icon, lv * 2, { good: k !== 'will', tip: text, cls: 'k-' + k });
+  return tile(icon, lv * 2, { good: k !== 'will', tip: text, cls: 'k-' + k, key: k });
 }
