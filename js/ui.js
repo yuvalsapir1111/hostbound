@@ -232,6 +232,7 @@ export class UI {
       aging: ['BODIES GET OLD', `<div class="tc-row tc-age">${face(0)}${arrowR}${face(0.5)}${arrowR}${face(1)}${arrowR}<div class="tc-i bad">${GLYPH.skull}<span>dies</span></div></div><div class="tc-note">${GLYPH.hourglass} ${GLYPH.up}</div>`],
       advisors: ['THE DEAD KNOW', `<div class="tc-row"><div class="tc-adv">${advisorFace('mourner')}</div>${arrowR}<div class="tc-i">${GLYPH.life(1.6)}<b>†63</b><span>death</span></div><div class="tc-adv">${advisorFace('boneReader')}</div>${arrowR}<div class="tc-i">${GLYPH.vigor}<b>14</b><span>stats</span></div></div><div class="tc-note">${GLYPH.essence}</div>`],
       weaponsmith: ['WEAPONS', `<div class="tc-row"><div class="tc-i">${GLYPH.dmg}<b class="tc-up">${GLYPH.up}</b><span>hit</span></div><div class="tc-i">${GLYPH.vigor}<b class="tc-up">${GLYPH.up}</b><span>life</span></div></div><div class="tc-note">${GLYPH.skull} = ✕</div>`],
+      ready: ['DANGER FOR YOU', `<div class="tc-row"><div class="tc-i"><span class="pready rd-safe">You'll manage</span><span>go</span></div><div class="tc-i"><span class="pready rd-fight">A real fight</span><span>careful</span></div><div class="tc-i bad"><span class="pready rd-deadly">Likely death</span><span>not yet</span></div></div><div class="tc-note">${GLYPH.vigor} + ⚔ + ${SPELL_ICON.grasp}</div>`],
       armourer: ['ARMOUR', `<div class="tc-row"><div class="tc-i">${GLYPH.shield}<b class="tc-up">${GLYPH.up}</b><span>guard</span></div><div class="tc-i">${GLYPH.vigor}<b class="tc-up">${GLYPH.up}</b><span>life</span></div></div><div class="tc-note">${GLYPH.skull} = ✕</div>`],
       apothecary: ['POTIONS', `<div class="tc-row"><div class="tc-i ess">${GLYPH.essence}<span>drink</span></div>${arrowR}<div class="tc-i">${GLYPH.might}<b class="tc-up">${GLYPH.up}</b><span>one fight</span></div></div>`],
       leave: ['LEAVE A BODY', `<div class="tc-row">${face(0.8)}${arrowR}<div class="tc-i ess">${GLYPH.essence}<b>+40%</b><span>back</span></div>${arrowR}<div class="tc-i">${GLYPH.vigor}<span>new</span></div></div>`],
@@ -639,7 +640,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       this.panel(`<h2>The Mission Board</h2>
         <div class="posters ${g.needsCoach('tier') && ms.length > 1 ? 'coach' : ''}" data-tag="Pick one">${posters}</div>
         ${advice() ? `<div class="ready-advice">${advice()}</div>` : ''}
-        <div class="wager frame ${g.needsCoach('wager') && wagerOpen ? 'coach' : ''}" data-tag="Bet = more">
+        <div class="wager frame ${g.needsCoach('wager') && wagerOpen ? 'coach' : ''}" data-tag="Bet on how you win">
           ${wagerOpen ? `<div><div class="wt"><span class="ic">${GLYPH.stake}</span>The Lord's contracts <small>Bet on how you win. Break it, lose the stake.</small></div><div class="contracts">${contracts()}</div></div>` : '<div class="wt"></div>'}
           <button class="btn red big go-btn ${g.run.tutorial ? "nudge" : ""}" data-act="embark">⚔ Fight</button>
         </div>`);

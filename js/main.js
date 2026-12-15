@@ -267,7 +267,7 @@ class App {
     const trained = g.meta.trained || {}, offered = r.trainOffered = r.trainOffered || {};
     const owned = (id) => (r.spells[id] || 0) > 0;
     const ids = [...(advancedOnly ? [] : SPELL_ORDER), ...Object.keys(TRAINING).filter(k => TRAINING[k].needs)];
-    return ids.find(id => TRAINING[id] && !trained[id] && !offered[id] && (TRAINING[id].needs ? TRAINING[id].needs.every(owned) : owned(id))) || null;
+    return ids.find(id => TRAINING[id] && !trained[id] && !offered[id] && (TRAINING[id].needs ? TRAINING[id].needs.every(q => owned(q) && trained[q]) : owned(id))) || null;
   }
   // a gift that was never practised gets its yard on the way into town (once per run; the Cathedral can repeat it)
   maybeTrain() {
@@ -366,7 +366,7 @@ class App {
     for (const n of news) if (n.lord) lines.push(n.lord);
     const cards = [];
     if (r.tutorial) {
-      const at = { 2: ['weaponsmith'], 3: ['armourer', 'aging'], 4: ['essence'], 5: ['wager', 'apothecary'], 6: ['leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
+      const at = { 2: ['weaponsmith'], 3: ['armourer', 'aging'], 4: ['essence', 'advisors'], 5: ['ready', 'wager'], 6: ['apothecary', 'leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
       for (const k of at) if (!seen['town_' + k]) { seen['town_' + k] = true; cards.push(k); }
       if (cards.length) g.saveMeta();
     }

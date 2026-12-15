@@ -288,6 +288,23 @@ puppet, and the **possession close-up shows the host type's portrait** instead o
 `js/actors.js`, `dressBody` in `js/puppet.js`). Each type already has its own painted **portrait** (`assets/portraits/*.png`),
 but no full-body art.
 
+### The first run, step by step (built)
+
+The first run opens one new thing per return to the hamlet. It shows a picture card for each, and points one big arrow at
+the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard for an unpractised gift comes after the cards.
+
+| Missions done | Opens | Cards and scenes |
+|---|---|---|
+| Start | (opening) | The overrun ditch, the rescuer with the Lord's eye, the Lord's story, the loop and goal cards. Then the Grasp yard. |
+| 0 | Mission Board | One small, easy job. |
+| 1 | Host, Cathedral, a second poster | The payout introduces XP. |
+| 2 | Weaponsmith | WEAPONS card. The payout introduces essence. |
+| 3 | Armourer | ARMOUR and BODIES GET OLD cards. |
+| 4 | Advisors, Goal | GREEN FIRE and THE DEAD KNOW cards. The payout introduces favour. Hurl's yard if Hurl was learned. |
+| 5 | Contracts, a Hard poster | DANGER FOR YOU (the three colours) and CONTRACTS cards. Contracts offer one simple Request only until mission 7. Boons come as favour crosses each 60. |
+| 6 | Apothecary, leaving a body | POTIONS and LEAVE A BODY cards. The Ground yard, then the heavy-into-heavy yard. |
+| 8 | - | BOSS card. The board's advice line says when the host may be ready for the Great One. |
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success

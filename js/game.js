@@ -448,6 +448,7 @@ export class Game {
       out.push(card(kind, { style: c.id, cause: c.cause, n, text: c.text(n), verb: c.verb, icon: c.icon }));
     };
     styleCard('style');
+    if (r.tutorial && r.missionsDone < 7) return out; // the first run's first contracts: one simple request, nothing else
     if (this.gate('sacrifice')) styleCard('hard');
     if (this.gate('covenant') || this.gate('sacrifice') && !m.boss) {
       // the elite is the strongest foe the mission already sends, made far stronger, in the last wave
@@ -634,7 +635,7 @@ export class Game {
 
   // ---------- tutorial: the hamlet opens one place at a time ----------
   // missions finished before each part of the hamlet opens
-  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, weaponsmith: 2, armourer: 3, apothecary: 5, advisors: 4, ledger: 4, leave: 6 };
+  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, weaponsmith: 2, armourer: 3, apothecary: 6, advisors: 4, ledger: 4, leave: 6 };
   isOpen(id) {
     const r = this.run;
     if (!r?.tutorial) return true;
