@@ -61,7 +61,7 @@ export const HOSTART = {
     for (const id of worn) { const x = piece(id); if (x) out.push(x); }
     if (L(`${build}_arm`)) out.push(L(`${build}_arm`));
     for (const id of worn) { const x = piece(id, '_front'); if (x) out.push(x); }
-    const ws = this.wsheets[gear.weapon]; // the weapon, painted in the hand frame by frame
+    const ws = L(`${build}_wsheet_${gear.weapon}`) || this.wsheets[gear.weapon]; // the weapon, painted in the hand frame by frame (this build's own, else the shared one)
     if (ws) out.push(ws);
     return { build, look: 'layered', list: out, weaponSheet: !!ws };
   },
