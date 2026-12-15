@@ -763,12 +763,18 @@ export class Battle {
     }
   }
   updateProps(dt) {
-    for (const p of this.props) { if (p.airborne && !p.grabbed) this.updateAirborne(p, dt); p.sync(); }
+    for (const p of this.props) {
+      if (p.airborne && !p.grabbed) this.updateAirborne(p, dt);
+      // once lifted it flies in the fighters' own plane, so what it seems to hit is what it hits
+      const zt = p.grabbed || p.airborne ? 0 : 1.1;
+      p.body.zOff += (zt - p.body.zOff) * Math.min(1, dt * 8);
+      p.sync();
+    }
     for (const p of this.props) if (p.gone) p.remove();
     this.props = this.props.filter(p => !p.gone);
     // until the worm has blown one up, the kegs call out to it
     const meta = this.game.meta;
-    if (!meta.seenTips?.prop && this.has('hurl') && !this.grab && (this.propCueT = (this.propCueT ?? 2) - dt) <= 0) {
+    if (!meta.seenTips?.prop && this.has('hurl') && !this.grab && !this.game.devAllSpells && (this.propCueT = (this.propCueT ?? 2) - dt) <= 0) {
       this.propCueT = 4;
       for (const p of this.props) if (p.prop === 'keg' && !p.airborne) { floatText(p.center.add(V(0, 1.1, 0)), 'GRAB · THROW', 'green'); ring(V(p.pos.x, 0.1, p.pos.z), 0xff7a2a, 1.4, 0.5); }
     }
@@ -1012,10 +1018,12 @@ export class Battle {
     const out = { x: 0, y: 0 };
     for (const e of [...this.enemies, ...(this.props || [])]) {
       if (e.grabbed || (pred && !pred(e))) continue;
-      worldToScreen(e.dead ? V(e.pos.x, e.pos.y + 0.35, e.pos.z) : e.center, out);
-      const r = (e.dead ? 0.8 : 0.85 * e.scale) * ppu + 18;
+      // a prop is drawn a step toward the camera (zOff) and low to the ground: aim at where it is seen
+      const at = e.prop ? V(e.pos.x, e.pos.y + 0.6 * e.scale, e.pos.z + (e.body.zOff || 0)) : e.dead ? V(e.pos.x, e.pos.y + 0.35, e.pos.z) : e.center;
+      worldToScreen(at, out);
+      const r = (e.prop ? 1.1 : e.dead ? 0.8 : 0.85 * e.scale) * ppu + 18;
       const dx = out.x - sx, dy = (out.y - sy) * (e.dead ? 1.6 : 0.75);
-      const d = Math.hypot(dx, dy);
+      const d = Math.hypot(dx, dy) * (e.prop ? 0.5 : 1); // a prop is drawn in front of the fighters: a click on it means it
       if (d < r && d < bd) { bd = d; best = e; }
     }
     return best;

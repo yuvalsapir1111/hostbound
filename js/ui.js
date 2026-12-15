@@ -143,15 +143,17 @@ export class UI {
   runSetup() {
     this.clear();
     const g = this.game;
-    let para = g.meta.parasites.includes('vermis') ? 'vermis' : g.meta.parasites[0];
+    const fresh = (g.meta.newParasites || []).filter(id => g.meta.parasites.includes(id));
+    let para = fresh[fresh.length - 1] || (g.meta.parasites.includes('vermis') ? 'vermis' : g.meta.parasites[0]); // the newest gift is offered first
     let dec = 'bells';
     // only one worm is known at first: nothing to choose, so go straight in
     if (g.meta.parasites.length <= 1) { this.app.startRun(para, dec); return; }
     const draw = () => {
       const pc = PARASITE_ORDER.map(id => {
         const P = PARASITES[id], un = g.meta.parasites.includes(id);
-        return `<div class="para ${un ? '' : 'locked'} ${para === id ? 'sel' : ''}" ${un ? `data-act="para" data-arg="${id}"` : ''}>
-          ${parasiteSVG(id)}<div class="pn">${un ? P.name : 'Unknown Parasite'}</div><div class="pw">${un ? P.where : '???'}</div>
+        const isNew = fresh.includes(id);
+        return `<div class="para ${un ? '' : 'locked'} ${para === id ? 'sel' : ''} ${isNew ? 'is-new' : ''}" style="position:relative" ${un ? `data-act="para" data-arg="${id}"` : ''}>
+          ${isNew ? '<span class="p-new">NEW</span>' : ''}${parasiteSVG(id)}<div class="pn">${un ? P.name : 'Unknown Parasite'}</div><div class="pw">${un ? P.where : '???'}</div>
           <div class="ps">${un ? P.style : ''}</div><div class="pu">${un ? '' : 'Unlock: ' + P.unlock}</div></div>`;
       }).join('');
       const dc = DECREES.map(d => {
@@ -170,7 +172,7 @@ export class UI {
     this.act('para', (id) => { para = id; draw(); });
     this.act('dec', (id) => { dec = id; draw(); });
     this.act('back', () => this.title());
-    this.act('begin', () => this.app.startRun(para, dec));
+    this.act('begin', () => { g.meta.newParasites = []; g.saveMeta(); this.app.startRun(para, dec); });
     draw();
   }
 
@@ -240,6 +242,12 @@ export class UI {
       lies: ['HINTS LIE', `<div class="tc-row"><div class="tc-i bad">${GLYPH.lie}<span>lies</span></div><div class="tc-i">${advisorFace('boneReader')}<span>truth</span></div></div>`],
       boss: ['BOSS', `<div class="tc-row"><div class="tc-i bad">${GLYPH.boss}<span>boss</span></div><div class="tc-i fav">${GLYPH.favour}<b>+favour</b><span>goal</span></div></div>`],
     };
+    // the first fight's three steps, one idea each: the body fights, you are the worm, copy the green shape
+    const mouse = `<svg viewBox="0 0 90 70"><path d="M14 56 Q30 10 76 18" stroke="#9dffb0" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="120" stroke-dashoffset="120"><animate attributeName="stroke-dashoffset" values="120;0;0" keyTimes="0;0.7;1" dur="1.6s" repeatCount="indefinite"/></path><g><path d="M0 0 L0 15 L4 11 L7 18 L10 16.5 L7 10 L12 10 Z" fill="#fff" stroke="#111" stroke-width="1.2"/><animateMotion path="M14 56 Q30 10 76 18" dur="1.6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.7;1" calcMode="linear"/></g></svg>`;
+    C.howHost = ['1 · THE BODY FIGHTS BY ITSELF', `<div class="tc-row"><div class="tc-i">${GLYPH.vigor}<span>your body</span></div>${arrowR}<div class="tc-i">${GLYPH.might}<span>swings on its own</span></div>${arrowR}<div class="tc-i bad">${GLYPH.skull}<span>foes</span></div></div><div class="tc-say">You never click to attack. The body does that.</div>`];
+    C.howWorm = ['2 · YOU ARE THE WORM INSIDE', `<div class="tc-row"><div class="tc-i ess">${mouse}<span>your mouse / finger</span></div>${arrowR}<div class="tc-i ess">${SPELL_ICON.grasp}<span>draws spells</span></div></div><div class="tc-say">Drawing shapes over foes is how you fight.</div>`];
+    C.howCopy = ['3 · COPY THE GREEN SHAPE', `<div class="tc-row"><div class="tc-i">${spellScene('grasp')}</div><div class="tc-i ess tc-gest">${gestureSVG('grasp', true)}<span>do the same</span></div></div><div class="tc-say">A green hand shows each spell over a foe. Copy it with your mouse.</div>`];
+    C.years = ['TIME IS THE PRICE', `<div class="tc-row"><div class="tc-i">${GLYPH.might}<span>a job</span></div>${arrowR}<div class="tc-i">${GLYPH.hourglass}<b>−3</b><span>years pass</span></div>${arrowR}<div class="tc-i">${GLYPH.vigor}<span>the body ages</span></div></div><div class="tc-row"><div class="tc-i">${GLYPH.hourglass}<b>0</b><span>years left</span></div>${arrowR}<div class="tc-i bad">${GLYPH.skull}<span>the Lord ends the run</span></div></div><div class="tc-say">Every job costs years: easy ones few, hard ones many. Kill the 3 great ones before the years run out.</div>`];
     // the abstract rules play as little scenes instead of icon rows
     C.tower = ['THE TOWER', ''];
     const SC = { tower: 'climb → cash out', essence: 'kill → fire → body', goal: 'win → boss → kill', aging: 'old → dead', wager: 'bet more, win more', advisors: 'ghosts see death' };
@@ -252,6 +260,28 @@ export class UI {
     };
     this.act('tcNext', () => { clearTimeout(this.autoT); i++; SFX.ui(); if (i >= kinds.length) { this.over.innerHTML = ''; done && done(); } else show(); });
     SFX.lord();
+    show();
+  }
+
+  // the story is over: a full-screen beat so no one mistakes the opening for their own fight
+  yourTurn(done) {
+    SFX.lord();
+    this.over.innerHTML = `<div class="lord your-turn" data-act="ytNext"><div class="yt-k">That was a story</div><div class="yt-t">NOW IT'S YOUR TURN</div><div class="yt-s">You start as a small worm in a weak body. Grow into that.</div><div class="lord-hint">${TAP}</div></div>`;
+    clearTimeout(this.autoT); this.autoT = setTimeout(() => this.actions.ytNext?.(), 6000);
+    this.act('ytNext', () => { clearTimeout(this.autoT); if (!this.over.querySelector('.your-turn')) return; this.over.innerHTML = ''; done && done(); });
+  }
+  // a big "you got something new" card: what it is and what it does for you, in a line or two
+  powerPopup(o, done) {
+    SFX.lord(); SFX.jackpot?.(1);
+    const list = Array.isArray(o) ? o : [o];
+    let i = 0;
+    const show = () => {
+      const p = list[i];
+      this.over.innerHTML = `<div class="lord power-pop" data-act="ppNext"><div class="pp-k">${esc(p.kicker || 'NEW POWER UNLOCKED')}</div>
+        <div class="pp-ic">${p.icon || ''}</div><div class="pp-t">${esc(p.title)}</div>
+        ${(p.lines || []).map(l => `<div class="pp-l">${l}</div>`).join('')}<div class="lord-hint">${TAP}</div></div>`;
+    };
+    this.act('ppNext', () => { i++; SFX.ui(); if (i >= list.length) { this.over.innerHTML = ''; done && done(); } else show(); });
     show();
   }
 
@@ -333,7 +363,7 @@ export class UI {
     const r = this.game.run;
     return `<div class="stat-plaques">
       <div class="sp plaque" title="Life essence: your money and your life"><span class="flame"></span><b>${Math.round(r.le)}</b></div>
-      <div class="sp plaque" title="Years left in the run">${GLYPH.hourglass}<b>${Math.max(0, RULES.runYears - Math.floor(r.year))}</b><span style="color:var(--bone2)">years left</span></div>
+      <div class="sp plaque" title="Years left in the run. Every job spends years (easy few, hard many) and your body ages with them. At 0 the Lord ends the run: kill the 3 great ones first.">${GLYPH.hourglass}<b>${Math.max(0, RULES.runYears - Math.floor(r.year))}</b><span style="color:var(--bone2)">years left</span></div>
       ${extra}</div>`;
   }
 
@@ -561,7 +591,7 @@ export class UI {
     if (!el) return;
     const g = this.game, h = g.host, r = g.run, d = g.decree, st = d.steps[Math.min(r.decreeStep, d.steps.length - 1)];
     el.innerHTML = `<div class="sp plaque" title="Life essence"><span class="flame"></span><b>${Math.round(r.le)}</b></div>
-      <div class="sp plaque" title="Years left in the run">${GLYPH.hourglass}<b>${Math.max(0, RULES.runYears - Math.floor(r.year))}</b><span style="color:var(--bone2)">years left</span></div>
+      <div class="sp plaque" title="Years left in the run. Every job spends years (easy few, hard many) and your body ages with them. At 0 the Lord ends the run: kill the 3 great ones first.">${GLYPH.hourglass}<b>${Math.max(0, RULES.runYears - Math.floor(r.year))}</b><span style="color:var(--bone2)">years left</span></div>
       <div class="sp plaque gp" title="Favour toward the next great one (your goal)" data-act="tab" data-arg="ledger">${GLYPH.favour}<b>${Math.round(r.sat)}</b><span style="color:var(--bone2)">/ ${st.sat}</span>${GLYPH.boss}</div>`;
     const a = $('#hc-age'); if (a) a.innerHTML = this.ageBar(h);
   }
@@ -642,6 +672,8 @@ export class UI {
       if (dec) return dec.l === 'deadly' ? `<b>Not ready for the Great One.</b> Buy better gear and learn spells, then come back.` : `<b>You may be ready for the Great One.</b>`;
       if (hard && hard.l !== 'deadly') return `<b>${esc(g.host.name)} is strong enough for harder work.</b> Hard jobs pay far more.`;
       if (hard) return `Hard jobs would likely kill ${esc(g.host.name)}. Grow stronger first: gear, spells.`;
+      if (!g.run.tutorial && !g.hardOpen()) { const N = g.constructor.HARD_NEEDS, mw = Math.min(N.medium, g.run.mediumWins || 0), ub = Math.min(N.upgrades, g.run.upgradesBought || 0);
+        return `${GLYPH.lock} <b>Hard jobs</b> (much bigger pay) open when you have won ${N.medium} medium jobs <b>${mw}/${N.medium}</b> and bought ${N.upgrades} upgrades <b>${ub}/${N.upgrades}</b>.`; }
       return '';
     };
     const refreshReady = () => this.over.querySelectorAll('.poster').forEach((p, k) => { const el = p.querySelector('.pready'); if (el) el.outerHTML = rdHtml(k); });
@@ -654,7 +686,7 @@ export class UI {
         <div class="pic">${this.posterArt(m)}${m.boss ? `<div class="pboss">${GLYPH.boss}${m.decree ? esc(BOSSES[m.boss].name) : '?'}</div>` : ''}</div>
         <div class="pskulls" title="Danger">${skulls(m)}</div>${rdHtml(i)}
         <div class="picons">
-          <div title="Years the host ages"><span class="ic age">${GLYPH.hourglass}</span><b>${m.years}</b><small>years</small></div>
+          <div title="Years the host ages"><span class="ic age">${GLYPH.hourglass}</span><b>${m.years}</b><small>years pass</small></div>
           <div title="Life essence reward"><span class="ic ess">${GLYPH.essence}</span><b>${Math.round(m.reward ?? m.plunder * 1.5)}</b><small>essence</small></div>
           <div title="The Lord's favour (towards the Decree)"><span class="ic fav">${GLYPH.favour}</span><b>+${m.satBase}</b><small>favour</small></div>
           <div title="Worm XP (plus kills)"><span class="ic xp">${GLYPH.xp}</span><b>+${m.xpBonus ?? '?'}</b><small>XP</small></div>
@@ -845,7 +877,7 @@ export class UI {
     };
     const pasHtml = () => Object.keys(PASSIVES).map(id => {
       const p = PASSIVES[id], rank = r.passives[id] || 0, cost = g.passiveCost(id);
-      return `<div class="pas-row"><div class="pas-top"><b>${p.name}</b><span class="rank">${Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}</span>
+      return `<div class="pas-row ${cost != null && r.xp >= cost ? 'can' : ''}"><div class="pas-top"><b>${p.name}</b><span class="rank">${Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}</span>
         ${cost == null ? '<span class="pas-max">Max</span>' : `<button class="btn small" data-act="pas" data-arg="${id}" ${r.xp < cost ? 'disabled' : ''}>${cost} XP</button>`}</div><div class="pas-d">${p.desc}</div></div>`;
     }).join('');
     // only the parts that change are redrawn, so the panel never jumps
@@ -859,9 +891,8 @@ export class UI {
       <div class="skillwrap ${r.tutorial && r.missionsDone < 4 ? '' : 'with-pas'}"><div class="stree">${treeHtml()}</div><div class="sdetail frame">${detailHtml()}</div>
       ${r.tutorial && r.missionsDone < 4 ? '' : `<div class="pas-col frame"><div class="pas-h">Passives <small>last the whole run</small></div><div class="pas-list">${pasHtml()}</div></div>`}</div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; SFX.hover(); refresh(); });
-    // hovering a gift shows it at work
-    this.over.querySelector('.stree')?.addEventListener('mouseover', (e) => { const n = e.target.closest('.snode'); if (!n || n.dataset.arg === pick) return; pick = n.dataset.arg; refresh(); });
-    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; this.spellDemo(s, () => this.app.startTraining(s, () => this.app.town())); }, 600); } });
+    // (a gift is chosen by clicking it, never by passing the mouse over it)
+    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => this.app.startTraining(s, () => this.app.town())); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
     this.act('practice', (s) => { this.over.innerHTML = ''; this.app.startTraining(s, () => this.app.town()); });
     this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); } });
     this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); } });
@@ -919,7 +950,7 @@ export class UI {
       <div class="hud-host"><div class="hud-portrait"><img src="${img}" style="filter:${this.ageFilter(g.host)}"></div>
         <div class="bars">
           <div class="bar-row"><span class="hv">${GLYPH.vigor}</span><span id="h-hp">0 / 0</span></div><div class="bar hp"><i class="lag" id="h-lag"></i><i id="h-hpb"></i></div>${this.ageBar(g.host)}</div></div>
-      <div class="hud-center"><div id="wpips" class="wpips"></div><div class="hud-year">${GLYPH.hourglass}${Math.max(0, RULES.runYears - Math.floor(g.run.year))} YEARS LEFT</div><div class="hud-le"><span class="flame"></span><b id="h-le">0</b></div></div>
+      <div class="hud-center"><div id="wpips" class="wpips"></div><div class="hud-year" title="Every job spends years. At 0 the Lord ends the run.">${GLYPH.hourglass}${Math.max(0, RULES.runYears - Math.floor(g.run.year))} YEARS LEFT<small>to kill the 3 great ones</small></div><div class="hud-le"><span class="flame"></span><b id="h-le">0</b></div></div>
       <div class="hud-sat"><div class="eye-icon">${eyeSVG(1)}</div><div class="sat-wrap"><div class="sat-label"><span>FAVOUR</span><small id="h-satn"></small></div><div class="segbar" id="h-seg">${'<i></i>'.repeat(12)}</div></div></div>
       <div class="boss-bar hidden" id="bossbar"><img class="bb-img" id="bb-img" alt=""><div class="bn" id="bb-n"></div><div class="bt" id="bb-t"></div><div class="bar"><i id="bb-b" style="width:100%"></i></div></div>
       <div class="wave-text" id="wave"></div>
@@ -1049,7 +1080,7 @@ export class UI {
     this.clearGhost();
     if (id !== 'watch') {
       const gh = document.createElement('div');
-      gh.className = 'ghost big'; gh.innerHTML = gestureSVG(id, true);
+      gh.className = 'ghost'; gh.innerHTML = gestureSVG(id, true);
       document.body.appendChild(gh); this.ghost = gh;
       $('#sp-' + id)?.classList.add('coach');
     }
@@ -1061,8 +1092,10 @@ export class UI {
     const grabby = ['grasp', 'hurl', 'rend'].includes(this.hintFor);
     for (const e of battle.enemies) { if (e.dead || e.boss || e.ally > 0 || (grabby && !e.grabbable())) continue; const d = Math.abs(e.pos.x - battle.host.pos.x); if (d < bd) { bd = d; best = e; } }
     if (!best) { gh.style.opacity = 0; return; }
-    const p = worldToScreen(best.center);
-    gh.style.opacity = 1; gh.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
+    // floats just above the foe's head, so it shows the stroke without hiding who it is about
+    const top = best.center; top.y += 1.25 * best.scale;
+    const p = worldToScreen(top);
+    gh.style.opacity = 0.85; gh.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
   }
   clearGhost() { this.ghost?.remove(); this.ghost = null; document.querySelectorAll('.spell.coach').forEach(e => e.classList.remove('coach')); }
   clearHint() { const el = $('#hint'); if (el) el.classList.remove('show'); this.hintFor = null; this.clearGhost(); document.querySelectorAll('.spell.coach').forEach(s => s.classList.remove('coach')); }
@@ -1071,7 +1104,7 @@ export class UI {
     if (SPELLS[id]) this.castN = (this.castN || 0) + 1; // lets a stroke know whether it did anything
     this.app.trainingCast?.(id);
     // in real fights a gift's tip keeps coming back until it has worked three times (training casts don't count)
-    const need = SPELLS[id] ? 3 : 1;
+    const need = 1; // one real cast and the tip is learned for this profile
     const tc = meta.tipCasts = meta.tipCasts || {};
     if (!training && SPELLS[id] && (tc[id] || 0) < need) { tc[id] = (tc[id] || 0) + 1; this.game.saveMeta(); }
     if (this.hintFor === id || (id === 'hurl' && this.hintFor === 'grasp' && !this.game.run.spells.hurl)) {
@@ -1280,6 +1313,13 @@ export class UI {
   runEnd(summary, again) {
     this.clear();
     const { result, unlocks, decrees, run } = summary;
+    // a new parasite gets its own big moment first: what it is, and what it does for you
+    if (unlocks.length && !summary.popped) {
+      summary.popped = true;
+      this.powerPopup(unlocks.map(u => ({ kicker: 'NEW PARASITE UNLOCKED', icon: parasiteSVG(u), title: PARASITES[u].name.toUpperCase(),
+        lines: [`Lives in: ${esc(PARASITES[u].where.toLowerCase())}`, `<b>${esc(PARASITES[u].style)}</b>`, 'Pick it when you start your next run: it changes how the whole run plays.'] })), () => this.runEnd(summary, again));
+      return;
+    }
     const win = result.win;
     const why = { decree: 'The Decree is fulfilled. The Lord is sated, for now. You are permitted to sleep in its gut.', starved: 'Your life essence ran dry. The Lord reels you back, and you will feel every year of eternity.', time: 'Two hundred and fifty years have passed. The Decree is unfulfilled. The Lord opens its mouth.', host: 'No body would have you. The Lord reels you home to burn.' }[result.cause];
     this.act('again', () => again());

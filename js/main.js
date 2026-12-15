@@ -56,7 +56,9 @@ class App {
         'FAIL ME, AND YOUR GREEN FIRE GOES OUT. FOREVER.',
       ];
       const lessons = () => this.ui.lordSpeech(story, () => this.ui.teachCards(['loop', 'goal'], () => this.chart()));
-      this.rescueIntro(lessons);
+      // a worm that died in its first run starts the lessons again, but is not made to sit through the story twice
+      if (this.game.meta.introSeen) this.ui.lordSpeech(['AGAIN, WORM. FROM THE BEGINNING.'], () => this.chart());
+      else this.rescueIntro(() => { this.game.meta.introSeen = true; this.game.saveMeta(); this.ui.yourTurn(lessons); });
     } else this.ui.lordSpeech(['AGAIN, WORM.', 'TWO HUNDRED AND FIFTY YEARS. NOT ONE MORE.'], () => this.chart());
   }
 
@@ -91,11 +93,16 @@ class App {
     const skip = document.createElement('button');
     skip.className = 'btn intro-skip'; skip.textContent = 'Skip ▸▸'; skip.dataset.act = 'introSkip';
     document.getElementById('ui').appendChild(skip);
+    // film bars and a caption: this is a story being shown, not the player's fight
+    const film = document.createElement('div');
+    film.className = 'intro-film';
+    film.innerHTML = '<div class="if-bar top"><span class="if-k">THE STORY</span><span class="if-s">Long ago, in a ditch… just watch</span></div><div class="if-bar bot"></div>';
+    document.getElementById('ui').appendChild(film);
     this.ui.act('introSkip', () => end());
     let ended = false;
     const end = () => {
       if (ended) return; ended = true;
-      skip.remove();
+      skip.remove(); film.remove();
       this.intro = null;
       b.dispose(); this.battle = null;
       g.devAllSpells = prevAll; g.devNoCd = prevCd;
@@ -120,7 +127,6 @@ class App {
     // the ditch is overrun: foes pour in from both sides for ten long seconds while the body sinks
     const OVERRUN = 10;
     if (!I.saved) {
-      if (!I.hinted && I.t > 0.8) { I.hinted = true; this.ui.tutorialHint('grasp'); }
       if (I.t < OVERRUN - 0.6 && alive().length < 13 && (I.pourT = (I.pourT ?? 1.2) - dt) <= 0) {
         I.pourT = 0.55 + Math.random() * 0.4; I.side = -(I.side || 1);
         b.spawnEnemy(['grunt', 'ghoul', 'zealot', 'grunt'][Math.floor(Math.random() * 4)], I.side);
@@ -374,7 +380,7 @@ class App {
     for (const n of news) if (n.lord) lines.push(n.lord);
     const cards = [];
     if (r.tutorial) {
-      const at = { 2: ['weaponsmith'], 3: ['armourer', 'aging'], 4: ['essence', 'advisors'], 5: ['ready', 'wager'], 6: ['apothecary', 'leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
+      const at = { 1: ['years'], 2: ['weaponsmith'], 3: ['armourer', 'aging'], 4: ['essence', 'advisors'], 5: ['ready', 'wager'], 6: ['apothecary', 'leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
       for (const k of at) if (!seen['town_' + k]) { seen['town_' + k] = true; cards.push(k); }
       if (cards.length) g.saveMeta();
     }
@@ -406,6 +412,12 @@ class App {
   // except that an elite contract adds one elite foe to the last wave.
   embark(mission, contract = null) {
     const g = this.game;
+    // before the very first fight: three steps, one idea each, so no one thinks they are meant to click to attack
+    if (g.run.tutorial && g.run.missionsDone === 0 && !g.meta.seenTips.howto) {
+      g.meta.seenTips.howto = true; g.saveMeta();
+      this.ui.teachCards(['howHost', 'howWorm', 'howCopy'], () => this.embark(mission, contract));
+      return;
+    }
     if (typeof contract === 'number' || (contract && contract.stake > g.run.le)) contract = null;
     const stake = contract?.stake || 0;
     if (contract?.elite) mission = { ...mission, elite: contract.elite };
@@ -536,7 +548,7 @@ class App {
     window.addEventListener('pointerdown', (e) => {
       this.wakeAudio();
       if (!canvasTarget(e)) return;
-      if (this.state === 'battle' && this.battle) { this.battle.pointerDown(e.clientX, e.clientY, e.button); e.preventDefault(); }
+      if (this.state === 'battle' && this.battle && !this.intro) { this.battle.pointerDown(e.clientX, e.clientY, e.button); e.preventDefault(); }
     });
     window.addEventListener('pointermove', (e) => { if (this.state === 'battle' && this.battle) this.battle.pointerMove(e.clientX, e.clientY); });
     window.addEventListener('pointerup', (e) => { if (this.state === 'battle' && this.battle) this.battle.pointerUp(e.clientX, e.clientY); });
@@ -547,7 +559,7 @@ class App {
       if (e.repeat && this.keys[k]) return;
       this.keys[k] = true;
       this.wakeAudio();
-      if (this.state === 'battle' && this.battle) this.battle.key(k, true);
+      if (this.state === 'battle' && this.battle && !this.intro) this.battle.key(k, true);
       else if (this.state === 'town') {
         if (k === 'escape' && this.ui.panelOpen) this.ui.actions.closeOver?.();
         else if (k === 'enter' && !this.ui.panelOpen) this.ui.openTab('missions');

@@ -247,7 +247,10 @@ the Lord's casters and not an enemy.
 **Built** - `rescueIntro` / `updateIntro` in `js/main.js`, `spawnChampion` in `js/combat.js`, `lordEye` in `js/textures.js`.
 - **Overrun (10 seconds):** the weak, bleeding host holds a ditch. Foes pour in from both sides, up to 13 at once. The
   captions read "HOLD THE DITCH", "MORE OF THEM", "THEY KEEP COMING", then "YOUR HOST IS FALLING", and health is pinned at 14%.
-  The host can't die. The player can already try Grasp.
+  The host can't die. Since the December 15 playtest it plays as a **story**, not a fight: black film bars with
+  "THE STORY · Long ago, in a ditch… just watch", no lesson hints, and the player's input is ignored. It ends on a
+  full screen "THAT WAS A STORY · NOW IT'S YOUR TURN". A player who dies in the first run and starts again does not
+  see it twice (`meta.introSeen`).
 - **The rescue:** a big, hooded **human caster** with a staff, glowing green, steps out beside the host. **The Lord's eye
   floats over his head**, with a beam of light. The caption reads "ONE OF THE LORD'S OWN". He casts Vortex, Sever, Boil,
   Puppet and Ground. The scene ends on "YOU, ONE DAY". It can still be skipped.
@@ -416,6 +419,24 @@ The painted sheets are requested in `docs/enemy-art-ask.md`.
 Kegs and stones in the lane stand a step nearer the camera than the fighters (`PropBody.zOff`), so hosts and foes
 walk behind them instead of through them.
 
+### Playtest fixes (Omer and שבו, December 13 and 15)
+
+| Feedback | What changed |
+|---|---|
+| Dying early in the first run unlocked every building at once | The first run only counts as done once it was won or reached 6 missions (`endRun` in `js/game.js`). Until then the next run is the guided one again, without replaying the story. |
+| Stones mostly could not be lifted | Stones and kegs are drawn a step toward the camera, but the click was tested against where they stand. Clicks now aim at the drawn prop, a click on a prop beats a foe walking behind it, and a lifted prop moves into the fighters' plane so what it seems to hit is what it hits. |
+| Passing the mouse over the Cathedral tree changed the chosen gift | A gift is chosen by clicking only. |
+| Players thought they controlled the attacks, not that they must copy gestures | Before the first fight, three cards, one idea each: 1 THE BODY FIGHTS BY ITSELF, 2 YOU ARE THE WORM INSIDE (your mouse draws spells), 3 COPY THE GREEN SHAPE (`howHost`, `howWorm`, `howCopy`). |
+| The opening looked like the real game | See "The opening cutscene": film bars, a STORY label, no input, then NOW IT'S YOUR TURN. |
+| The lift tip came back for several runs, and its hand covered the foes | Once per profile, smaller, above the foe's head. |
+| A new parasite appeared, but not what it does | A full-screen NEW PARASITE UNLOCKED card for each one at the end of the run (where it lives, what it changes). The next run's parasite choice opens on it, marked NEW. |
+| Years left: seen, not understood | A TIME IS THE PRICE card after the first mission (every job spends years, the body ages, at 0 the Lord ends the run). The HUD adds "to kill the 3 great ones", and the counters explain it on hover. Posters say "years pass". |
+| Cathedral passives too small to notice | Bigger text in a gold-framed column. Passives the player can afford right now glow. |
+| Hard came too early for one tester, never mattered to the other | Hard jobs open once the run has won 3 medium jobs and bought 3 upgrades (gear, host upgrades or passives). They then stay open, and pay more (×5.5 instead of ×4). The board shows progress toward both (`Game.hardOpen`). Runs saved before this keep their hard jobs. |
+| GROUND IT unlock | Learning Ground shows a big card: "Now you can lift heavy enemies." Its description says the same. |
+| Lord's contracts text too small | Bigger cards and text. |
+| A black flashing box around one character | Waiting for the tester to name the character. |
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success
@@ -428,8 +449,9 @@ walk behind them instead of through them.
 - **Status:** built, awaiting playtest. Practice yards now exist (`startTraining` in `js/main.js`, `TRAINING` in
   `js/data.js`). They open after learning a spell in the Cathedral, on the way into town for any owned spell not yet
   practised (once per run), and from a Practice button in the Cathedral. Passing takes 3 clean casts. "Later" appears after
-  25 seconds. Cooldowns other than Grasp's are cut to 35% in the yard. In-fight tips now keep coming back until a spell has worked
-  3 times in real fights (`meta.tipCasts`).
+  25 seconds. Cooldowns other than Grasp's are cut to 35% in the yard. In-fight tips show until a spell has worked once in a real
+  fight, then never again on that profile (`meta.tipCasts`; it was 3 times until playtesters found the tip
+  coming back run after run). The green hand floats small, just above the foe's head, so it never hides the foe.
 
 ### Throwing works before Hurl is learned
 - **Intended:** throwing belongs to Hurl.

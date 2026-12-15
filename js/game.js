@@ -61,6 +61,7 @@ export class Game {
       const s = JSON.parse(localStorage.getItem(RUN_KEY));
       if (!s || !s.run || !s.host || !s.run.spells) return false; // missing or from a much older version
       this.run = s.run; this.host = s.host; this.world = WORLDS.find(w => w.id === s.worldId) || WORLDS[0];
+      if (this.run.mediumWins == null) this.run.hardOpen = true; // a run saved before hard jobs were gated keeps them
       return true;
     } catch (e) { return false; }
   }
@@ -75,7 +76,7 @@ export class Game {
       xp: first ? 0 : 15, xpTotal: 0, // a returning worm remembers enough for its first gift
       spells: { grasp: 1 }, // the worm wakes able to grab; every other gift is learned in the Cathedral with XP
       passives: {},
-      missionsDone: 0, hostsUsed: 0, tutorial: first,
+      missionsDone: 0, hostsUsed: 0, tutorial: first, mediumWins: 0, upgradesBought: 0, hardOpen: false,
       stats: { rends: 0, puppets: 0, kills: 0, wagerProfit: 0, advisorUses: 0, fastWin: false, oldAge: 0, bosses: 0, hosts: [] },
       log: [],
       tomesFound: 0,
@@ -323,7 +324,7 @@ export class Game {
     }
     // always one easy, one medium and one hard job; the tutorial shows them one at a time
     const base = yearD + this.power() + (r.tutorial && r.missionsDone < 3 ? -0.5 : 0);
-    const tiers = r.tutorial && r.missionsDone === 0 ? [] : r.tutorial && r.missionsDone < 5 ? ['easy', 'medium'] : ['easy', 'medium', 'hard'];
+    const tiers = r.tutorial && r.missionsDone === 0 ? [] : (r.tutorial && r.missionsDone < 5) || !this.hardOpen() ? ['easy', 'medium'] : ['easy', 'medium', 'hard'];
     const types = shuffle(Object.keys(MISSION_TYPES));
     tiers.forEach((tier, i) => {
       const T = MISSION_TIERS[tier];
@@ -479,6 +480,7 @@ export class Game {
     const rep = { won, mission, stake, contract, contractMet: met, lines: [], unlocks: [], tome: null, hostDied: false, cause: null, satGain: 0, leDelta: 0 };
     const tier = met ? { name: contract.name, mult: contract.fav } : null;
     r.missionsDone++;
+    if (won && mission.tier === 'medium') r.mediumWins = (r.mediumWins || 0) + 1;
     if (h.potion) { rep.potion = h.potion; h.potion = null; }
     r.stats.kills += st.kills; r.stats.rends += st.rends || 0; r.stats.puppets += st.puppets || 0;
     h.kills += st.kills;
@@ -695,6 +697,7 @@ export class Game {
     const c = this.passiveCost(id);
     if (c == null || this.run.xp < c) return false;
     this.run.xp -= c; this.run.passives[id] = (this.run.passives[id] || 0) + 1;
+    this.run.upgradesBought = (this.run.upgradesBought || 0) + 1;
     this.saveRun(); return true;
   }
   // ---------- the market: gear worn by the host ----------
@@ -719,6 +722,7 @@ export class Game {
       if (g[it.slot] === id) return false;
       g[it.slot] = id;
       if (it.kind) h.weapon = it.kind;
+      this.run.upgradesBought = (this.run.upgradesBought || 0) + 1;
     }
     this.run.le -= it.cost;
     this.saveRun(); return true;
@@ -733,15 +737,25 @@ export class Game {
     const c = this.upgradeCost(id);
     if (c == null || this.run.le < c) return false;
     this.run.le -= c; this.host.upgrades[id] = (this.host.upgrades[id] || 0) + 1;
+    this.run.upgradesBought = (this.run.upgradesBought || 0) + 1;
     if (id === 'leech' && this.host.fate.cause === 'plague') { this.host.fate = { cause: 'age', age: this.host.lifespan }; }
     this.saveRun(); return true;
+  }
+
+  // Hard jobs open once the worm has shown it can take them: 3 medium jobs won and 3 upgrades bought
+  // (gear, host upgrades or Cathedral passives). Once open they stay open for the run.
+  static HARD_NEEDS = { medium: 3, upgrades: 3 };
+  hardOpen() {
+    const r = this.run; if (!r) return false;
+    if (!r.hardOpen && (r.mediumWins || 0) >= Game.HARD_NEEDS.medium && (r.upgradesBought || 0) >= Game.HARD_NEEDS.upgrades) r.hardOpen = true;
+    return !!r.hardOpen;
   }
 
   // ---------- end of run ----------
   endRun(result) {
     const r = this.run, s = r.stats, m = this.meta;
     const unlocks = [];
-    const un = (id) => { if (!m.parasites.includes(id)) { m.parasites.push(id); unlocks.push(id); } };
+    const un = (id) => { if (!m.parasites.includes(id)) { m.parasites.push(id); unlocks.push(id); (m.newParasites = m.newParasites || []).push(id); } };
     if (s.oldAge > 0) un('heartwyrm');
     if (s.rends >= 100) un('graftedHand');
     if (s.puppets >= 40) un('crown');
@@ -750,7 +764,9 @@ export class Game {
     if (s.advisorUses >= 15) un('eyeSwarm');
     m.runs++;
     if (result.win) m.wins++;
-    m.tutorialDone = true;
+    // dying early does not skip the lessons: the next run opens the hamlet one place at a time again,
+    // until a first run has got far enough to have seen every building (or won)
+    if (result.win || !r.tutorial || r.missionsDone >= 6) m.tutorialDone = true;
     const dec = [];
     if (m.wins >= 1 && !m.decrees.includes('skulls')) { m.decrees.push('skulls'); dec.push('skulls'); }
     if (m.runs >= 3 && !m.decrees.includes('saints')) { m.decrees.push('saints'); dec.push('saints'); }

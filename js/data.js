@@ -233,7 +233,7 @@ export const BOSSES = {
 export const MISSION_TIERS = {
   easy:   { label: "Easy",   dOff: -0.5, waves: [1, 2], years: [1, 2], mul: 1, size: 0.6 },
   medium: { label: "Medium", dOff: 1,    waves: [2, 3], years: [3, 4], mul: 2.2, size: 0.9 },
-  hard:   { label: "Hard",   dOff: 2.5,  waves: [3, 4], years: [5, 7], mul: 4, size: 1.15 },
+  hard:   { label: "Hard",   dOff: 2.5,  waves: [3, 4], years: [5, 7], mul: 5.5, size: 1.15 }, // earned (see Game.hardOpen), so it pays well
   decree: { label: "Decree", dOff: 3,    waves: [3, 4], years: [6, 8], mul: 4.5, size: 1.2 },
 };
 export const MISSION_TYPES = {
@@ -289,7 +289,7 @@ export const BOSS_MISSION_TEXTS = {
 export const SPELLS = {
   grasp:  { name: 'Grasp',  gesture: 'Hold on a foe',       cd: 5, hold: 6, icon: '✋', desc: 'Grab a foe and lift it.',        tiers: ['Grab 1', 'Grab 3', 'Grab 6'] },
   hurl:   { name: 'Hurl',   gesture: 'Hold, flick, let go', cd: 0,  icon: '➶', desc: 'Throw what you hold.',           tiers: ['Throw', 'Harder hits', 'Hits explode'] },
-  ground: { name: 'Ground', gesture: 'Swipe down on a foe', cd: 6,  icon: '⤓', desc: 'Smash a foe into the ground.',   tiers: ['Smash', 'Bone spikes', 'Spike field'] },
+  ground: { name: 'Ground', gesture: 'Swipe down on a foe', cd: 6,  icon: '⤓', desc: 'Smash a foe into the ground. Now you can lift heavy enemies: ground one, then grab it while it is down.',   tiers: ['Smash', 'Bone spikes', 'Spike field'] },
   vortex: { name: 'Vortex', gesture: 'Draw a circle',       cd: 16, icon: '◎', desc: 'A whirl that lifts foes and holds them helpless. They drop out stunned.', tiers: ['Whirl', 'Bigger, longer whirl', 'Whirl bursts, stunning all'] },
   rend:   { name: 'Rend',   gesture: 'Hold + shake',        cd: 0.35, icon: '⚔', desc: 'Tear a held foe apart.',     tiers: ['Tear', 'Blood spray', 'One shake splits'] },
   leech:  { name: 'Leech',  gesture: 'Swipe up',            cd: 10, icon: '⤒', desc: 'Blood lines drain foes and regenerate your body.', tiers: ['3 lines, 7s', '5 lines, 9s, heal more', 'Drained kills give fire'] },
