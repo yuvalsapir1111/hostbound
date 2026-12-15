@@ -1,4 +1,5 @@
 // HOSTBOUND — the autobattle: host and enemy AI, telekinesis gestures, gore physics, bosses.
+import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
 import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear } from './fx.js';
@@ -280,8 +281,8 @@ export class Battle {
     if (this.result && this.endT > 2.4) return;
     let dt = rawDt * TUNE.gameSpeed;
     if (this.slowmo > 0) { this.slowmo -= rawDt; dt *= 0.25; }
-    // while a new gift is being taught the world slows, so the gesture can be tried calmly
-    const teach = this.game.ui.hintFor; if (teach && teach !== "watch") dt *= 0.4;
+    // while a new gift is being taught the world slows, so the gesture can be tried calmly (js/teach.js decides when)
+    if (this.lessonSlow) dt *= this.lessonSlow;
     if (this.hitstop > 0) { this.hitstop -= rawDt; dt *= 0.05; }
     dt = Math.min(dt, 0.05);
     this.t += dt;
@@ -1956,6 +1957,9 @@ export class Battle {
   pointerDown(sx, sy, button) {
     if (this.result) return;
     const P = this.pointer;
+    P.x = sx; P.y = sy;
+    if (this.inputLock) return; // the first fight's opening beat: only watch
+    this.game.ui.app?.teach?.strokeStart();
     P.down = true; P.x = sx; P.y = sy;
     screenToWorld(sx, sy, P.world);
     P.hist = [{ t: performance.now(), w: P.world.clone() }];
@@ -1983,6 +1987,7 @@ export class Battle {
       if (this.clicks.length >= 5 && this.has('boil') && !e.prop) { this.clicks = []; this.castBoil(e); P.down = false; return; }
       if (this.has('boil') && this.ready('boil', true) && this.clicks.length >= 2 && !e.boss) { e.pump = this.clicks.length * 0.09; e.body.setFlash(0.35, 0xff5050); SFX.squelch(0.4 + this.clicks.length * 0.12); }
     }
+    P.downOn = e && !e.dead && !e.prop ? e : null;
     if (e && e.grabbable() && this.has('grasp')) {
       P.mode = this.startGrab(e) ? 'grab' : 'stroke';
       P.graspDenied = P.mode === 'stroke';
@@ -2050,12 +2055,20 @@ export class Battle {
     const stroke = P.stroke;
     this.game.ui.trailEnd(stroke);
     P.mode = 'none';
-    if (stroke.length < 4) { if (P.graspDenied) this.ready('grasp'); P.graspDenied = false; return; }
+    const T = this.game.ui.app?.teach;
+    if (stroke.length < 4) {
+      if (P.graspDenied) this.ready('grasp');
+      else if (P.downOn && !(this.clicks?.length > 1)) T?.emptyClick(P.downOn); // a click on a foe: the body attacks, not you
+      P.graspDenied = false; return;
+    }
     P.graspDenied = false;
     const ui = this.game.ui, castBefore = ui.castN || 0, fizzBefore = this._fizzleT || 0;
     this.castStroke(stroke);
-    // dragging that does nothing must look like it did nothing (a cooldown already shows its own clock)
-    if ((ui.castN || 0) === castBefore && (this._fizzleT || 0) === fizzBefore) ui.trailFizzle();
+    // dragging that does nothing must look like it did nothing (a cooldown already shows its own clock), and say why when it can
+    if ((ui.castN || 0) === castBefore && (this._fizzleT || 0) === fizzBefore) {
+      ui.trailFizzle();
+      T?.fizzle(stroke, nearMiss(stroke, Object.keys(this.run.spells).filter(k => this.run.spells[k] > 0)));
+    }
   }
   castStroke(stroke) {
     const g = classifyStroke(stroke);

@@ -1074,34 +1074,19 @@ export class UI {
     // one or two words; the hand over the enemy shows the rest
     const H = { watch: 'WATCH', grasp: 'HOLD', hurl: 'HOLD, FLICK, LET GO', ground: 'SWIPE DOWN', vortex: 'DRAW A CIRCLE', rend: 'HOLD + SHAKE', sever: 'SLASH', leech: 'SWIPE UP', smite: 'ZIGZAG', boil: 'CLICK ×5', puppet: 'SPIRAL' }[id];
     if (!H) return;
-    const icon = id === 'watch' ? `<div class="hwatch">${GLYPH.might}</div>` : `<div class="hspell">${SPELL_ICON[id] || ''}</div>`;
-    this.hint(`<b>${H}</b>`, id === 'watch' ? 5 : 999, icon);
+    if (id === 'watch') { this.hint(`<b>${H}</b>`, 5, `<div class="hwatch">${GLYPH.might}</div>`); this.hintFor = id; return; }
+    // the shape to trace, drawn in gold on the foe itself (js/teach.js); nothing slows here
+    const T = this.app.teach; if (!T) return;
+    T.clear(); T.hintId = id; T.show(id, T.targetFor(id)); T.words(`<b>${H}</b>`);
     this.hintFor = id;
-    this.clearGhost();
-    if (id !== 'watch') {
-      const gh = document.createElement('div');
-      gh.className = 'ghost'; gh.innerHTML = gestureSVG(id, true);
-      document.body.appendChild(gh); this.ghost = gh;
-      $('#sp-' + id)?.classList.add('coach');
-    }
   }
-  // keep the ghost gesture floating over the enemy nearest the host
-  updateGhost(battle) {
-    const gh = this.ghost; if (!gh || !battle) return;
-    let best = null, bd = 1e9;
-    const grabby = ['grasp', 'hurl', 'rend'].includes(this.hintFor);
-    for (const e of battle.enemies) { if (e.dead || e.boss || e.ally > 0 || (grabby && !e.grabbable())) continue; const d = Math.abs(e.pos.x - battle.host.pos.x); if (d < bd) { bd = d; best = e; } }
-    if (!best) { gh.style.opacity = 0; return; }
-    // floats just above the foe's head, so it shows the stroke without hiding who it is about
-    const top = best.center; top.y += 1.25 * best.scale;
-    const p = worldToScreen(top);
-    gh.style.opacity = 0.85; gh.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
-  }
-  clearGhost() { this.ghost?.remove(); this.ghost = null; document.querySelectorAll('.spell.coach').forEach(e => e.classList.remove('coach')); }
+  updateGhost() {} // the trace path follows its foe in Teacher.update
+  clearGhost() { this.app.teach?.clearGhost(); document.querySelectorAll('.spell.coach').forEach(e => e.classList.remove('coach')); }
   clearHint() { const el = $('#hint'); if (el) el.classList.remove('show'); this.hintFor = null; this.clearGhost(); document.querySelectorAll('.spell.coach').forEach(s => s.classList.remove('coach')); }
   tutorialDone(id) {
     const meta = this.game.meta, training = !!this.app.training;
     if (SPELLS[id]) this.castN = (this.castN || 0) + 1; // lets a stroke know whether it did anything
+    if (!this.app.intro) this.app.teach?.cast(id);
     this.app.trainingCast?.(id);
     // in real fights a gift's tip keeps coming back until it has worked three times (training casts don't count)
     const need = 1; // one real cast and the tip is learned for this profile
@@ -1179,12 +1164,36 @@ export class UI {
       c.setLineDash([]);
     };
     if (this.liveStroke) drawPts(this.liveStroke, 1);
+    this.drawWorm(dt);
     for (let i = this.trails.length - 1; i >= 0; i--) {
       const t = this.trails[i]; t.t += dt;
       const life = t.grey ? 0.7 : 0.4;
       drawPts(t.pts, Math.max(0, 1 - t.t / life), t.grey);
       if (t.t > life) this.trails.splice(i, 1);
     }
+  }
+
+  // the cursor in a fight is the worm: a small glowing green thing that wriggles after the pointer
+  drawWorm(dt) {
+    const app = this.app, b = app.battle;
+    if (app.state !== 'battle' || !b || app.intro) { this.worm = null; return; }
+    const P = b.pointer; if (P.x == null) return;
+    const W = this.worm = this.worm || { segs: Array.from({ length: 9 }, () => ({ x: P.x, y: P.y })), t: 0 };
+    W.t += dt;
+    W.segs[0].x = P.x; W.segs[0].y = P.y;
+    for (let i = 1; i < W.segs.length; i++) { // each segment trails the one before at a fixed gap
+      const a = W.segs[i - 1], s = W.segs[i], dx = s.x - a.x, dy = s.y - a.y, d = Math.hypot(dx, dy) || 1, gap = 5;
+      if (d > gap) { s.x = a.x + dx / d * gap; s.y = a.y + dy / d * gap; }
+      s.x += Math.sin(W.t * 9 + i * 0.9) * 0.35; s.y += Math.cos(W.t * 7 + i * 0.7) * 0.25; // wriggle
+    }
+    const c = this.tctx, k = devicePixelRatio, down = P.down;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = W.segs.length - 1; i >= 0; i--) {
+      const s = W.segs[i], r = (6.5 - i * 0.55) * (down ? 1.25 : 1);
+      c.fillStyle = `rgba(80,255,130,${0.10 + (1 - i / W.segs.length) * 0.12})`; c.beginPath(); c.arc(s.x * k, s.y * k, r * 2.4 * k, 0, 7); c.fill();
+      c.fillStyle = i === 0 ? '#eaffef' : `rgba(150,255,175,${0.9 - i * 0.08})`; c.beginPath(); c.arc(s.x * k, s.y * k, r * k, 0, 7); c.fill();
+    }
+    c.restore();
   }
 
   // ---------- results ----------

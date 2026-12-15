@@ -14,6 +14,8 @@ import { initAudio, playMusic, SFX } from './audio.js';
 import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES, TOWER, TRAINING, trainName } from './data.js';
 import { SPELL_ICON } from './icons.js';
 import { initDev } from './dev.js';
+import { Teacher, exportLog, log, GESTURE } from './teach.js';
+import { glow } from './textures.js';
 
 const MENU_PALETTE = WORLDS[0].palette;
 
@@ -25,6 +27,7 @@ class App {
     this.ui = new UI(this);
     this.game.ui = this.ui;
     this.battle = null;
+    this.teach = new Teacher(this); // gesture lessons, struggle hints, the playtest log (js/teach.js)
 
     this.t = 0;
     this.keys = {};
@@ -49,16 +52,8 @@ class App {
     if (this.game.run.tutorial) {
       // first run: a weak body is overrun, one of the Lord's great casters saves it and shows what you could become.
       // Then the Lord says why: the doom, the grand plan, the gifts. Then the rules in pictures.
-      const story = [
-        'HE IS MINE, AS YOU ARE MINE. A WORM, GROWN GREAT.',
-        'I AM BUILDING SOMETHING VAST. EACH GREAT ONE YOU KILL IS A STONE IN IT.',
-        'SERVE ME WELL, AND I GIVE GIFTS.',
-        'FAIL ME, AND YOUR GREEN FIRE GOES OUT. FOREVER.',
-      ];
-      const lessons = () => this.ui.lordSpeech(story, () => this.ui.teachCards(['loop', 'goal'], () => this.chart()));
-      // a worm that died in its first run starts the lessons again, but is not made to sit through the story twice
-      if (this.game.meta.introSeen) this.ui.lordSpeech(['AGAIN, WORM. FROM THE BEGINNING.'], () => this.chart());
-      else this.rescueIntro(() => { this.game.meta.introSeen = true; this.game.saveMeta(); this.ui.yourTurn(lessons); });
+      // first the worm picks a body; the rescue story plays at the start of its first mission, in that body (embark)
+      this.ui.lordSpeech(this.game.meta.introSeen ? ['AGAIN, WORM. FROM THE BEGINNING.'] : ['A NEW WORM. FIND A BODY.'], () => this.chart());
     } else this.ui.lordSpeech(['AGAIN, WORM.', 'TWO HUNDRED AND FIFTY YEARS. NOT ONE MORE.'], () => this.chart());
   }
 
@@ -66,11 +61,12 @@ class App {
   // Played in the engine with the real spells, so the new player sees what the worm can grow into. Skippable.
   rescueIntro(done) {
     const g = this.game;
-    const snap = JSON.stringify(g.run);
-    const offer = { id: 'gallow', whispers: [], cost: 100 };
-    const weak = g.makeCandidates(offer)[0];
-    weak.stats = { might: 7, vigor: 7, wits: 8, grace: 8, will: 8 }; weak.traits = []; weak.upgrades = {};
-    g.host = weak; g.world = WORLDS.find(w => w.id === 'gallow');
+    const snap = JSON.stringify(g.run), hostSnap = g.host ? JSON.stringify(g.host) : null, world0 = g.world;
+    if (!g.host) { // no body chosen yet: borrow a weak one
+      const weak = g.makeCandidates({ id: 'gallow', whispers: [], cost: 100 })[0];
+      weak.stats = { might: 7, vigor: 7, wits: 8, grace: 8, will: 8 }; weak.traits = []; weak.upgrades = {};
+      g.host = weak; g.world = WORLDS.find(w => w.id === 'gallow');
+    }
     const mission = g.makeMission({ type: 'purge', tier: 'easy', difficulty: 2 });
     mission.waves = [['grunt', 'ghoul', 'grunt', 'ghoul']];
     mission.title = 'A nameless ditch';
@@ -85,6 +81,7 @@ class App {
     b.host.hp = b.host.hpMax * 0.55; // already bleeding
     const spawn0 = b.spawnEnemy.bind(b); b.spawnEnemy = (...a) => { const e = spawn0(...a); if (!this.intro?.saved) e.dmg *= 2.2; return e; };
     this.ui.battleHUD(b);
+    this.teach.battleStart();
     document.getElementById('hud')?.classList.add('intro');
     this.setMusic('battle');
     // the weak body cannot quite die here
@@ -96,7 +93,7 @@ class App {
     // film bars and a caption: this is a story being shown, not the player's fight
     const film = document.createElement('div');
     film.className = 'intro-film';
-    film.innerHTML = '<div class="if-bar top"><span class="if-k">THE STORY</span><span class="if-s">Long ago, in a ditch… just watch</span></div><div class="if-bar bot"></div>';
+    film.innerHTML = '<div class="if-bar top"><span class="if-k">THE STORY</span><span class="if-s">Your first job goes wrong… just watch</span></div><div class="if-bar bot"></div>';
     document.getElementById('ui').appendChild(film);
     this.ui.act('introSkip', () => end());
     let ended = false;
@@ -106,14 +103,13 @@ class App {
       this.intro = null;
       b.dispose(); this.battle = null;
       g.devAllSpells = prevAll; g.devNoCd = prevCd;
-      g.run = JSON.parse(snap); g.host = null;
+      g.run = JSON.parse(snap); g.host = hostSnap ? JSON.parse(hostSnap) : null; g.world = world0;
       g.meta.seenTips.grasp = false; // the real lesson still plays in the first battle
       this.ui.clearHint();
       document.body.classList.remove('dying', 'victory');
       this.state = 'title-intro';
-      clearFX(); buildVoid(MENU_PALETTE);
+      clearFX(); buildVoid(g.world?.palette || MENU_PALETTE);
       R.camTargetX = R.camX = 0; R.camZoom = 1; R.camY = 0;
-      this.setMusic('menu');
       this.ui.clear();
       done();
     };
@@ -156,10 +152,26 @@ class App {
       [4.8, () => { if (A[0]) b.castBoil(A[0]); }],
       [6.0, () => { const e = A[A.length - 1]; if (e) b.castPuppet(e); }],
       [7.2, () => { b.castGround(A.slice(0, 3)); }],
-      [9.6, () => { this.ui.waveText('YOU, ONE DAY'); }],
     ];
     while (I.step < cast.length && s >= cast[I.step][0]) { const f = cast[I.step][1]; I.step++; try { f(); } catch (e) { console.warn(e); } if (I.champ) b.castFlourish?.(I.champ.center); }
-    if (s > 12.5) I.end();
+    // the power is his, not yours: the Lord's eye closes over him, and a small worm (you) drops into the weak body
+    if (s > 9.4 && !I.loss && I.champ) {
+      I.loss = { t: 0 }; this.ui.waveText('HIS POWER IS NOT YOURS');
+      const orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: 0x7dff9a, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+      orb.scale.set(0.55, 0.55, 1); orb.renderOrder = 25; R.actors.add(orb); I.loss.orb = orb;
+    }
+    if (I.loss) {
+      const L = I.loss; L.t += dt;
+      const c = I.champ;
+      if (c?.lordEye) { const k = Math.max(0, 1 - L.t / 0.8); c.lordEye.scale.set(2.5, 1.56 * k + 0.01, 1); }
+      if (c && !c.dead) c.body.setFlash(0.5, 0x101810);
+      const from = c ? c.center.clone().add(new THREE.Vector3(0, 1.1, 0.3)) : b.host.center, to = b.host.center.clone().add(new THREE.Vector3(0, 0.9, 0.3));
+      const u = Math.min(1, Math.max(0, (L.t - 0.9) / 1.3));
+      if (L.orb) { L.orb.position.copy(from.lerp(to, u)); L.orb.position.y += Math.sin(u * Math.PI) * 1.6; L.orb.material.opacity = u >= 1 ? 0 : 1; }
+      if (u >= 1 && !L.landed) { L.landed = true; ring(to, 0x7dff9a, 3, 0.6, false); SFX.possess(); b.host.body.setFlash?.(0.8, 0x9dffb0); this.ui.waveText('YOUR WORM IS SMALL. YET.'); }
+      if (L.t > 4.6) { if (L.orb) { L.orb.parent?.remove(L.orb); L.orb = null; } I.end(); }
+    }
+    if (s > 17) I.end(); // never hang
   }
 
   // ---------- the practice yard: right after a gift is learned, cast it until it sticks ----------
@@ -412,12 +424,14 @@ class App {
   // except that an elite contract adds one elite foe to the last wave.
   embark(mission, contract = null) {
     const g = this.game;
-    // before the very first fight: three steps, one idea each, so no one thinks they are meant to click to attack
-    if (g.run.tutorial && g.run.missionsDone === 0 && !g.meta.seenTips.howto) {
-      g.meta.seenTips.howto = true; g.saveMeta();
-      this.ui.teachCards(['howHost', 'howWorm', 'howCopy'], () => this.embark(mission, contract));
+    const first = g.run.tutorial && g.run.missionsDone === 0 && !g.meta.skipLessons; // the scripted first fight (Part C, step 2)
+    // the first mission opens with the story, played in the body the worm just chose: overrun, saved, shown its smallness
+    if (first && !g.meta.introSeen && g.host) {
+      const story = ['SERVE ME, WORM. GROW GREAT, AS HE DID.', 'FAIL ME, AND YOUR GREEN FIRE GOES OUT. FOREVER.'];
+      this.rescueIntro(() => { g.meta.introSeen = true; g.saveMeta(); this.ui.yourTurn(() => this.ui.lordSpeech(story, () => this.embark(mission, contract))); });
       return;
     }
+    if (first) mission = { ...mission, waves: [['grunt', 'ghoul', 'grunt', 'ghoul']], title: mission.title };
     if (typeof contract === 'number' || (contract && contract.stake > g.run.le)) contract = null;
     const stake = contract?.stake || 0;
     if (contract?.elite) mission = { ...mission, elite: contract.elite };
@@ -435,18 +449,85 @@ class App {
     this.mission = mission; this.stake = stake; this.contract = contract;
     this.ui.battleHUD(this.battle);
     this.setMusic(mission.boss ? 'boss' : 'battle');
-    this.battleTips();
+    this.teach.battleStart();
+    log('fight_start', { missionsDone: g.run.missionsDone, tier: mission.tier || null, first });
+    if (first) this.startFirstFight();
   }
-  battleTips() {
-    const g = this.game, r = g.run, seen = g.meta.seenTips;
-    const owned = (s) => (r.spells[s] || 0) > 0;
-    // wait until a foe is actually on screen, then show the gesture over it
-    const next = SPELL_ORDER.find(s => owned(s) && !seen[s]);
-    if (next) { const b0 = this.battle; const wait = () => { if (this.battle !== b0) return; if (b0.enemies.some(e => !e.dead && Math.abs(e.pos.x - b0.host.pos.x) < 9)) this.ui.tutorialHint(next); else setTimeout(wait, 300); }; setTimeout(wait, 600); }
+  // ---------- the first fight (docs/tutorial-plan.md, Part C step 2) ----------
+  // One small fight that waits for the player at each beat: watch the body fight, move the worm, hold a foe,
+  // let it go, wait for the gift to rest, then use it alone. The host can't fall below 30% here.
+  startFirstFight() {
+    const b = this.battle, g = this.game;
+    const F = this.firstFight = { beat: '', t: 0, moved: 0, lastP: null, hostDmg: b.host.dmg };
+    const next0 = b.nextWave.bind(b);
+    b.nextWave = () => { if (F.beat === 'use') next0(); };
+    const hurt = b.hurtHost.bind(b);
+    b.hurtHost = (dmg, src) => hurt(Math.min(dmg, Math.max(0, b.host.hp - b.host.hpMax * 0.3)), src);
+    b.inputLock = true;
+    this.firstBeat('watch');
+  }
+  firstBeat(beat) {
+    const F = this.firstFight, b = this.battle, T = this.teach; if (!F || !b) return;
+    F.beat = beat; F.t = 0;
+    log('first_fight', { beat });
+    const say = (big, small = '') => T.words(`<b>${big}</b>${small ? `<small>${small}</small>` : ''}`);
+    if (beat === 'watch') {
+      const e = b.spawnEnemy('grunt', 1); e.hp = e.hpMax = 14; F.watchFoe = e;
+      say('YOUR BODY FIGHTS ON ITS OWN', 'just watch it');
+    } else if (beat === 'move') {
+      b.inputLock = false; F.moved = 0; F.lastP = null;
+      say('YOU ARE THE WORM', 'move your mouse (or finger): that green worm is you');
+    } else if (beat === 'hold') {
+      T.words(null);
+      b.host.dmg = F.hostDmg * 0.04; // the body holds back: these two are for the worm
+      for (const side of [1, 1]) b.spawnEnemy('grunt', side);
+    } else if (beat === 'drop') {
+      say('LIFT IT HIGH · LET GO', 'drag up, then release');
+    } else if (beat === 'rest') {
+      say('NOW IT MUST REST', 'watch the hand at the bottom fill up');
+    } else if (beat === 'use') {
+      b.host.dmg = F.hostDmg;
+      say('CLEAR THEM', 'the body fights, you grab');
+      setTimeout(() => { if (this.firstFight === F) T.words(null); }, 2500);
+      b.nextWave();
+    }
+  }
+  updateFirstFight(dt) {
+    const F = this.firstFight, b = this.battle, T = this.teach; if (!F || !b) return;
+    if (b.result) { this.firstFight = null; b.inputLock = false; return; }
+    F.t += dt;
+    const foes = b.enemies.filter(e => !e.dead && !(e.ally > 0));
+    if (F.beat === 'watch') { if (F.watchFoe.dead && (F.done = (F.done || 0) + dt) > 1.2) this.firstBeat('move'); return; }
+    if (F.beat === 'move') {
+      const P = b.pointer, p = { x: P.x, y: P.y };
+      if (F.lastP) F.moved += Math.hypot(p.x - F.lastP.x, p.y - F.lastP.y);
+      F.lastP = p;
+      if (F.moved > 380 && F.t > 1.2) this.firstBeat('hold');
+      return;
+    }
+    // keep two grabbable foes on the field while the lessons run
+    if (['hold', 'drop', 'rest'].includes(F.beat)) {
+      const free = foes.filter(e => e.grabbable() && !e.grabbed);
+      if (free.length + b.spawnQueue.length < (b.grab ? 1 : 2)) b.spawnQueue.push({ t: 0.3, type: 'grunt', side: 1 });
+    }
+    if (F.beat === 'hold') {
+      if (!T.lessonNow && !b.grab && foes.some(e => e.grabbable() && Math.abs(e.pos.x - b.host.pos.x) < 8))
+        T.lesson('grasp', { words: 'HOLD IT', again: false, onDone: () => this.firstBeat('drop') });
+      if (b.grab && !T.lessonNow) this.firstBeat('drop');
+      return;
+    }
+    if (F.beat === 'drop') { if (!b.grab) this.firstBeat('rest'); return; }
+    if (F.beat === 'rest') {
+      if (b.ready('grasp', true) && !F.nowSaid) { F.nowSaid = true; T.words('<b>NOW — AGAIN</b><small>on your own</small>'); }
+      if (b.grab && F.nowSaid) { T.words(null); this.firstBeat('use'); }
+    }
   }
   updateBattle(dt) {
     const b = this.battle;
     b.update(dt);
+    if (this.firstFight) this.updateFirstFight(dt);
+    this.teach.update(dt);
+
     SCENE.lookAt = new THREE.Vector2(b.host.pos.x / 20, 0);
     this.ui.updateGhost(b);
     if (this.intro) this.updateIntro(dt);
@@ -531,6 +612,7 @@ class App {
   // ---------- frame ----------
   frame(dt) {
     this.t += dt;
+    document.body.classList.toggle('worm-cursor', this.state === 'battle' && !!this.battle && !this.intro); // the cursor is the worm
     if (this.state === 'battle' && this.battle) this.updateBattle(dt);
     else if (this.state === 'town') this.updateTown(dt);
     else if (this.state === 'possess') this.updatePossess(dt);

@@ -1122,3 +1122,16 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .hud-year small { display: block; font-size: 11px; letter-spacing: 0.08em; color: var(--bone2); text-transform: none; opacity: 0.85; }
 .ready-advice svg { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }
 .power-pop .pp-ic svg { width: 150px !important; height: 150px !important; }
+
+/* the worm cursor (drawn on the trail canvas) replaces the arrow in a fight; buttons keep a hand */
+body.worm-cursor, body.worm-cursor #gl { cursor: none; }
+body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cursor: pointer; }
+/* the shape to trace: gold, on the foe (js/teach.js) */
+.trace-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 0.25s; filter: drop-shadow(0 0 6px rgba(240, 200, 96, 0.9)); }
+.trace-ghost svg { display: block; }
+.hint .trace-words { text-align: center; }
+.hint .trace-words b { display: block; font-size: 28px; letter-spacing: 0.18em; color: #f0d27a; }
+.hint .trace-words b.good { color: var(--glow); }
+.hint .trace-words small { display: block; font-size: 16px; letter-spacing: 0.04em; color: var(--bone2); margin-top: 4px; text-transform: none; }
+.near-miss { position: fixed; z-index: 7; pointer-events: none; transform: translate(-50%, -150%); font-family: var(--f-head); font-size: 18px; letter-spacing: 0.14em; color: #f0d27a; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: nmUp 1.4s ease-out forwards; }
+@keyframes nmUp { from { opacity: 0; transform: translate(-50%, -110%); } 15% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -230%); } }
