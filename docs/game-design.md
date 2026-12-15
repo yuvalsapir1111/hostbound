@@ -112,11 +112,24 @@ The bet changes how the player plays that fight.
 - *(Proposed)* Bets no longer add generic extra foes or scale enemy stats. The contract supplies the
   difficulty (an elite, or a demanding request).
 
-**Current behaviour** - The wager only raises difficulty and payout. Each tier (Offering ≤50, Sacrifice
-≤200, Covenant above that) adds 1–3 extra foes per wave and scales enemy stats ×1.15 / ×1.35 / ×1.6 (`js/main.js` `embark`,
-`js/combat.js`). A win returns the stake plus 10% / 25% / 50%, and multiplies the Lord's satisfaction ×1.5 / ×2.5 / ×5
-(`js/game.js` `wagerTier`, `finishMission`). A loss means the host died, and the stake is lost. Style is
-tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is no elite enemy type.
+**Built** - The stake slider and its tiers are gone (`makeContracts`/`contractMet` in `js/game.js`, `CONTRACT_STYLES` and
+`CONTRACT_KINDS` in `js/data.js`, cards in `panelMissions`, counting in `contractKill` in `js/combat.js`).
+- Each mission offers up to three cards, plus "No contract". The stake is fixed by the card and paid when the fight starts.
+  - **Request** (from the first wager, mission 1, or mission 5 on the first run): a style kill. Stake is 35% of the mission's
+    essence reward (min 15). Pays stake +60% and favour ×1.5.
+  - **Hard request** (from mission 4): the same kind of request with more kills. Stake 70% (min 30). Pays +100% and favour ×2.
+  - **Elite** (from mission 4): the mission's toughest foe type joins the last wave as an elite (×3.2 health, ×1.5 damage,
+    bigger, red eyes, red halo). Stake 100% (min 45). Pays +140% and favour ×2.5.
+- **Realistic:**
+  - A request is offered only when its spells are owned.
+  - Hurl requests also need a wave with at least 2 foes.
+  - The count is a share of the mission's foes and never more than all of them minus one. A Request asks for 4 at most,
+    a Hard request for 7 at most.
+- **No generic extra foes and no stat scaling** from betting any more. Only the elite adds a foe.
+- In the fight, the bottom-right line tracks the contract ("Slam 4 foes to death 2 / 4"). Each counted kill shows
+  "2 / 4", then "CONTRACT MET".
+- **A won fight with an unmet contract loses the stake.** The payout screen reads "Contract Broken", the reel lands on ×0
+  and the stamp says BROKEN. A death loses the stake as before.
 
 ### The hamlet market (replaces the Smith's upgrades)
 

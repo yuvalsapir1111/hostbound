@@ -1,6 +1,6 @@
 // HOSTBOUND — run logic: worlds and whispers, hosts, missions, wagers, aging, the Decree, unlocks, saves.
 import { MISSION_TIERS, TUNE, RULES, WORLDS, ATTRS, STAT_KEYS, NAMES_FIRST, NAMES_LAST, OMENS, TRAITS, ENEMIES, MISSION_TYPES, MISSION_TEXTS,
-  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS, GEAR, STARTER_WEAPON } from './data.js';
+  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS, GEAR, STARTER_WEAPON, CONTRACT_STYLES, CONTRACT_KINDS } from './data.js';
 
 const R = Math.random;
 const pick = (a) => a[Math.floor(R() * a.length)];
@@ -394,26 +394,47 @@ export class Game {
     return t;
   }
 
-  wagerTier(stake) {
-    if (stake <= 0) return null;
-    if (stake <= 50) return { name: 'Offering', mult: 1.5, profit: 0.1, danger: 1, k: 1.15 };
-    if (stake <= 200) return { name: 'Sacrifice', mult: 2.5, profit: 0.25, danger: 2, k: 1.35 };
-    return { name: 'Covenant', mult: 5, profit: 0.5, danger: 3, k: 1.6 };
+  // ---------- wager contracts ----------
+  // Before a fight the Lord offers a few contracts. Each costs a fixed stake and asks for something the worm can do now:
+  // a kind of kill with a spell it owns, enough foes in the mission to do it, or one elite foe to put down.
+  // Harder cards (more kills, an elite) cost more and pay more. Cards open as the hamlet's tutorial opens them.
+  makeContracts(m) {
+    if (!this.gate('wager') || !m || m.decree && m.boss) return [];
+    const r = this.run, owned = (s) => (r.spells[s] || 0) > 0;
+    const foes = m.waves.reduce((n, w) => n + w.length, 0), widest = Math.max(...m.waves.map(w => w.length));
+    const styles = CONTRACT_STYLES.filter(c => c.needs.every(owned) && (!c.minWave || widest >= c.minWave));
+    const reward = Math.round(m.reward ?? m.plunder * 1.5);
+    const price = (k) => Math.max(CONTRACT_KINDS[k].min, Math.round(reward * CONTRACT_KINDS[k].stake / 5) * 5);
+    const card = (kind, extra) => { const K = CONTRACT_KINDS[kind], stake = price(kind); return { kind, name: K.name, stake, profit: Math.round(stake * K.win), fav: K.fav, ...extra }; };
+    const out = [], used = new Set();
+    const styleCard = (kind) => {
+      const pool = styles.filter(c => !used.has(c.id)); if (!pool.length) return;
+      const c = pick(pool); used.add(c.id);
+      const K = CONTRACT_KINDS[kind], n = Math.min(K.max, foes - 1, Math.max(kind === 'hard' ? 3 : 2, Math.round(foes * K.frac)));
+      if (n < 2) return;
+      out.push(card(kind, { style: c.id, cause: c.cause, n, text: c.text(n), verb: c.verb, icon: c.icon }));
+    };
+    styleCard('style');
+    if (this.gate('sacrifice')) styleCard('hard');
+    if (this.gate('covenant') || this.gate('sacrifice') && !m.boss) {
+      // the elite is the strongest foe the mission already sends, made far stronger, in the last wave
+      const types = [...new Set(m.waves.flat())].filter(t => ENEMIES[t]);
+      const type = types.sort((a, b) => ENEMIES[b].hp - ENEMIES[a].hp)[0] || 'grunt';
+      out.push(card('elite', { elite: type, text: `Kill an elite ${ENEMIES[type].name}`, icon: 'elite' }));
+    }
+    return out;
   }
-  maxStake() {
-    if (!this.gate('wager')) return 0;
-    if (!this.gate('sacrifice')) return Math.min(50, this.run.le);
-    if (!this.gate('covenant')) return Math.min(200, this.run.le);
-    return this.run.le;
-  }
+  // the reward the contract pays when it is met (stake back + profit); 0 when broken
+  contractMet(c, battle) { return !!c && !!battle.result?.win && (c.elite ? !!battle.contract?.eliteDead : (battle.contract?.got || 0) >= c.n); }
 
   // ---------- mission results ----------
   // Applies the outcome; returns a report for the results screen.
-  finishMission(mission, stake, battle) {
+  finishMission(mission, contract, battle) {
     const r = this.run, h = this.host, st = battle.stats;
     const won = battle.result?.win;
-    const rep = { won, mission, stake, lines: [], unlocks: [], tome: null, hostDied: false, cause: null, satGain: 0, leDelta: 0 };
-    const tier = this.wagerTier(stake);
+    const stake = contract?.stake || 0, met = this.contractMet(contract, battle);
+    const rep = { won, mission, stake, contract, contractMet: met, lines: [], unlocks: [], tome: null, hostDied: false, cause: null, satGain: 0, leDelta: 0 };
+    const tier = met ? { name: contract.name, mult: contract.fav } : null;
     r.missionsDone++;
     if (h.potion) { rep.potion = h.potion; h.potion = null; }
     r.stats.kills += st.kills; r.stats.rends += st.rends || 0; r.stats.puppets += st.puppets || 0;
@@ -439,11 +460,13 @@ export class Game {
       rep.satGain = sat;
       rep.lines.push(['The Lord\'s satisfaction', '+' + sat + (tier ? ` (${tier.name} x${tier.mult})` : '')]);
       if (tier) {
-        const profit = Math.round(stake * tier.profit * TUNE.wagerMult);
+        const profit = Math.round(contract.profit * TUNE.wagerMult);
         r.le += stake + profit; rep.leDelta += profit;
         r.stats.wagerProfit += profit;
-        rep.lines.push(['Wager returned', `+${stake + profit} LE`]);
+        rep.lines.push(['Contract paid', `+${stake + profit} LE`]);
         rep.wagerReturn = stake + profit; rep.profit = profit;
+      } else if (contract) {
+        rep.lines.push(['Contract broken', `-${stake} LE`]); rep.leDelta -= stake; rep.broken = true;
       }
       const coin = Math.round(mission.reward ?? mission.plunder * 1.5); r.le += coin; rep.leDelta += coin;
       if (mission.xpBonus) { r.xp += mission.xpBonus; r.xpTotal += mission.xpBonus; rep.xp = (rep.xp || 0) + mission.xpBonus; }

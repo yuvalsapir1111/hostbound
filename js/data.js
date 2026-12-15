@@ -495,3 +495,25 @@ export const GEAR = {
 // the plain-word marks a stall shows instead of numbers
 export const GEAR_WORDS = { dmg: 'Damage', hp: 'Health', guard: 'Armour', atk: 'Swing speed', move: 'Speed', thorns: 'Hurts attackers', lifesteal: 'Heals on hit', cleave: 'Hits more foes', crit: 'Critical hits', reach: 'Reach', ageSlow: 'Ages well', cure: 'Cures sickness' };
 export const STARTER_WEAPON = { sword: 'rustSword', axe: 'woodAxe', spear: 'oldSpear' };
+
+// ---------- Wager contracts: the Lord offers a few bets on how a fight goes ----------
+// A style contract asks for kills of one cause; it is offered only once its spells are owned.
+// per: how many of the mission's foes the request may ask for (kept low so it is always possible).
+export const CONTRACT_STYLES = [
+  { id: 'slam',   cause: 'impact', needs: ['grasp'],          text: (n) => `Slam ${n} foes to death`, verb: 'slammed', icon: 'grasp' },
+  { id: 'fling',  cause: 'crash',  needs: ['grasp', 'hurl'],  text: (n) => `Kill ${n} foes by flinging other foes into them`, verb: 'crushed', icon: 'hurl', minWave: 2 },
+  { id: 'spike',  cause: 'spikes', needs: ['ground'],         text: (n) => `Kill ${n} foes on bone spikes`, verb: 'spiked', icon: 'ground' },
+  { id: 'rend',   cause: 'rend',   needs: ['rend'],           text: (n) => `Tear ${n} foes apart`, verb: 'torn', icon: 'rend' },
+  { id: 'sever',  cause: 'sever',  needs: ['sever'],          text: (n) => `Cut ${n} foes in half`, verb: 'cut', icon: 'sever' },
+  { id: 'vortex', cause: 'vortex', needs: ['vortex'],         text: (n) => `Grind ${n} foes in the Vortex`, verb: 'ground up', icon: 'vortex' },
+  { id: 'boil',   cause: 'boil',   needs: ['boil'],           text: (n) => `Boil ${n} foes until they burst`, verb: 'boiled', icon: 'boil' },
+  { id: 'leech',  cause: 'leech',  needs: ['leech'],          text: (n) => `Drain ${n} foes dry`, verb: 'drained', icon: 'leech' },
+  { id: 'smite',  cause: 'smite',  needs: ['smite'],          text: (n) => `Smite ${n} foes`, verb: 'smitten', icon: 'smite' },
+  { id: 'puppet', cause: 'puppet', needs: ['puppet'],         text: (n) => `Let your puppets kill ${n} foes`, verb: 'betrayed', icon: 'puppet' },
+];
+// three kinds of card. stake: share of the mission's essence reward; win: profit on top of the stake; fav: favour multiplier
+export const CONTRACT_KINDS = {
+  style:   { name: 'Request', stake: 0.35, win: 0.6, fav: 1.5, frac: 0.25, min: 15, max: 4 },
+  hard:    { name: 'Hard request', stake: 0.7, win: 1.0, fav: 2, frac: 0.45, min: 30, max: 7 },
+  elite:   { name: 'Elite', stake: 1.0, win: 1.4, fav: 2.5, hpMul: 3.2, dmgMul: 1.5, min: 45 },
+};

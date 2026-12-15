@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
 import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
-import { TUNE, RULES, ENEMIES, BOSSES, SPELLS } from './data.js';
+import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
 import { SFX } from './audio.js';
 import { glow } from './textures.js';
@@ -196,8 +196,16 @@ export class Battle {
     const st = this.enemyStats(type, extra.hpMul || 1);
     const body = makeEnemyBody(type, this.world, extra.body || {});
     const x = side * (ARENA - 0.5 - Math.random() * 1.5);
+    if (extra.elite) { body.inner.scale.multiplyScalar(1.22); body.scale *= 1.22; st.dmg *= CONTRACT_KINDS.elite.dmgMul; }
     const a = new Actor(body, { x, z: (Math.random() - 0.5) * 3, facing: -side, team: 'enemy', kind: type, def: d, ...st, weight: d.weight, armor: d.armor });
     a.entering = 0.6;
+    if (extra.elite) {
+      // the contract's elite: bigger, much tougher, red-eyed, with a blood-red halo so it can't be missed
+      a.elite = true; body.setEyes('red');
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: 0xff3030, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.scale.set(3.2, 3.6, 1); halo.position.set(0, 1.2, -0.2); body.root.add(halo); a.eliteHalo = halo;
+      this.game.ui.waveText('ELITE ' + (d.name || type).toUpperCase());
+    }
     this.enemies.push(a);
     return a;
   }
@@ -243,6 +251,7 @@ export class Battle {
       this.spawnQueue.push({ t, type, side });
       t += gentle ? 0.45 + Math.random() * 0.35 : 0.28 + Math.random() * 0.3;
     });
+    if (this.mission.elite && this.waveIdx === this.waves.length - 1) this.spawnQueue.push({ t: t + 0.8, type: this.mission.elite, side: 1, elite: true }); // the contract's elite joins the last wave
   }
 
   // ---------- main update ----------
@@ -282,7 +291,7 @@ export class Battle {
         if (s.t <= 0) {
           this.spawnQueue.splice(i, 1);
           if (s.boss) this.spawnBoss(s.boss);
-          else this.spawnEnemy(s.type, s.side);
+          else this.spawnEnemy(s.type, s.side, s.elite ? { elite: true, hpMul: CONTRACT_KINDS.elite.hpMul } : {});
         }
       }
     }
@@ -629,6 +638,7 @@ export class Battle {
       this.stats.le += Math.round((d.plunder || 1) * 1.5 * (this.cls === "gravedigger" ? 1.5 : 1)); // plunder is now life essence
       this.stats.le += RULES.lePerKill + (this.mods.killLE || 0);
       if (creative) { this.stats.creative++; this.stats.style += 1; }
+      this.contractKill(e, cause);
       if (this.mods.killHeal && !this.host.dead) this.host.hp = Math.min(this.host.hpMax, this.host.hp + this.mods.killHeal);
       if (this.hostData.traits.includes('glutton') && !this.host.dead) this.host.hp = Math.min(this.host.hpMax, this.host.hp + 3);
       this.stats.combo++; this.comboT = 2.2;
@@ -1957,6 +1967,19 @@ export class Battle {
     else if (k === 'g') this.castLeech(this.enemies.filter(e => !e.dead).slice(0, 3));
     else if (k === 'h') this.castSmite(P.world.clone());
     else if (k === 'c') this.castCocoon();
+  }
+
+  // a kill that the wager contract asked for: count it and say so over the body
+  contractKill(e, cause) {
+    const c = this.contract; if (!c) return;
+    if (e.eliteHalo) e.eliteHalo.visible = false;
+    if (c.elite && e.elite) { c.eliteDead = true; floatText(e.center.add(V(0, 1.6, 0)), 'CONTRACT MET', 'green'); SFX.coin?.(); }
+    else if (c.cause && c.cause === cause && c.got < c.n) {
+      c.got++;
+      floatText(e.center.add(V(0, 1.6, 0)), c.got >= c.n ? 'CONTRACT MET' : `${c.got} / ${c.n}`, 'green');
+      if (c.got >= c.n) SFX.coin?.();
+    } else return;
+    this.game.ui.contractHUD?.(c);
   }
 
   // ---------- end ----------

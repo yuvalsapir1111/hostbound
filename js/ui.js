@@ -198,7 +198,7 @@ export class UI {
       loop: ['HOW TO PLAY', `<div class="tc-row">${`<div class="tc-i">${planetSVG(WORLDS[0], 72)}<span>world</span></div>`}${arrowR}<div class="tc-i">${GLYPH.vigor}<span>body</span></div>${arrowR}<div class="tc-i">${GLYPH.might}<span>fight</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<span>win</span></div></div>`],
       essence: ['GREEN FIRE', `<div class="tc-row"><div class="tc-i ess">${GLYPH.essence}<span>buy</span></div><div class="tc-i ess">${GLYPH.essence}<span>spend</span></div><div class="tc-i bad">${GLYPH.essence}<b class="tc-zero">0</b><span>dead</span></div></div>`],
       goal: ['KILL 3 BOSSES', this.goalTrack()],
-      wager: ['BET', `<div class="tc-row"><div class="tc-i ess tc-bet">${GLYPH.stake}<span>bet</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<b>×2.5</b><span>more</span></div><div class="tc-plus">+</div><div class="tc-i bad">${GLYPH.skull}<b>+☠</b><span>harder</span></div></div><div class="tc-note">${GLYPH.skull} = ${GLYPH.essence}✕</div>`],
+      wager: ['CONTRACTS', `<div class="tc-row"><div class="tc-i ess tc-bet">${GLYPH.stake}<span>bet</span></div>${arrowR}<div class="tc-i">${SPELL_ICON.hurl}<b>3×</b><span>do it</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<b>×2</b><span>paid</span></div></div><div class="tc-note">✕ = ${GLYPH.essence}✕</div>`],
       aging: ['BODIES GET OLD', `<div class="tc-row tc-age">${face(0)}${arrowR}${face(0.5)}${arrowR}${face(1)}${arrowR}<div class="tc-i bad">${GLYPH.skull}<span>dies</span></div></div><div class="tc-note">${GLYPH.hourglass} ${GLYPH.up}</div>`],
       advisors: ['THE DEAD KNOW', `<div class="tc-row"><div class="tc-adv">${advisorFace('mourner')}</div>${arrowR}<div class="tc-i">${GLYPH.life(1.6)}<b>†63</b><span>death</span></div><div class="tc-adv">${advisorFace('boneReader')}</div>${arrowR}<div class="tc-i">${GLYPH.vigor}<b>14</b><span>stats</span></div></div><div class="tc-note">${GLYPH.essence}</div>`],
       weaponsmith: ['WEAPONS', `<div class="tc-row"><div class="tc-i">${GLYPH.dmg}<b class="tc-up">${GLYPH.up}</b><span>hit</span></div><div class="tc-i">${GLYPH.vigor}<b class="tc-up">${GLYPH.up}</b><span>life</span></div></div><div class="tc-note">${GLYPH.skull} = ✕</div>`],
@@ -560,20 +560,31 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     const g = this.game;
     if (!this.missions) this.missions = g.makeMissions();
     const ms = this.missions;
-    let sel = 0, stake = 0;
-    const maxStake = Math.floor(g.maxStake());
-    // danger in skulls: the wager adds red ones to the chosen job, because the Lord sends worse foes for a bigger bet
+    let sel = 0, pick = -1; // pick: which contract card (−1 = none)
+    const offers = ms.map(m => g.makeContracts(m)); // fixed per mission while the board is up
+    const wagerOpen = g.isOpen('wager') && offers.some(o => o.length);
     const skulls = (m, extra = 0) => { const n = Math.max(1, Math.round(m.difficulty)); return Array.from({ length: Math.max(6, n + extra) }, (_, i) => `<i class="${i < n ? 'on' : i < n + extra ? 'wag' : ''}">${GLYPH.skull}</i>`).join(''); };
     const fit = (m) => g.host.knowsAffinity ? (g.host.affinity.best === m.type ? '<span class="chip good">▲</span>' : g.host.affinity.worst === m.type ? '<span class="chip bad">▼</span>' : '') : '';
-    const refreshSkulls = () => { const t = g.wagerTier(stake); this.over.querySelectorAll('.poster').forEach((p, k) => { p.querySelector('.pskulls').innerHTML = skulls(ms[k], k === sel && t ? t.danger : 0); }); };
+    const CICON = { elite: GLYPH.boss, grasp: SPELL_ICON.grasp, hurl: SPELL_ICON.hurl, ground: SPELL_ICON.ground, rend: SPELL_ICON.rend, sever: SPELL_ICON.sever, vortex: SPELL_ICON.vortex, boil: SPELL_ICON.boil, leech: SPELL_ICON.leech, smite: SPELL_ICON.smite, puppet: SPELL_ICON.puppet };
+    const contracts = () => {
+      const list = offers[sel] || [];
+      const none = `<div class="ccard none ${pick < 0 ? 'on' : ''}" data-act="cpick" data-arg="-1"><div class="cc-k">No contract</div><div class="cc-t">Just win the fight.</div><div class="cc-p">Free</div></div>`;
+      return none + list.map((c, i) => {
+        const poor = g.run.le < c.stake;
+        return `<div class="ccard k-${c.kind} ${pick === i ? 'on' : ''} ${poor ? 'poor' : ''}" data-act="cpick" data-arg="${i}">
+          <div class="cc-k">${esc(c.name)}</div><div class="cc-ic">${CICON[c.icon] || GLYPH.stake}</div><div class="cc-t">${esc(c.text)}</div>
+          <div class="cc-p"><span title="Stake: paid now, lost if the contract is broken"><span class="flame"></span>${c.stake}</span> <span class="cc-arr">→</span> <span class="cc-win" title="Paid back if met">${c.stake + c.profit}</span> <span class="cc-fav" title="Favour multiplier">${GLYPH.favour}×${c.fav}</span></div>
+          ${poor ? '<div class="sneed">Not enough essence</div>' : ''}</div>`;
+      }).join('');
+    };
+    const refreshContracts = () => { const el = this.over.querySelector('.contracts'); if (el) el.innerHTML = contracts(); };
     const draw = () => {
-      const tier = g.wagerTier(stake);
       const posters = ms.map((m, i) => `<div class="poster parchment tier-${m.tier || 'medium'} ${sel === i ? 'sel' : ''}" data-act="msel" data-arg="${i}" title="${esc(m.text)}">
         ${m.decree ? '<div class="seal gold top">✠</div>' : ''}
         <div class="ptier">${m.tierLabel || 'Medium'} ${fit(m)}</div>
         <div class="pt">${esc(m.title)}</div>
         <div class="pic">${this.posterArt(m)}${m.boss ? `<div class="pboss">${GLYPH.boss}${m.decree ? esc(BOSSES[m.boss].name) : '?'}</div>` : ''}</div>
-        <div class="pskulls" title="Danger">${skulls(m, sel === i && tier ? tier.danger : 0)}</div>
+        <div class="pskulls" title="Danger">${skulls(m)}</div>
         <div class="picons">
           <div title="Years the host ages"><span class="ic age">${GLYPH.hourglass}</span><b>${m.years}</b><small>years</small></div>
           <div title="Life essence reward"><span class="ic ess">${GLYPH.essence}</span><b>${Math.round(m.reward ?? m.plunder * 1.5)}</b><small>essence</small></div>
@@ -582,23 +593,16 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
         </div>
         ${m.boss ? '<div class="seal">☠</div>' : ''}
       </div>`).join('');
-      const tiers = [['Offering', 50, 1.5, 1], ['Sacrifice', 200, 2.5, 2], ['Covenant', null, 5, 3]];
-      const tierHtml = (t) => tiers.map(x => `<span class="wtier ${t && t.name === x[0] ? 'on' : ''}">${GLYPH.favour}×${x[2]}<i>${GLYPH.skull.repeat(x[3])}</i></span>`).join('');
       this.panel(`<h2>The Mission Board</h2>
         <div class="posters ${g.needsCoach('tier') && ms.length > 1 ? 'coach' : ''}" data-tag="Pick one">${posters}</div>
-        <div class="wager frame ${g.needsCoach('wager') && maxStake > 0 ? 'coach' : ''}" data-tag="Bet = more">
-          ${g.isOpen("wager") ? "" : "<div class=\"wt\"></div><!--"}<div>
-            <div class="wt"><span class="ic">${GLYPH.stake}</span>Wager <b id="stake-v">${stake}</b> ${GLYPH.essence}</div>
-            ${maxStake > 0 ? `<input type="range" id="stake" min="0" max="${maxStake}" step="5" value="${stake}">` : `<div class="locked">${GLYPH.lock}</div>`}
-            <div class="tiers" title="A bigger bet multiplies the Lord's favour, but brings stronger foes. Lost if the host dies.">${tierHtml(tier)}</div>
-          </div>${g.isOpen("wager") ? "" : "-->"}
+        <div class="wager frame ${g.needsCoach('wager') && wagerOpen ? 'coach' : ''}" data-tag="Bet = more">
+          ${wagerOpen ? `<div><div class="wt"><span class="ic">${GLYPH.stake}</span>The Lord's contracts <small>Bet on how you win. Break it, lose the stake.</small></div><div class="contracts">${contracts()}</div></div>` : '<div class="wt"></div>'}
           <button class="btn red big go-btn ${g.run.tutorial ? "nudge" : ""}" data-act="embark">⚔ Fight</button>
         </div>`);
-      const s = $('#stake');
-      if (s) s.addEventListener('input', (e) => { g.touch('wager'); $('.wager')?.classList.remove('coach'); stake = +e.target.value; const t = g.wagerTier(stake); $('#stake-v').textContent = stake; $('.wager .tiers').innerHTML = tierHtml(t); refreshSkulls(); });
     };
-    this.act('msel', (i) => { g.touch('tier'); this.over.querySelector('.posters')?.classList.remove('coach'); if (+i === sel) return; sel = +i; SFX.hover(); this.over.querySelectorAll('.poster').forEach((p, k) => p.classList.toggle('sel', k === sel)); refreshSkulls(); });
-    this.act('embark', () => { this.over.innerHTML = ''; this.app.embark(ms[sel], stake); });
+    this.act('cpick', (i) => { i = +i; const c = offers[sel]?.[i]; if (c && g.run.le < c.stake) { SFX.deny(); return; } g.touch('wager'); this.over.querySelector('.wager')?.classList.remove('coach'); pick = i; SFX.hover(); refreshContracts(); });
+    this.act('msel', (i) => { g.touch('tier'); this.over.querySelector('.posters')?.classList.remove('coach'); if (+i === sel) return; sel = +i; SFX.hover(); this.over.querySelectorAll('.poster').forEach((p, k) => p.classList.toggle('sel', k === sel)); pick = -1; refreshContracts(); });
+    this.act('embark', () => { this.over.innerHTML = ''; this.app.embark(ms[sel], offers[sel]?.[pick] || null); });
     this.act('tower', () => { this.over.innerHTML = ''; this.app.startTower(); });
     draw();
   }
@@ -840,12 +844,18 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       <div class="hint frame" id="hint"></div>
       <div class="spellbar">${spells}</div>
       <div class="hud-brand">HOSTBOUND</div>
-      <div class="hud-wager">${esc(battle.mission.title)}<br>${stake ? `Wager <b>${stake} LE</b> · ${g.wagerTier(stake).name}` : 'No wager'}</div>
+      <div class="hud-wager">${esc(battle.mission.title)}<br><span id="h-contract">${battle.contract ? this.contractLine(battle.contract) : 'No contract'}</span></div>
     </div>`;
     this.hudEl = { hp: $('#h-hp'), hpb: $('#h-hpb'), lag: $('#h-lag'), le: $('#h-le'), seg: $('#h-seg'), satn: $('#h-satn') };
     this.hudSpells = SPELL_ORDER.map(s => [s, document.getElementById('sp-' + s)]).filter(x => x[1]);
     this._cdEls = null;
   }
+
+  contractLine(c) {
+    const met = c.elite ? c.eliteDead : c.got >= c.n;
+    return `<span class="hc-c ${met ? 'met' : ''}">${GLYPH.stake} ${esc(c.text)} ${c.elite ? (met ? '✓' : '') : `<b>${c.got} / ${c.n}</b>`} · <span class="flame"></span>${c.stake}</span>`;
+  }
+  contractHUD(c) { const el = $('#h-contract'); if (el) el.innerHTML = this.contractLine(c); }
 
   hud(b) {
     const H = this.hudEl;
@@ -1071,13 +1081,14 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     const xp = Math.round(rep.xp || 0), fav = Math.round(rep.satGain || 0);
     const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
     const fmtM = (v) => '×' + (Math.round(v * 10) / 10);
-    const head = won ? (tier ? (tier.mult >= 5 ? 'The Covenant Pays' : 'The Wager Pays') : 'Victory') : (stake ? 'The House Takes All' : 'Body Lost');
-    const sub = won ? (tier ? `${tier.name} of ${stake} essence, honoured.` : '') : (stake ? `${stake} essence, swallowed by the dark.` : '');
+    const broken = won && !!rep.broken;
+    const head = won ? (tier ? 'The Contract Pays' : broken ? 'Contract Broken' : 'Victory') : (stake ? 'The House Takes All' : 'Body Lost');
+    const sub = won ? (tier ? `"${rep.contract.text}": honoured.` : broken ? `"${rep.contract.text}": not done. ${stake} essence kept by the Lord.` : '') : (stake ? `${stake} essence, swallowed by the dark.` : '');
     // the reel: a strip of tempting multipliers that settles on the true one
-    const pool = ['×0', '×1.5', '×2.5', '×5', '☠', '×1.5', '×2.5', '×0', '☠', '×5'];
+    const pool = ['×0', '×1.5', '×2', '×2.5', '☠', '×1.5', '×2', '×0', '☠', '×2.5'];
     const strip = [];
     for (let i = 0; i < 26; i++) strip.push(pool[Math.floor(Math.random() * pool.length)]);
-    strip.push(won ? fmtM(tier ? tier.mult : 1) : '☠');
+    strip.push(won ? (broken ? '×0' : fmtM(tier ? tier.mult : 1)) : '☠');
     const chips = Math.min(12, Math.max(stake ? 2 : 0, Math.round(Math.sqrt(stake) / 1.6)));
     const btnTxt = rep.runEnd ? 'The end' : rep.hostDied ? '✚ New body' : '⌂ Home';
     // the first run teaches one reward at a time, each when the place to use it opens, and says where it goes
@@ -1088,14 +1099,14 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     const cell = (k, html) => !shows(k) ? '' : tut && n === INTRO[k] ? html.replace('class="rcell', 'class="rcell new') + `<div class="rnew">NEW · ${WHERE[k]}</div></div>` : html + '</div>';
     this.act('cont', () => { stop(); cont(); });
     this.root.innerHTML = `<div class="panel-wrap payout-wrap ${won ? 'won' : 'lost'}"><div class="coinrain"></div>
-      <div class="results simple payout parchment ${won ? 'won' : 'lost'} tier-${tier ? tier.name.toLowerCase() : 'none'}">
+      <div class="results simple payout parchment ${won ? 'won' : 'lost'} tier-${tier ? rep.contract.kind : 'none'}">
       <div class="po-eye">${eyeSVG(1, won ? '#7fbf8a' : '#c43a3a')}</div>
       <h1>${head}</h1>
       <div class="rs">${esc(m.title)} — <i>${sub}</i></div>
       ${stake ? `<div class="po-table">
         <div class="po-stake"><div class="chips">${Array.from({ length: chips }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div><div class="po-lbl">Staked</div><div class="po-num">${stake}</div></div>
         <div class="po-reel"><div class="po-win"><div class="po-strip">${strip.map(s => `<div>${s}</div>`).join('')}</div></div><div class="po-lbl">The Lord's ${won ? 'favour' : 'judgement'}</div></div>
-        <div class="po-ret"><div class="po-lbl">${won ? 'Returned' : 'Lost'}</div><div class="po-num">${won ? (rep.wagerReturn ?? stake) : '0'}</div></div>
+        <div class="po-ret"><div class="po-lbl">${won && !broken ? 'Returned' : 'Lost'}</div><div class="po-num">${won && !broken ? (rep.wagerReturn ?? stake) : '0'}</div></div>
       </div>` : ''}
       <div class="rgrid">
         ${cell('xp', `<div class="rcell xp"><div class="rv" data-to="${xp}">0</div><div class="rk">XP</div>`)}
@@ -1103,7 +1114,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
         ${cell('fav', `<div class="rcell fav"><div class="rv" data-to="${fav}">0</div><div class="rk">Favour${won && tier ? ` <b>${fmtM(tier.mult)}</b>` : ''}</div>`)}
       </div>
       ${shows('ess') ? `<div class="po-total">Life essence <b class="po-le">${Math.round(rep.leBefore ?? 0)}</b></div>` : '<b class="po-le" hidden></b>'}
-      <div class="po-stamp">${won ? (tier ? 'PAID' : 'SPARED') : 'TAKEN'}</div>
+      <div class="po-stamp">${won ? (tier ? 'PAID' : broken ? 'BROKEN' : 'SPARED') : 'TAKEN'}</div>
       <div class="acts"><button class="btn big ${won ? 'green' : ''} ${this.game.run?.tutorial ? 'nudge' : ''}" data-act="cont">${btnTxt}</button></div>
       <div class="po-skip">${TAP}</div>
     </div></div>`;
@@ -1163,7 +1174,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     }
     at(tReel, () => {
       el.classList.remove('spinning'); el.classList.add('spun', 'stamped');
-      if (won) { SFX.jackpot(tier ? (tier.mult >= 5 ? 3 : tier.mult >= 2.5 ? 2 : 1) : 1); rain(tier ? 30 + tier.mult * 14 : 18, !!tier); wrap.classList.add('flash'); }
+      if (won && !broken) { SFX.jackpot(tier ? (tier.mult >= 5 ? 3 : tier.mult >= 2.5 ? 2 : 1) : 1); rain(tier ? 30 + tier.mult * 14 : 18, !!tier); wrap.classList.add('flash'); }
       else { SFX.houseWins(); wrap.classList.add('shake'); }
     });
     // the three numbers roll in one after another

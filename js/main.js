@@ -354,12 +354,13 @@ class App {
     this.chart();
   }
 
-  embark(mission, stake) {
+  // contract: a wager card from the mission board (or null). It costs its stake up front; the fight itself is not made harder,
+  // except that an elite contract adds one elite foe to the last wave.
+  embark(mission, contract = null) {
     const g = this.game;
-    stake = Math.min(stake, Math.floor(g.run.le));
-    // the bet raises the stakes in the arena too: tougher foes, and more of them
-    const wt = g.wagerTier(stake);
-    if (wt) mission = { ...mission, wagerK: wt.k, waves: mission.waves.map(w => [...w, ...Array(wt.danger).fill(w.find(t => t !== 'archer') || 'grunt')]) };
+    if (typeof contract === 'number' || (contract && contract.stake > g.run.le)) contract = null;
+    const stake = contract?.stake || 0;
+    if (contract?.elite) mission = { ...mission, elite: contract.elite };
     this.leBefore = g.run.le;
     if (stake > 0) { SFX.thunk(); SFX.pour(1.2); } // the stake hits the table
     g.run.le -= stake;
@@ -370,7 +371,8 @@ class App {
     R.camX = R.camTargetX = 0; R.camZoom = 1.12; R.camY = -0.5;
     this.battle = new Battle(g, mission);
     this.battle.stake = stake;
-    this.mission = mission; this.stake = stake;
+    this.battle.contract = contract ? { ...contract, got: 0, eliteDead: false } : null;
+    this.mission = mission; this.stake = stake; this.contract = contract;
     this.ui.battleHUD(this.battle);
     this.setMusic(mission.boss ? 'boss' : 'battle');
     this.battleTips();
@@ -397,7 +399,7 @@ class App {
     if (this.mission.tower) return this.finishTower(b);
     const hostName = g.host.name;
     const hostStats = g.host.stats;
-    const rep = g.finishMission(this.mission, this.stake, b);
+    const rep = g.finishMission(this.mission, this.contract, b);
     rep.kills = b.stats.kills; rep.creative = b.stats.creative; rep.hostName = hostName; rep.hostStats = hostStats;
     rep.coin = Math.round(g.run.le - (this.leBefore ?? g.run.le));
     rep.leBefore = this.leBefore; rep.leAfter = g.run.le;
