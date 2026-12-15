@@ -23,11 +23,13 @@ function geo() {
 
 export const SCENE = { kind: null, stations: [], eye: null, sky: null, lights: [] };
 
+const LANTERN_LIGHTS = { n: 0 };
+
 export function clearWorld() {
   const W = R.world;
   while (W.children.length) W.remove(W.children[0]);
   for (const l of SCENE.lights) l.parent?.remove(l);
-  SCENE.lights = []; SCENE.stations = []; SCENE.eye = null; SCENE.sky = null;
+  SCENE.lights = []; LANTERN_LIGHTS.n = 0; SCENE.stations = []; SCENE.eye = null; SCENE.sky = null;
   R.animated.length = 0;
 }
 
@@ -205,7 +207,26 @@ function lantern(x, y, z, green = true) {
   g.position.set(x, y, z);
   R.world.add(g);
   const ph = Math.random() * 6;
-  R.animated.push((t) => { const k = 0.9 + Math.sin(t * 5 + ph) * 0.06 + Math.sin(t * 17 + ph) * 0.04; s.scale.set(3.2 * k, 3.2 * k, 1); });
+  // a real light that throws moving glow on the ground and walls, capped per scene
+  let light = null;
+  if (LANTERN_LIGHTS.n < 4) {
+    LANTERN_LIGHTS.n++;
+    light = new THREE.PointLight(green ? 0x9dffb0 : 0xffb060, 6, 8, 1.6);
+    light.position.set(0, -0.2, 0.4); g.add(light);
+  }
+  let gust = 0;
+  const baseC = new THREE.Color(green ? 0x9dffb0 : 0xffc070);
+  R.animated.push((t) => {
+    // irregular flicker: two waves plus a rare sputter
+    if (Math.random() < 0.012) gust = 0.25 + Math.random() * 0.25;
+    gust *= 0.9;
+    const k = 0.9 + Math.sin(t * 5 + ph) * 0.06 + Math.sin(t * 17 + ph * 1.7) * 0.05 + Math.sin(t * 31 + ph) * 0.02 - gust;
+    s.scale.set(3.2 * k, 3.2 * k, 1);
+    s.material.opacity = 0.75 + k * 0.25;
+    inner.material.color.copy(baseC).multiplyScalar(0.7 + k * 0.35);
+    g.rotation.z = Math.sin(t * 1.3 + ph) * 0.05 + Math.sin(t * 2.9 + ph) * 0.02;
+    if (light) { light.intensity = 6 * k * k; light.position.x = Math.sin(t * 1.3 + ph) * 0.15; }
+  });
   return g;
 }
 

@@ -340,6 +340,24 @@ Playtesters asked for hit upgrades to show. Sprite effects from Kenney's free Pa
   glint, a golden glow and 10-17 sparks that mostly bounce back toward the host and fall under gravity. A blow that
   glances off a bug's carapace (SHELL) sparks too.
 - **Vortex:** two counter-spinning swirls for the spell's duration. **Every cast:** a green glint where the gift lands.
+- **Big hits on the host:** a blow worth 10% of the host's health or more also flashes the edges of the screen red
+  (`#hurt-big`), stronger for bigger blows.
+- **Drawing a spell:** the worm cursor gathers a green halo and three orbiting motes, brighter the longer the stroke.
+- **Grasp:** a green glow on each held body and motes running along the tendril. **Hurl:** a green streak behind a
+  body thrown fast, longer at higher speed.
+- **Leech:** red drops run along the sagging blood line into the host and flash red when they arrive.
+- **Boil:** steam puffs and bubble rings rise from the victim, faster as it nears bursting.
+- **Possession:** a green worm-light burst (flash, ring, 18 rays) when the eyes turn green in a new body.
+- **Very heavy foes only** (bosses and anything at scale 1.3 or more, such as the Brute): dust at each footstep, a
+  small camera shake on boss steps, and a flattened shock ring with dust where their blows land.
+- **Bosses:** dark smoke spirals into them while they wind up a special (red for the Rival Parasite), and their death
+  is a flash, three shock rings, a burst, dust and a cloud of blood.
+- **Levels:** missions titled Burning, Siege, Fall of or Storming (and sieges) have embers rising and ash falling;
+  every other level has low drifting mist.
+- **Lanterns** flicker unevenly, sputter now and then, sway, and the first four in a scene throw a real point light
+  that flickers with them.
+- **Unlocks:** a band of light sweeps across a newly bought spell, spell tier, passive, gear piece or building, and
+  loops across the power-unlock popup icon and the coached town hotspot.
 
 Sources checked (December 15): FXElements sells stock video footage (a few free categories need an account). Video
 is too heavy for a browser game, and committing the files to a public repository would redistribute them, which stock

@@ -380,6 +380,77 @@ export function metalSparkFx(pos, dir, k = 1) {
     sprite('streak', pos, { w: 0.14 + Math.random() * 0.08, h: 0.55 + Math.random() * 0.45, color: j % 3 ? 0xffe9a0 : 0xffffff, life: 0.3 + Math.random() * 0.3, grow: -0.7, vel: v, drag: 1.2, gravity: 22, rot: Math.atan2(v.y, v.x) - Math.PI / 2, fadeIn: 0.01 });
   }
 }
+// ---------- Spell dressing ----------
+// Grasp: a green glow on each held body, with motes that run along the tendril from the hand
+export function graspFx(at, hand) {
+  sprite('glow', at, { size: 2.2, color: 0x9dffb0, life: 0.12, grow: 0, opacity: 0.35, fadeIn: 0.01 });
+  if (Math.random() < 0.5) {
+    const u = Math.random(), p = hand.clone().lerp(at, u);
+    const v = at.clone().sub(hand).normalize().multiplyScalar(3 + Math.random() * 3);
+    sprite('star', p, { size: 0.35 + Math.random() * 0.25, color: 0xc8ffd4, life: 0.25, grow: -0.4, vel: v, fadeIn: 0.02 });
+  }
+}
+// Hurl: a green streak along the path of a thrown body, longer the faster it flies
+export function hurlTrailFx(pos, vel) {
+  const sp = Math.hypot(vel.x, vel.y);
+  sprite('streak', pos, { w: 0.5 + sp * 0.02, h: 0.8 + sp * 0.09, color: 0x9dffb0, life: 0.16, grow: -0.5, opacity: 0.75, rot: Math.atan2(vel.y, vel.x) - Math.PI / 2, fadeIn: 0.01 });
+  if (Math.random() < 0.4) sprite('star', pos, { size: 0.4, color: 0xe8ffe8, life: 0.2, grow: -0.5, vel: vel.clone().multiplyScalar(-0.08), fadeIn: 0.01 });
+}
+// Leech: one drop of blood carried along the line (its caller moves it); returns the sprite
+export function leechDropFx(pos) {
+  return sprite('splat', pos, { size: 0.32 + Math.random() * 0.12, color: 0xc0181c, add: false, life: 30, grow: 0, opacity: 0.95, rot: Math.random() * 6, fadeIn: 0.001 });
+}
+export function leechSipFx(pos) { sprite('glow', pos, { size: 1.2, color: 0xff3a3a, life: 0.2, grow: 0.3, opacity: 0.6, fadeIn: 0.01 }); }
+// Boil: steam rising off the body and bubbles breaking on its skin, more as it nears bursting (k 0..1)
+export function boilFx(pos, k) {
+  if (Math.random() < 0.25 + k * 0.6) sprite(Math.random() < 0.5 ? 'puff' : 'smoke', new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.8, pos.y + 0.3 + Math.random() * 0.6, pos.z + 0.6), { size: 0.8 + k * 0.8, color: 0xe8ddd0, add: false, opacity: 0.22 + 0.2 * k, life: 0.9, grow: 1.4, vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.4 + k, 0), rot: Math.random() * 6, spin: (Math.random() - 0.5) * 2, fadeIn: 0.1 });
+  if (Math.random() < 0.15 + k * 0.6) sprite('ringT', new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.9, pos.y + (Math.random() - 0.4) * 1.2, pos.z + 0.7), { size: 0.18 + Math.random() * 0.22 * (1 + k), color: 0xff7a5a, life: 0.22, grow: 0.9, opacity: 0.9, fadeIn: 0.05 });
+}
+// the worm takes a body: a burst of green worm-light (the possession scene)
+export function possessFx(pos) {
+  sprite('flash', pos, { size: 3.5, life: 0.25, grow: 0.6, opacity: 0.7, fadeIn: 0.01 });
+  sprite('burst', pos, { size: 4, color: 0x9dffb0, life: 0.5, grow: 1.2, rot: Math.random() * 6, fadeIn: 0.01 });
+  sprite('ringT', pos, { size: 1.5, color: 0x9dffb0, life: 0.7, grow: 4, opacity: 0.8, fadeIn: 0.01 });
+  sprite('magic', pos, { size: 2.6, color: 0xc8ffd4, life: 0.9, grow: 0.4, spin: 4, fadeIn: 0.02 });
+  for (let j = 0; j < 18; j++) {
+    const a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 6, v = new THREE.Vector3(Math.cos(a) * sp, Math.sin(a) * sp, 0);
+    sprite('streak', pos, { w: 0.15, h: 0.7, color: 0x9dffb0, life: 0.5 + Math.random() * 0.3, grow: -0.6, vel: v, drag: 2.5, rot: a - Math.PI / 2, fadeIn: 0.01 });
+  }
+}
+// ---------- Heavy things ----------
+// a footfall of something huge: a scuff of dust at its feet
+export function stepDustFx(pos, scale = 1) {
+  sprite(Math.random() < 0.5 ? 'puff' : 'smoke', new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.6, 0.3, pos.z + 0.5), { size: 0.9 * scale, color: 0x6e5f4c, add: false, opacity: 0.45, life: 0.6, grow: 1.2, vel: new THREE.Vector3((Math.random() - 0.5) * 1.5, 0.6, 0), drag: 2, rot: Math.random() * 6, fadeIn: 0.05 });
+}
+// a huge weapon meets the ground: a shock ring and a skirt of dust
+export function groundShockFx(pos, scale = 1) {
+  sprite('ringT', new THREE.Vector3(pos.x, 0.5, pos.z + 0.6), { w: 2.2 * scale, h: 0.7 * scale, color: 0xd8c8a0, life: 0.35, grow: 2.2, opacity: 0.7, fadeIn: 0.01 });
+  dustFx(pos, 6, 1.4 * scale);
+}
+// a boss gathers itself: a dark, turning aura (call every frame or so while it charges)
+export function bossAuraFx(pos, scale = 1, color = 0x1a0a14) {
+  const a = Math.random() * Math.PI * 2, r = 1.6 * scale;
+  sprite(Math.random() < 0.5 ? 'smoke' : 'puff', new THREE.Vector3(pos.x + Math.cos(a) * r, pos.y + Math.sin(a) * r * 0.8, pos.z + 0.4), { size: 1.4 * scale, color, add: false, opacity: 0.55, life: 0.6, grow: -0.5, vel: new THREE.Vector3(-Math.cos(a) * r * 1.6, -Math.sin(a) * r * 1.3, 0), spin: 3, rot: Math.random() * 6, fadeIn: 0.15 });
+  if (Math.random() < 0.3) sprite('twirl', pos, { size: 3.4 * scale, color: 0xff3040, life: 0.4, grow: -0.4, spin: 8, opacity: 0.35, fadeIn: 0.1 });
+}
+// a boss dies: a great white flash, a ring of shockwaves and a wall of dust
+export function bossDeathFx(pos, scale = 1) {
+  sprite('flash', pos, { size: 9 * scale, life: 0.4, grow: 0.5, opacity: 0.9, fadeIn: 0.01 });
+  for (let j = 0; j < 3; j++) sprite('ringT', pos, { size: 2 * scale, color: j ? 0x9dffb0 : 0xffffff, life: 0.6 + j * 0.25, grow: 7 + j * 3, opacity: 0.8, fadeIn: 0.01 });
+  sprite('burst', pos, { size: 7 * scale, color: 0xffe0b0, life: 0.5, grow: 1, fadeIn: 0.01, rot: Math.random() * 6 });
+  dustFx(pos, 14, 3);
+  bloodMist(pos, 1.6);
+}
+// ---------- The air of a place ----------
+// called each frame by the battle: embers and ash where it burns, low mist elsewhere. kind: 'fire' | 'mist'
+export function ambientFx(kind, dt, camX = 0) {
+  if (kind === 'fire') {
+    if (Math.random() < dt * 9) { const v = new THREE.Vector3((Math.random() - 0.3) * 1.2, 1.2 + Math.random() * 1.6, 0); sprite('star', new THREE.Vector3(camX + (Math.random() - 0.5) * 34, Math.random() * 2, -2 + Math.random() * 5), { size: 0.18 + Math.random() * 0.2, color: Math.random() < 0.5 ? 0xff8a30 : 0xffc060, life: 3 + Math.random() * 2, grow: -0.6, vel: v, opacity: 0.9, flicker: 1, fadeIn: 0.1 }); }
+    if (Math.random() < dt * 5) sprite('splat', new THREE.Vector3(camX + (Math.random() - 0.5) * 34, 9 + Math.random() * 3, -3 + Math.random() * 6), { size: 0.12 + Math.random() * 0.1, color: 0x8a8680, add: false, life: 6, grow: 0, opacity: 0.7, vel: new THREE.Vector3(0.6 + Math.random() * 0.6, -1.4 - Math.random(), 0), spin: 2, fadeIn: 0.1 });
+  } else if (kind === 'mist') {
+    if (Math.random() < dt * 2.2) sprite(Math.random() < 0.5 ? 'smoke' : 'puff', new THREE.Vector3(camX + (Math.random() - 0.5) * 40, 0.3 + Math.random() * 0.6, -3 + Math.random() * 7), { w: 7 + Math.random() * 5, h: 2 + Math.random() * 1.2, color: 0xc8d4cc, add: false, life: 9 + Math.random() * 4, grow: 0.3, opacity: 0.13, vel: new THREE.Vector3(0.5 + Math.random() * 0.4, 0, 0), fadeIn: 0.3, depthTest: true });
+  }
+}
 // a foe's blow lands on the host: a red claw mark
 export function hurtFx(pos, side = 1) {
   sprite('scratch', pos, { size: 1.3, color: 0xff2a2a, life: 0.22, grow: 0.25, rot: side > 0 ? 0 : Math.PI / 2, opacity: 0.85 });

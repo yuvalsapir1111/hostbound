@@ -769,7 +769,7 @@ export class UI {
     };
     this.act('mslot', (s) => { slot = this.marketSlot[seller] = s; sel = null; draw(); });
     this.act('mpick', (id) => { sel = id; draw(); });
-    this.act('mbuy', (id) => { if (g.buyGear(id)) { SFX.coin(); SFX.thunk?.(); g.touch(seller); bought = true; this.app.rebuildHost(); draw(); this.refreshTown(); } else SFX.deny(); });
+    this.act('mbuy', (id) => { if (g.buyGear(id)) { SFX.coin(); SFX.thunk?.(); g.touch(seller); bought = true; this.app.rebuildHost(); draw(); this.refreshTown(); this.shine(`[data-act=mpick][data-arg="${id}"]`); } else SFX.deny(); });
     draw();
   }
 
@@ -803,7 +803,7 @@ export class UI {
       }).join('');
       this.panel(`<h2>The Smith</h2><div class="sub">For <b>${esc(h.name)}</b> only: it all rots with this body. ${GLYPH.essence ? `<span class="gcost">${GLYPH.essence}${Math.round(g.run.le)}</span>` : ''}</div><div class="shop">${items}</div>`);
     };
-    this.act('buy', (id) => { if (g.buyUpgrade(id)) { SFX.coin(); this.app.rebuildHost(); draw(); this.refreshTown(); } });
+    this.act('buy', (id) => { if (g.buyUpgrade(id)) { SFX.coin(); this.app.rebuildHost(); draw(); this.refreshTown(); this.shine(`[data-act=buy][data-arg="${id}"]`); } });
     draw();
   }
 
@@ -905,10 +905,10 @@ export class UI {
       ${r.tutorial && r.missionsDone < 4 ? '' : `<div class="pas-col frame"><div class="pas-h">Passives <small>last the whole run</small></div><div class="pas-list">${pasHtml()}</div></div>`}</div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; refresh(); });
     // (a gift is chosen by clicking it, never by passing the mouse over it)
-    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => this.app.startTraining(s, () => this.app.town())); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
+    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => this.app.startTraining(s, () => this.app.town())); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
     this.act('practice', (s) => { this.over.innerHTML = ''; this.app.startTraining(s, () => this.app.town()); });
-    this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); } });
-    this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); } });
+    this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); } });
+    this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); this.shine(document.querySelector(`[data-act=pas][data-arg="${id}"]`)?.closest('.pas') || `[data-act=pas][data-arg="${id}"]`); } });
   }
 
   // The goal, drawn: the Lord's three great ones on a track, the favour bar to the next, and the years left.
@@ -1130,6 +1130,17 @@ export class UI {
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     SFX.lord();
   }
+  // a heavy blow: the edges of sight flash dark red and the view jolts
+  bigHurt(k = 1) {
+    const el = $('#hurt-big'); if (!el) return;
+    el.classList.remove('on'); void el.offsetWidth; el.style.setProperty('--k', k.toFixed(2)); el.classList.add('on');
+  }
+  // something new was just gained: a band of light sweeps across it
+  shine(sel) {
+    requestAnimationFrame(() => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) return;
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      el.classList.remove('shine'); void el.offsetWidth; el.classList.add('shine'); setTimeout(() => el.classList.remove('shine'), 3200); });
+  }
   hurtFlash(k) { const el = $('#hurt'); el.style.transition = 'none'; el.style.opacity = k; requestAnimationFrame(() => { el.style.transition = 'opacity 0.6s'; el.style.opacity = 0; }); }
   // too early: a draining clock under the cursor and a shaking icon say "wait" without words
   onCooldown(id, left) {
@@ -1201,6 +1212,19 @@ export class UI {
     }
     const c = this.tctx, k = devicePixelRatio, down = P.down;
     c.save(); c.globalCompositeOperation = 'lighter';
+    // drawing a gift: the worm gathers light as the stroke grows
+    const n = down && P.mode === 'stroke' && P.stroke ? P.stroke.length : 0;
+    W.charge = n ? Math.min(1, (W.charge || 0) + dt * 0.8 + 0.004 * n * dt * 30) : Math.max(0, (W.charge || 0) - dt * 4);
+    if (W.charge > 0.02) {
+      const h = W.segs[0], q = W.charge, R0 = (14 + 26 * q) * k;
+      const gr = c.createRadialGradient(h.x * k, h.y * k, 0, h.x * k, h.y * k, R0);
+      gr.addColorStop(0, `rgba(200,255,215,${0.35 * q})`); gr.addColorStop(0.45, `rgba(90,255,140,${0.22 * q})`); gr.addColorStop(1, 'rgba(60,255,120,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(h.x * k, h.y * k, R0, 0, 7); c.fill();
+      for (let j = 0; j < 3; j++) { // motes circling the head, faster as it charges
+        const a = W.t * (4 + 6 * q) + j * 2.094, rr = (10 + 10 * q) * k;
+        c.fillStyle = `rgba(220,255,230,${0.5 + 0.5 * q})`; c.beginPath(); c.arc(h.x * k + Math.cos(a) * rr, h.y * k + Math.sin(a) * rr, (1.5 + 1.5 * q) * k, 0, 7); c.fill();
+      }
+    }
     for (let i = W.segs.length - 1; i >= 0; i--) {
       const s = W.segs[i], r = (6.5 - i * 0.55) * (down ? 1.25 : 1);
       c.fillStyle = `rgba(80,255,130,${0.10 + (1 - i / W.segs.length) * 0.12})`; c.beginPath(); c.arc(s.x * k, s.y * k, r * 2.4 * k, 0, 7); c.fill();

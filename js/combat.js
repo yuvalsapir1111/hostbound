@@ -2,7 +2,7 @@
 import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
-import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool, metalSparkFx } from './fx.js';
+import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool, metalSparkFx, graspFx, hurlTrailFx, leechDropFx, leechSipFx, boilFx, stepDustFx, groundShockFx, bossAuraFx, bossDeathFx, ambientFx } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
@@ -132,6 +132,8 @@ export class Battle {
     this.cls = game.host.archetype; // the body's own gift (see CLASSES)
     this.world = game.world;
     this.mission = mission;
+    // the air of the place: embers and ash where something burns, low mist everywhere else
+    this.ambient = /Burning|Siege|Fall of|Storming/.test(mission?.title || '') || mission?.type === 'siege' ? 'fire' : 'mist';
     this.t = 0;
     this.enemies = [];
     this.corpses = [];
@@ -287,6 +289,7 @@ export class Battle {
     dt = Math.min(dt, 0.05);
     this.t += dt;
     if (this.result) this.endT += rawDt;
+    ambientFx(this.ambient, rawDt, R_.camX || 0);
     // low health: a heartbeat and a red pulse at the edges of sight
     if (!this.result && this.host && !this.host.dead) {
       const k = this.host.hp / this.host.hpMax;
@@ -465,11 +468,16 @@ export class Battle {
     if (e.entering > 0) e.entering -= dt;
     if (e.pinT > 0) { e.pinT -= dt; if (Math.random() < dt * 3) ring(V(e.pos.x, 0.08, e.pos.z), 0x9dffb0, 1.4, 0.25); }
     if (e.dead) { this.updateFall(e, dt); if (e.airborne) this.updateAirborne(e, dt); return; }
+    // only the very heaviest shake the ground as they walk
+    if ((e.boss || (e.scale || 1) >= 1.3) && e.mode === 'walk' && !e.airborne && !e.grabbed && (e.stepT = (e.stepT || 0) - dt * (e.speed || 1)) <= 0) {
+      e.stepT = 0.9 * (e.scale || 1); stepDustFx(e.pos, e.scale || 1); if (e.boss) addShake(0.06);
+    }
     if (!(e.boil > 0) && e.pump > 0) { e.pump -= dt * 0.35; e.body.swell = Math.max(0, e.pump); }
     if (e.boil > 0) {
       e.boil -= dt;
       e.body.swell = clamp(1 - e.boil / 1.6, 0, 1);
       if (Math.random() < 0.3) blood(e.center, 1, V(0, 1, 0), 3, 0.5);
+      boilFx(e.center, clamp(1 - e.boil / 1.6, 0, 1)); // steam and bubbles, thicker as it nears bursting
       if (e.boil <= 0) this.boilBurst(e);
       if (e.dead) return;
     }
@@ -570,6 +578,7 @@ export class Battle {
 
   enemyHit(e, target) {
     let dmg = e.dmg;
+    if (e.boss || (e.scale || 1) >= 1.3) { groundShockFx(V(e.pos.x + e.facing * (e.range || 1.6) * 0.8, 0, e.pos.z), e.scale || 1); addShake(0.18); } // the maul meets the earth
     if (target === this.host) {
       this.hurtHost(dmg, e);
     } else {
@@ -592,6 +601,7 @@ export class Battle {
     blood(h.center, 8, V(src ? Math.sign(h.pos.x - src.pos.x) : 0, 0.4, 0), 5, 0.6);
     floatText(h.center.add(V(0, 0.6, 0)), Math.round(dmg).toString(), 'red');
     this.game.ui.hurtFlash(clamp(dmg / h.hpMax * 4, 0.2, 1));
+    if (dmg >= h.hpMax * 0.1) this.game.ui.bigHurt?.(clamp(dmg / h.hpMax * 3, 0.5, 1)); // a heavy blow: the edges of sight flash red
     addShake(0.15 + dmg / h.hpMax);
     if (src && src.weight !== 'light') { h.pos.x -= Math.sign(src.pos.x - h.pos.x) * 0.5; }
     if (h.hp <= 0) {
@@ -736,6 +746,7 @@ export class Battle {
     SFX.bossDeath();
     for (let i = 0; i < 4; i++) setTimeout(() => { const c = e.center.add(V((Math.random() - 0.5) * 2, Math.random() * 2, 0)); blood(c, 80, V((Math.random() - 0.5) * 2, 1, 0), 12, 2); organs(c, 6, null, 10); }, i * 180);
     b.explode(V(0, 1, 0), 14);
+    bossDeathFx(e.center.clone().setZ(e.pos.z + 0.6), Math.min(1.6, (e.scale || 1) * 0.7));
     ring(e.center, 0x9dffb0, 14, 1.2, false);
     this.game.ui.bossBar(null, null, 0);
     this.game.ui.banner('DEVOURED', e.def.name);
@@ -821,6 +832,7 @@ export class Battle {
   // ---------- physics of thrown bodies ----------
   updateAirborne(e, dt) {
     e.vel.y -= 26 * dt;
+    if (!e.prop && Math.hypot(e.vel.x, e.vel.y) > 10) hurlTrailFx(e.center.clone().setZ(e.pos.z + 0.6), e.vel); // a streak behind a hurled body
     if (e.prop === 'keg' && !e.gone && (e.fuseT = (e.fuseT || 0) - dt) <= 0) { e.fuseT = 0.045; fuseFx(e.center); } // lit in flight
     e.pos.addScaledVector(e.vel, dt);
     e.spin += e.vel.x * dt * -0.35;
@@ -1091,6 +1103,7 @@ export class Battle {
     if (this.grab !== g) return; // a slam may have torn the last body free
     // tendrils from the host's hand to each held body
     const hand = this.host.dead ? this.pointer.world.clone() : this.host.body.handPos ? this.host.body.handPos() : this.host.center;
+    for (const a of g.actors) if (a.grabbed) graspFx(a.center.clone().setZ(a.pos.z + 0.8), hand.clone().setZ(1));
     let ti = 0;
     for (const a of g.actors) {
       const end = a.center;
@@ -1505,6 +1518,7 @@ export class Battle {
       const broken = e.dead || e.gone || h.dead || this.result || Math.abs(e.pos.x - h.pos.x) > 16;
       if (broken || L.t <= 0) {
         if (e.dead && tier >= 3 && !L.paid) { L.paid = true; this.stats.le += 5; floatText(e.center.add(V(0, 1.4, 0)), '+5', 'green'); }
+        for (const D of L.drops || []) D.sp.t = D.sp.life;
         L.rb.dispose(); L.core.dispose(); this.tethers.splice(i, 1); continue;
       }
       // drain: a share of the foe's health per second, felt in half-second gulps
@@ -1528,6 +1542,15 @@ export class Battle {
       L.rb.set(pts, (u) => (0.55 + 0.6 * Math.max(0, Math.sin((u - this.t * 1.6) * Math.PI * 4)) ** 4) * fade);
       L.rb.mesh.material.opacity = 0.9 * fade;
       L.core.set(pts.map(p => p.clone().setZ(0.82)), (u) => (0.4 + 1.4 * Math.max(0, Math.sin((u - this.t * 1.6) * Math.PI * 4)) ** 6) * fade);
+      // drops of blood carried down the line into the host
+      L.drops = L.drops || [];
+      if ((L.dropT = (L.dropT || 0) - dt) <= 0 && fade > 0.5) { L.dropT = 0.22 + Math.random() * 0.12; const d = leechDropFx(pts[0].clone().setZ(0.85)); if (d) L.drops.push({ u: 0, sp: d }); }
+      for (let j = L.drops.length - 1; j >= 0; j--) {
+        const D = L.drops[j]; D.u += dt * 1.1;
+        if (D.u >= 1) { D.sp.t = D.sp.life; leechSipFx(b.clone().setZ(0.9)); L.drops.splice(j, 1); continue; }
+        const f = D.u * 19, k0 = Math.floor(f), q = pts[k0].clone().lerp(pts[Math.min(19, k0 + 1)], f - k0);
+        D.sp.obj.position.set(q.x, q.y, 0.86);
+      }
       L.core.mesh.material.opacity = 0.8 * fade;
     }
     if (healed > 0 && !h.dead) {
@@ -1826,6 +1849,7 @@ export class Battle {
     if (e.bossBusy) {
       B.castT -= dt;
       e.mode = 'cast';
+      bossAuraFx(e.center.clone().setZ(e.pos.z + 0.5), (e.scale || 1) * 0.7, B.id === 'rivalParasite' ? 0x2a0808 : 0x14080e);
       if (B.id === 'rivalParasite') { R.spellLight.position.copy(e.center); R.spellLight.color.setHex(0xff4040); R.spellLight.intensity = 30; }
       if (B.castT <= 0) { e.bossBusy = false; R.spellLight.color.setHex(0x7fbf8a); this.bossAbility(e); }
       return;

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { R, initRenderer, updateCamera, tick, render, screenToWorld, worldToScreen } from './render.js';
 import { SCENE, buildArena, buildTown, buildVoid, clearWorld } from './scenes.js';
-import { initFX, clearFX, updateFX, ring, blood } from './fx.js';
+import { initFX, clearFX, updateFX, ring, blood, possessFx } from './fx.js';
 import { makeHostBody } from './actors.js';
 import { Battle } from './combat.js';
 import { Game } from './game.js';
@@ -364,7 +364,7 @@ class App {
     const b = c.b;
     const fl = c.t < 1.1 ? 'stun' : c.t < 1.6 ? 'flail' : 'idle';
     b.animate(dt, { mode: fl, facing: 1 }); b.yaw.rotation.y = -0.35;
-    if (c.t > 1.1 && !c.eyes) { c.eyes = true; b.setEyes('green'); ring(new THREE.Vector3(0, 1.8, 0.5), 0x9dffb0, 3, 0.6, false); blood(new THREE.Vector3(0, 1.8, 0.4), 20); R.shake = 0.5; }
+    if (c.t > 1.1 && !c.eyes) { c.eyes = true; b.setEyes('green'); possessFx(new THREE.Vector3(0, 1.8, 0.5)); ring(new THREE.Vector3(0, 1.8, 0.5), 0x9dffb0, 3, 0.6, false); blood(new THREE.Vector3(0, 1.8, 0.4), 20); R.shake = 0.5; }
     b.setFlash(c.t > 1.1 && c.t < 1.5 ? 1 - (c.t - 1.1) / 0.4 : 0, 0x9dffb0);
     if (c.t > 3.0 && !c.done) {
       c.done = true;
