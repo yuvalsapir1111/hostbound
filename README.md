@@ -39,3 +39,7 @@ Esc pauses. Enter or Space skips the payout count after a mission.
 Run `python3 tools/stamp_version.py`. It stamps each script and the stylesheet in `index.html` with a fingerprint of
 its contents, so a browser that cached an older version never mixes old and new files. That mix stopped the game from
 starting in Chrome after updates, while Edge, with nothing cached, worked.
+
+## Credits
+
+- Particle sprites (hit flashes, sparks, lightning, smoke, swirls): [Particle Pack](https://kenney.nl/assets/particle-pack) by Kenney, CC0. Packed into `assets/vfx/kenney-particles.png`; license in `assets/vfx/`.

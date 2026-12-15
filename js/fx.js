@@ -7,7 +7,7 @@ const MAX_BLOOD = 2400, MAX_DECALS = 900, MAX_GIBS = 160;
 export const FX = {
   blood: null, bloodData: null, bloodCount: 0, bloodNext: 0,
   decals: null, decalNext: 0,
-  gibs: [], rings: [], lines: [], spikes: [], texts: [], timed: [],
+  gibs: [], rings: [], lines: [], spikes: [], texts: [], timed: [], sprites: [],
   bloodColor: new THREE.Color(0x7a0f12),
 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
@@ -29,6 +29,7 @@ export function initFX() {
   FX.decals.frustumCulled = false;
   for (let i = 0; i < MAX_DECALS; i++) hide(FX.decals, i);
   R.fx.add(FX.decals);
+  initSprites();
 }
 function hide(im, i) { _m.makeScale(0, 0, 0); im.setMatrixAt(i, _m); }
 
@@ -41,6 +42,8 @@ export function clearFX() {
   for (const arr of [FX.rings, FX.lines, FX.spikes, FX.timed]) { for (const r of arr) r.obj?.parent?.remove(r.obj); arr.length = 0; }
   for (const t of FX.texts) t.el.remove();
   FX.texts.length = 0;
+  for (const sp of FX.sprites) { sp.obj.parent?.remove(sp.obj); SPRITE_POOL.push(sp.obj); }
+  FX.sprites.length = 0;
 }
 
 // ---------- Blood ----------
@@ -231,6 +234,7 @@ export function floatText(pos, text, cls = '') {
 const _sc = { x: 0, y: 0 };
 export function updateFX(dt) {
   updateBlood(dt);
+  updateSprites(dt);
   updateGibs(dt);
   for (let i = FX.rings.length - 1; i >= 0; i--) {
     const r = FX.rings[i]; r.t += dt;
@@ -274,6 +278,100 @@ export function activeSpikesNear(x, z, r) {
     if (s.t < s.life && s.obj.scale.y > 0.3 && Math.abs(s.obj.position.x - x) < r) return s;
   }
   return null;
+}
+
+// ---------- Sprite effects (Kenney Particle Pack, CC0: assets/vfx) ----------
+// One 4x4 atlas of white-on-clear particle sprites, tinted per use. Hits, sparks, dust, lightning, swirls.
+// Damage upgrades show here: the stronger the host's hits, the bigger, hotter and more sparky each blow.
+const CELL = { slash: 0, slashWide: 1, scratch: 2, star: 3, starRing: 4, bolt: 5, boltB: 6, web: 7, smoke: 8, puff: 9, twirl: 10, magic: 11, ringT: 12, glow: 13, streak: 14, burst: 15 };
+const SPRITE_POOL = [], MAX_SPRITES = 320;
+let atlas = null;
+function initSprites() {
+  atlas = new THREE.TextureLoader().load('assets/vfx/kenney-particles.png');
+  atlas.colorSpace = THREE.SRGBColorSpace;
+}
+function makeSprite() {
+  const t = atlas.clone(); t.repeat.set(0.25, 0.25); t.needsUpdate = true;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
+  sp.renderOrder = 5;
+  return sp;
+}
+// cell: a CELL name. o: size (or w/h), color, add (additive glow, default true), opacity, life, grow, rot, spin, vel, drag, gravity
+export function sprite(cell, pos, o = {}) {
+  if (!atlas || FX.sprites.length >= MAX_SPRITES) return null;
+  const obj = SPRITE_POOL.pop() || makeSprite();
+  const i = CELL[cell] ?? 0, m = obj.material;
+  m.map.offset.set((i % 4) * 0.25, 0.75 - Math.floor(i / 4) * 0.25);
+  m.color.set(o.color ?? 0xffffff);
+  m.blending = o.add === false ? THREE.NormalBlending : THREE.AdditiveBlending;
+  m.rotation = o.rot || 0; m.opacity = 0; m.depthTest = o.depthTest ?? true;
+  const w = o.w ?? o.size ?? 1, h = o.h ?? o.size ?? 1;
+  obj.scale.set(w, h, 1); obj.position.copy(pos);
+  R.fx.add(obj);
+  const sp = { obj, t: 0, life: o.life ?? 0.25, w, h, op: o.opacity ?? 1, grow: o.grow ?? 0.4, spin: o.spin || 0,
+    vel: o.vel ? o.vel.clone() : null, drag: o.drag ?? 0, gravity: o.gravity ?? 0, flick: o.flicker || 0, inT: o.fadeIn ?? 0.08 };
+  FX.sprites.push(sp);
+  return sp;
+}
+function updateSprites(dt) {
+  for (let i = FX.sprites.length - 1; i >= 0; i--) {
+    const s = FX.sprites[i]; s.t += dt;
+    const k = s.t / s.life;
+    if (k >= 1) { s.obj.parent?.remove(s.obj); SPRITE_POOL.push(s.obj); FX.sprites.splice(i, 1); continue; }
+    if (s.vel) { s.vel.y -= s.gravity * dt; s.vel.multiplyScalar(Math.max(0, 1 - s.drag * dt)); s.obj.position.addScaledVector(s.vel, dt); }
+    const g = 1 + s.grow * k;
+    s.obj.scale.set(s.w * g, s.h * g, 1);
+    s.obj.material.rotation += s.spin * dt;
+    const a = Math.min(1, k / Math.max(0.001, s.inT)) * (1 - Math.max(0, (k - 0.35) / 0.65));
+    s.obj.material.opacity = s.op * a * (s.flick ? 0.55 + 0.45 * Math.random() : 1);
+  }
+}
+const HIT_TINT = [0xe8e0cc, 0xe8e0cc, 0xffc24a, 0xff7a2a, 0xff4a1a];
+// A melee blow lands. tier 1 = a plain body, 2 = sharpened, 3 = well armed, 4 = a terror. dir.x is the swing's side.
+export function hitFx(pos, dir, tier = 1, crit = false) {
+  tier = Math.max(1, Math.min(4, tier));
+  const side = Math.sign(dir?.x || 1), col = HIT_TINT[tier];
+  const k = 0.75 + tier * 0.22;
+  // the swing's arc, facing the blow
+  sprite(tier >= 3 ? 'slashWide' : 'slash', pos, { size: 1.7 * k, color: col, life: 0.16, grow: 0.5, rot: side > 0 ? Math.PI / 2 : -Math.PI / 2, opacity: 0.9 });
+  sprite('star', pos, { size: (crit ? 2.4 : 1.2) * k, color: crit ? 0xffffff : col, life: crit ? 0.2 : 0.12, grow: 0.3, rot: Math.random() * 0.6 });
+  if (tier >= 3 || crit) sprite('burst', pos, { size: 1.6 * k, color: col, life: 0.22, grow: 0.8, opacity: 0.8, rot: Math.random() * 6 });
+  if (tier >= 4) sprite('ringT', pos, { size: 1.2, color: col, life: 0.28, grow: 2.2, opacity: 0.7 });
+  // sparks fly off the far side
+  const n = (tier - 1) * 3 + (crit ? 4 : 0);
+  for (let j = 0; j < n; j++) {
+    const a = (Math.random() - 0.5) * 1.8, sp = 6 + Math.random() * 7;
+    const v = new THREE.Vector3(Math.cos(a) * side * sp, Math.sin(a) * sp + 2, (Math.random() - 0.5) * 2);
+    sprite('streak', pos, { w: 0.18, h: 0.7, color: j % 2 ? 0xfff0c0 : col, life: 0.22 + Math.random() * 0.15, grow: -0.6, vel: v, drag: 4, gravity: 14, rot: Math.atan2(v.y, v.x) - Math.PI / 2, fadeIn: 0.01 });
+  }
+}
+// a foe's blow lands on the host: a red claw mark
+export function hurtFx(pos, side = 1) {
+  sprite('scratch', pos, { size: 1.3, color: 0xff2a2a, life: 0.22, grow: 0.25, rot: side > 0 ? 0 : Math.PI / 2, opacity: 0.85 });
+}
+// dust kicked up where something heavy lands
+export function dustFx(pos, n = 4, size = 1.4, color = 0x6e5f4c) {
+  for (let j = 0; j < n; j++) {
+    const v = new THREE.Vector3((Math.random() - 0.5) * 5, 1 + Math.random() * 2, (Math.random() - 0.5) * 1.5);
+    sprite(j % 2 ? 'smoke' : 'puff', new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.8, 0.4 + Math.random() * 0.4, pos.z), { size: size * (0.7 + Math.random() * 0.6), color, add: false, opacity: 0.55, life: 0.7 + Math.random() * 0.5, grow: 1.1, vel: v, drag: 3, spin: (Math.random() - 0.5) * 2, rot: Math.random() * 6, fadeIn: 0.05 });
+  }
+}
+// a textured lightning bolt from the sky to x (on top of the drawn strike)
+export function boltFx(x, z = 0, color = 0xdfffe6) {
+  for (let j = 0; j < 3; j++) sprite(j % 2 ? 'boltB' : 'bolt', new THREE.Vector3(x + (Math.random() - 0.5) * 0.6, 9, z + 0.5), { w: 3.2, h: 19, color, life: 0.32, grow: 0, opacity: 0.95, flicker: 1, fadeIn: 0.01 });
+  sprite('web', new THREE.Vector3(x, 1, z + 0.6), { size: 6, color, life: 0.4, grow: 0.3, flicker: 1, fadeIn: 0.01 });
+  sprite('glow', new THREE.Vector3(x, 1, z + 0.6), { size: 7, color: 0x9dffb0, life: 0.5, grow: 0.4, opacity: 0.8, fadeIn: 0.01 });
+  dustFx(new THREE.Vector3(x, 0, z), 6, 2.2, 0x3b3a30);
+}
+// green worm-magic: a glint where a gift takes hold
+export function magicFx(pos, color = 0x9dffb0, size = 1.6) {
+  sprite('magic', pos, { size, color, life: 0.35, grow: 0.5, spin: 3, opacity: 0.9 });
+  sprite('glow', pos, { size: size * 1.4, color, life: 0.4, grow: 0.2, opacity: 0.5 });
+}
+// a swirl that turns in place for dur seconds (Vortex)
+export function swirlFx(pos, radius, dur, color = 0x9dffb0) {
+  sprite('twirl', pos, { size: radius * 2.4, color, life: dur, grow: 0, spin: -7, opacity: 0.55, fadeIn: 0.1 });
+  sprite('twirl', pos, { size: radius * 1.6, color: 0xe8ffe8, life: dur, grow: 0, spin: -11, opacity: 0.35, fadeIn: 0.1, rot: 2 });
 }
 
 export { addShake };

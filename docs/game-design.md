@@ -315,6 +315,27 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
   - The helmet replaces the head.
 - The possession close-up shows the host type's portrait instead of zooming into the cut-out pieces.
 
+### Hit and spell effects (built, December 15)
+
+Playtesters asked for hit upgrades to show. Sprite effects from Kenney's free Particle Pack (CC0, 16 sprites in
+`assets/vfx/kenney-particles.png`) now sit on top of the blood and rings (`sprite`, `hitFx` and the others in `js/fx.js`).
+- **Every blow shows how hard the body hits.** `hostEffective().dmgBoost` (Whetted Steel ranks, weapon damage, Berserker)
+  picks one of four looks: a pale arc for a plain body (below ×1.2), gold for ×1.2 or more, orange with a burst for
+  ×1.5 or more, and a big flare with a shockwave ring for ×1.9 or more. Critical hits add a white star and sparks.
+  Cleave hits past the first use the plain look.
+- **The host getting hit:** a red claw mark.
+- **Thrown bodies, heavy-into-heavy slams, Ground and stomps:** a hit flash and dust puffs sized to the impact.
+- **Smite:** three flickering textured bolts, a lightning web and a green glow at the foot, plus dust.
+- **Vortex:** two counter-spinning swirls for the spell's duration. **Every cast:** a green glint where the gift lands.
+
+Sources checked (December 15): ActionVFX and FXElements sell stock video footage that is too heavy for a browser game
+and licensed against redistributing the files, which a public repository would do. LottieFiles animations are flat UI
+cartoons that clash with the inked style. effect.kitlangton.com is about the TypeScript "Effect" programming library,
+not visual effects. On the GitHub "visual-effects" topic, the browser libraries (vfx-js, party-js) are DOM and
+post-processing effects, not game particles. three.quarks (MIT) is a full particle engine, but its versions for
+three.js 0.170 are older (0.16), and the pooled sprites above cover what the game needs. Kenney's Smoke Particles
+pack (CC0) is downloaded for later use (fire and explosions for kegs).
+
 ### The tutorial choice (built, December 15)
 
 Every new run starts with a popup, "THE TUTORIAL", with **Play the tutorial** (the big button) and **Skip tutorial**

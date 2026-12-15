@@ -259,7 +259,7 @@ export class Game {
     if (tr.includes('berserker')) dmgTaken *= 1.1;
     return {
       thorns: 0.25 * (up.thorns || 0) + gs('thorns'), lifesteal: 0.05 * (up.cup || 0) + gs('lifesteal'),
-      dmg, hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7 + gs('reach'), crit: Math.min(0.5, wits * 0.012) + (this.run.relics?.includes('rivalEye') ? 0.08 : 0) + gs('crit'), cleave: 1 + Math.floor(might / 9) + (up.banner || 0) + gs('cleave'),
+      dmg, dmgBoost: (1 + 0.15 * (up.blade || 0) + gs('dmg')) * (tr.includes('berserker') ? 1.25 : 1), hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7 + gs('reach'), crit: Math.min(0.5, wits * 0.012) + (this.run.relics?.includes('rivalEye') ? 0.08 : 0) + gs('crit'), cleave: 1 + Math.floor(might / 9) + (up.banner || 0) + gs('cleave'),
       dmgTaken, cdMul: (h.archetype === "monk" ? 0.75 : 1) * (1 - 0.12 * (this.run.passives.focusWell || 0)) * Math.min(1.2, Math.max(0.75, 1.15 - wits * 0.015)),
     };
   }

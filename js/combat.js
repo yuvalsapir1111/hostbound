@@ -2,7 +2,7 @@
 import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
-import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear } from './fx.js';
+import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
@@ -440,6 +440,9 @@ export class Battle {
       if (crit) dmg *= 2;
       dmg *= 1 - e.armor;
       this.damage(e, dmg, { cause: 'melee', dir: V(h.facing, 0.3, 0), crit, source: 'host' });
+      // how hard this body hits shows on every blow: upgrades and weapons make the flash bigger, hotter and sparkier
+      const b = eff.dmgBoost || 1;
+      hitFx(e.center.clone().add(V(-h.facing * 0.2, 0.2, 0.6)), V(h.facing, 0, 0), i > 0 ? 1 : b >= 1.9 ? 4 : b >= 1.5 ? 3 : b >= 1.2 ? 2 : 1, crit);
       if (eff.lifesteal && !h.dead) h.hp = Math.min(h.hpMax, h.hp + dmg * eff.lifesteal);
     }
     if (cleave.length) { SFX.hit(cleave[0].armor > 0.2); }
@@ -580,6 +583,7 @@ export class Battle {
     h.hp -= dmg;
     if (this.eff.thorns && src && src.team === 'enemy' && !src.dead && src !== h) { this.damage(src, dmg * this.eff.thorns, { cause: 'melee', dir: V(Math.sign(src.pos.x - h.pos.x) || 1, 0.3, 0), source: 'host' }); }
     h.body.setFlash(0.8, 0xff3030);
+    hurtFx(h.center.clone().add(V(0, 0.2, 0.6)), src ? Math.sign(h.pos.x - src.pos.x) : 1);
     blood(h.center, 8, V(src ? Math.sign(h.pos.x - src.pos.x) : 0, 0.4, 0), 5, 0.6);
     floatText(h.center.add(V(0, 0.6, 0)), Math.round(dmg).toString(), 'red');
     this.game.ui.hurtFlash(clamp(dmg / h.hpMax * 4, 0.2, 1));
@@ -887,11 +891,12 @@ export class Battle {
   }
 
   impact(e, speed, dir) {
-    if (e.prop) { if (e.prop === "keg") this.kegBlast(e); else { SFX.thud(Math.min(1, speed / 30)); addShake(0.2); } return; }
+    if (e.prop) { if (e.prop === "keg") this.kegBlast(e); else { SFX.thud(Math.min(1, speed / 30)); addShake(0.2); dustFx(e.pos, 4, 1.3); } return; }
     const hurlK = [1, 1, 1.5, 1.5][this.spellTier('hurl')] || 1;
     const dmg = Math.pow(Math.max(0, speed - 7), 1.35) * 2.4 * hurlK * this.spellMul() * (e.weight === 'heavy' ? 0.8 : 1);
     blood(e.center, 20 + dmg * 0.4, dir, 6 + dmg * 0.04, 1.2);
     decal(e.pos.x, e.pos.z, 0.8 + Math.min(2, dmg / 40));
+    if (dmg > 3) { hitFx(e.center.clone().add(V(0, 0, 0.6)), dir, dmg > 40 ? 4 : dmg > 20 ? 3 : 2, false); dustFx(e.pos, dmg > 25 ? 5 : 3, 1.2 + Math.min(1, dmg / 60)); }
     addShake(Math.min(0.8, dmg / 80));
     SFX.thud(Math.min(1, speed / 30));
     if (dmg > 3) this.damage(e, dmg, { cause: 'impact', dir, source: 'spell' });
@@ -1142,6 +1147,7 @@ export class Battle {
     blood(at.clone().add(V(0, 0.3, 0)), 26 + 14 * k, V(0, 1, 0), 6 + 4 * k, 1.5);
     decal(a.pos.x, a.pos.z, 0.8 + 0.5 * k);
     ring(at, 0x9dffb0, 1.6 + k * 1.4, 0.3);
+    hitFx(at.clone().add(V(0, 0.4, 0.6)), V(1, 0, 0), 3 + (k > 0.5 ? 1 : 0), false); dustFx(at, 5 + Math.round(3 * k), 1.6 + k);
     addShake(0.25 + 0.3 * k);
     this.hitstop = Math.max(this.hitstop || 0, 0.04 + 0.03 * k);
     SFX.slam(); SFX.crunch(0.6 + 0.4 * k);
@@ -1285,6 +1291,7 @@ export class Battle {
     this.castAt = at.clone();
     R.spellLight.position.copy(at).add(V(0, 1, 3));
     R.spellLight.intensity = 40;
+    magicFx(at.clone().add(V(0, 0, 0.6)), 0x9dffb0, 1.4); // the worm's green glint wherever a gift takes hold
   }
 
   // ---------- Ground ----------
@@ -1318,6 +1325,7 @@ export class Battle {
         if (!e.dead) { e.pinT = 2.6; e.stomps = 0; e.stun = e.weight === 'heavy' ? 2.6 : 1.8; e.down = e.light ? 2.6 : 0; if (e.down) e.fall = 1; e.attackT = -1; floatText(e.center.add(V(0, 1.2, 0)), 'PINNED: STOMP AGAIN', 'green'); }
       }
       ring(V(e.pos.x, 0.1, e.pos.z), 0x9dffb0, 3.5, 0.45);
+      dustFx(e.pos, 7, 2); magicFx(V(e.pos.x, 0.6, e.pos.z + 0.6), 0x9dffb0, 2.2);
       decal(e.pos.x, e.pos.z, 1.2);
       blood(V(e.pos.x, 0.2, e.pos.z), 14, V(0, 1, 0), 5, 1.4);
       if (tier >= 2) {
@@ -1344,6 +1352,7 @@ export class Battle {
       if (n >= 3 && Math.random() < 0.5 * TUNE.gore) { const l = e.body.nextLimb(); if (l) e.body.sever(l, V((Math.random() - 0.5) * 8, 6, 1), 14); }
     } else floatText(e.center.add(V(0, 1.2, 0)), `STOMPED ×${n}`, 'green big');
     ring(V(e.pos.x, 0.1, e.pos.z), 0x9dffb0, 2 + n * 0.3, 0.35);
+    dustFx(e.pos, 3 + n, 1.4 + n * 0.15);
     decal(e.pos.x, e.pos.z, 0.9 + n * 0.15);
     blood(V(e.pos.x, 0.3, e.pos.z), 16 + n * 4, V(0, 1, 0), 5, 1.4);
     if (tier >= 2) spikes(V(e.pos.x, 0, e.pos.z), 3, 1.4, 0.8);
@@ -1375,6 +1384,7 @@ export class Battle {
     this.vortexes.push(v);
     R.fx.add(g);
     this.castFlourish(pos);
+    swirlFx(V(pos.x, pos.y, 1.2), radius, dur);
     SFX.vortex(dur);
     addShake(0.4);
     this.game.ui.tutorialDone('vortex');
@@ -1545,6 +1555,7 @@ export class Battle {
         // 2. the strike
         const top = V(x, 18, 0), foot = V(x, 0.1, 0);
         line(top, foot, 0xffffff, 0.5, 0.25); line(top, foot, 0x9dffb0, 1.5, 0.45); line(top, foot, 0x2f8a46, 3, 0.3);
+        boltFx(x, 0);
         for (let f = 0; f < 4; f++) setTimeout(() => { bolt(x, 0.16, f % 2 ? 0xe8ffe8 : 0x9dffb0, 0.12); R_.spellLight.intensity = 90 - f * 15; }, f * 70);
         ring(foot, 0xe8ffe8, R * 2.2, 0.55); ring(foot, 0x9dffb0, R * 1.4, 0.4); ring(V(x, 1.4, 0), 0x9dffb0, R * 1.2, 0.35, false);
         decal(x, 0, 2.2); decal(x - 1, 0.4, 1.2); decal(x + 1, -0.3, 1.2);
