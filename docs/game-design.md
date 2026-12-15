@@ -203,12 +203,11 @@ not strength, so it can appear before the player is ready.
 - **Aimless dragging and payout meaning** - how to teach these (not yet discussed).
 - **Playtest: readiness colours** - watch whether players around mission 4 still pick red missions and die, and
   whether the colour matches how hard the fight felt.
-- **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
-  progression concern below.
+- **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies" (it plays
+  right after Ground is learned).
 - **Contract tuning** - how many cards to offer (proposal: 3), stake and payout per difficulty, and whether
   rewards are essence, favour or both.
 - **Market items** - how the Smith's special effects (anti-aging, plague
   cure, thorns, lifesteal, cleave) map onto items or potions, and how many items are on sale at once.
 - **Playtest: gear lost on host death** - watch whether players stop buying gear late in a host's life, or
   whether they use a well-equipped host to take Hard missions as intended.
-- **Progression doesn't feel guided enough.** *(Not yet discussed.)*
