@@ -26,7 +26,7 @@ can cast it **several times** (not just once) and shows how it **affects differe
   practice (for example, by showing progress toward the goal and by not leading with an exit).
 - **The in-fight tip still appears** in the next battles, even after training, so the gesture gets
   reinforced under pressure.
-- Practice is safe: the host can't die and no years pass. *(Proposed, not confirmed.)*
+- **Passing** takes 3 successful casts. Practice is safe: the host can't die and no years pass.
 
 **Current behaviour** - The spell is bought in the Cathedral, which shows a small looping scene and a
 one-line gesture description (`js/ui.js` spell details, `js/spellscenes.js`). Teaching happens in the
@@ -37,6 +37,10 @@ pulsing and the world slowed to 40% (`js/ui.js` `tutorialHint`, `js/combat.js` u
 
 **Design (agreed)** - The game must explain that spells go on cooldown. A playtester didn't
 understand why a spell wouldn't cast again.
+
+The first training scene (Grasp) teaches it. Right after a success, the scene asks for another cast at once.
+The icon visibly drains, the attempt fails with a short word ("WAIT"), and once it's ready the cast works.
+The player meets the cooldown on purpose, in safety, before it can confuse them in a real fight.
 
 **Current behaviour** - Casting too early shows a draining clock under the cursor and shakes the icon, with
 no words (`js/ui.js` `onCooldown`). The README and tutorial never mention cooldowns.
@@ -51,7 +55,9 @@ no words (`js/ui.js` `onCooldown`). The README and tutorial never mention cooldo
 - **Only a heavy can knock down a heavy.** A hurled light foe hits a Templar or Brute, deals damage and stops there.
   A hurled heavy (one that was grounded first so it can be lifted) knocks heavies down too. Ground stays the answer to heavies, and
   Ground + Hurl becomes an advanced combo.
-- This is taught in a **later, advanced part of the tutorial**, not in the first Hurl training.
+- This is taught in a **later, advanced part of the tutorial**, not in the first Hurl training. The
+  advanced part comes **right after the player learns Ground**, when "ground a heavy, then throw it" first
+  becomes possible.
 
 **Current behaviour** - Without Hurl, a flick-release still throws the foe at 25% of the flick
 speed (`js/combat.js` `releaseGrab`), and thrown bodies hit other foes. That release also marks the Hurl
@@ -86,11 +92,10 @@ so it can also knock foes over today.
 
 ## Open questions and playtests
 
-- **Training scene details** - how many successful casts count as passing (proposal: 3), and what each
-  spell's scene contains.
-- **Advanced tutorial** - when it happens (after learning Ground? after a set number of missions?) and what
-  else belongs in it besides "only heavies drop heavies". Ties into the progression concern below.
-- **How to explain cooldowns** - for example, a cooldown lesson inside the first training scene.
+- **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
+  on different enemies.
+- **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
+  progression concern below.
 - **The wager should change the mechanics of the game**, not just the payout. Today, a won wager
   returns 10% / 25% / 50% essence profit, and the big ×1.5 / ×2.5 / ×5 multiplier applies to the Lord's
   satisfaction. Each tier also adds 1–3 extra foes per wave and makes enemies stronger (`js/game.js` `wagerTier`,
