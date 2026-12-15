@@ -7,6 +7,17 @@ A dark-ages roguelike for the browser. You are a parasitic worm: possess a host,
 an eldritch Lord, wager your life essence on hunts, and learn gesture spells. When your host dies of
 age or wounds, find a new one. See the [README](../README.md) for controls and how to run it.
 
+## Story
+
+**Design (agreed)** - The worm serves the Lord for three reasons at once:
+- **It has no choice.** Fail the Lord and the worm is doomed (essence at zero means eternal torment).
+- **It's part of a grand plan.** Each Decree is one piece of something larger the Lord is building, and
+  the player should feel that piece matter.
+- **Impressing the Lord earns boons.** Doing well is rewarded with gifts from the Lord.
+
+The opening cutscene and the Lord's lines should make all three clear and exciting. Today they're a few
+shouted lines ("I AM HUNGRY.", "YOU ARE MY MOUTH.") and the Decree's opening speech.
+
 ## Player experience
 
 Young players are in the target audience: the tutorial has been tuned from child-persona playtests
@@ -177,7 +188,10 @@ not strength, so it can appear before the player is ready.
 
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
   on different enemies.
-- **The plot** - what the story is, and how the opening and the Lord tell it. *(Under discussion.)*
+- **Boons** - what a boon from the Lord is in play. Today the only reward for favour is an automatic **tithe**: every
+  40 favour gives +70 essence, listed as one line on the payout screen (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
+  *(Under discussion.)*
+- **The grand plan** - what the Lord is building, and how each Decree hints at it.
 - **Aimless dragging and payout meaning** - how to teach these (not yet discussed).
 - **Readiness signal** - how the game tells the player that a harder tier or the first boss is within reach.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
