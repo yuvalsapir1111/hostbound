@@ -326,6 +326,10 @@ Playtesters asked for hit upgrades to show. Sprite effects from Kenney's free Pa
 - **The host getting hit:** a red claw mark.
 - **Thrown bodies, heavy-into-heavy slams, Ground and stomps:** a hit flash and dust puffs sized to the impact.
 - **Smite:** three flickering textured bolts, a lightning web and a green glow at the foot, plus dust.
+- **Powder kegs (`kegFx`, `fuseFx`):** a thrown keg trails black smoke and fuse sparks. When it bursts: a short flash,
+  four fireballs that tumble outward, 14 embers, 8 flames that keep burning on the ground for 2-3 seconds, and a column
+  of 11 black smoke puffs that rises, leans and spreads for about 3 seconds. Second atlas `assets/vfx/kenney-fire-smoke.png`
+  (Kenney Smoke Particles, CC0, colour; plus white flames from the Particle Pack), quantized to 74 KB.
 - **Vortex:** two counter-spinning swirls for the spell's duration. **Every cast:** a green glint where the gift lands.
 
 Sources checked (December 15): FXElements sells stock video footage (a few free categories need an account). Video
@@ -335,7 +339,7 @@ cartoons that clash with the inked style. effect.kitlangton.com is about the Typ
 not visual effects. On the GitHub "visual-effects" topic, the browser libraries (vfx-js, party-js) are DOM and
 post-processing effects, not game particles. three.quarks (MIT) is a full particle engine, but its versions for
 three.js 0.170 are older (0.16), and the pooled sprites above cover what the game needs. Kenney's Smoke Particles
-pack (CC0, kenney.nl/assets/smoke-particles) has fire and explosion puffs that could suit the kegs later.
+pack (CC0) now supplies the keg fire and smoke.
 
 ### The tutorial choice (built, December 15)
 

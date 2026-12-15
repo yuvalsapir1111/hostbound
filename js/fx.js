@@ -42,7 +42,7 @@ export function clearFX() {
   for (const arr of [FX.rings, FX.lines, FX.spikes, FX.timed]) { for (const r of arr) r.obj?.parent?.remove(r.obj); arr.length = 0; }
   for (const t of FX.texts) t.el.remove();
   FX.texts.length = 0;
-  for (const sp of FX.sprites) { sp.obj.parent?.remove(sp.obj); SPRITE_POOL.push(sp.obj); }
+  for (const sp of FX.sprites) { sp.obj.parent?.remove(sp.obj); SPRITE_POOL[sp.obj.userData.atlas].push(sp.obj); }
   FX.sprites.length = 0;
 }
 
@@ -283,24 +283,30 @@ export function activeSpikesNear(x, z, r) {
 // ---------- Sprite effects (Kenney Particle Pack, CC0: assets/vfx) ----------
 // One 4x4 atlas of white-on-clear particle sprites, tinted per use. Hits, sparks, dust, lightning, swirls.
 // Damage upgrades show here: the stronger the host's hits, the bigger, hotter and more sparky each blow.
-const CELL = { slash: 0, slashWide: 1, scratch: 2, star: 3, starRing: 4, bolt: 5, boltB: 6, web: 7, smoke: 8, puff: 9, twirl: 10, magic: 11, ringT: 12, glow: 13, streak: 14, burst: 15 };
-const SPRITE_POOL = [], MAX_SPRITES = 320;
+// two atlases: 0 = Particle Pack (white, tinted), 1 = fire and smoke (Smoke Particles pack in colour, plus white flames)
+const CELL = { slash: 0, slashWide: 1, scratch: 2, star: 3, starRing: 4, bolt: 5, boltB: 6, web: 7, smoke: 8, puff: 9, twirl: 10, magic: 11, ringT: 12, glow: 13, streak: 14, burst: 15,
+  boom: 16, boomB: 17, boomC: 18, boomD: 19, flash: 20, flashB: 21, flashC: 22, flashD: 23, soot: 24, sootB: 25, sootC: 26, sootD: 27, flame: 28, flameB: 29, fire: 30, fireB: 31 };
+const SPRITE_POOL = [[], []], MAX_SPRITES = 360;
+const atlases = [];
 let atlas = null;
 function initSprites() {
-  atlas = new THREE.TextureLoader().load('assets/vfx/kenney-particles.png');
-  atlas.colorSpace = THREE.SRGBColorSpace;
+  for (const f of ['kenney-particles.png', 'kenney-fire-smoke.png']) {
+    const t = new THREE.TextureLoader().load('assets/vfx/' + f); t.colorSpace = THREE.SRGBColorSpace; atlases.push(t);
+  }
+  atlas = atlases[0];
 }
-function makeSprite() {
-  const t = atlas.clone(); t.repeat.set(0.25, 0.25); t.needsUpdate = true;
+function makeSprite(a) {
+  const t = atlases[a].clone(); t.repeat.set(0.25, 0.25); t.needsUpdate = true;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
-  sp.renderOrder = 5;
+  sp.renderOrder = 5; sp.userData.atlas = a;
   return sp;
 }
 // cell: a CELL name. o: size (or w/h), color, add (additive glow, default true), opacity, life, grow, rot, spin, vel, drag, gravity
 export function sprite(cell, pos, o = {}) {
   if (!atlas || FX.sprites.length >= MAX_SPRITES) return null;
-  const obj = SPRITE_POOL.pop() || makeSprite();
-  const i = CELL[cell] ?? 0, m = obj.material;
+  const ci = CELL[cell] ?? 0, a = ci >> 4, i = ci & 15;
+  const obj = SPRITE_POOL[a].pop() || makeSprite(a);
+  const m = obj.material;
   m.map.offset.set((i % 4) * 0.25, 0.75 - Math.floor(i / 4) * 0.25);
   m.color.set(o.color ?? 0xffffff);
   m.blending = o.add === false ? THREE.NormalBlending : THREE.AdditiveBlending;
@@ -317,7 +323,7 @@ function updateSprites(dt) {
   for (let i = FX.sprites.length - 1; i >= 0; i--) {
     const s = FX.sprites[i]; s.t += dt;
     const k = s.t / s.life;
-    if (k >= 1) { s.obj.parent?.remove(s.obj); SPRITE_POOL.push(s.obj); FX.sprites.splice(i, 1); continue; }
+    if (k >= 1) { s.obj.parent?.remove(s.obj); SPRITE_POOL[s.obj.userData.atlas].push(s.obj); FX.sprites.splice(i, 1); continue; }
     if (s.vel) { s.vel.y -= s.gravity * dt; s.vel.multiplyScalar(Math.max(0, 1 - s.drag * dt)); s.obj.position.addScaledVector(s.vel, dt); }
     const g = 1 + s.grow * k;
     s.obj.scale.set(s.w * g, s.h * g, 1);
@@ -372,6 +378,38 @@ export function magicFx(pos, color = 0x9dffb0, size = 1.6) {
 export function swirlFx(pos, radius, dur, color = 0x9dffb0) {
   sprite('twirl', pos, { size: radius * 2.4, color, life: dur, grow: 0, spin: -7, opacity: 0.55, fadeIn: 0.1 });
   sprite('twirl', pos, { size: radius * 1.6, color: 0xe8ffe8, life: dur, grow: 0, spin: -11, opacity: 0.35, fadeIn: 0.1, rot: 2 });
+}
+
+const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+// a powder keg goes up: flash, fireball, embers, flames that burn on the ground, then a column of black smoke
+export function kegFx(c) {
+  const at = (dx, dy, dz = 0.8) => new THREE.Vector3(c.x + dx, c.y + dy, c.z + dz);
+  sprite('flash', at(0, 0.3, 1), { size: 4, life: 0.16, grow: 0.6, opacity: 0.9, fadeIn: 0.01 });
+  sprite('glow', at(0, 0.3, 1), { size: 6, color: 0xff7a20, life: 0.35, grow: 0.3, opacity: 0.6, fadeIn: 0.01 });
+  for (let j = 0; j < 5; j++) {
+    const v = new THREE.Vector3((Math.random() - 0.5) * 7, 2 + Math.random() * 4, (Math.random() - 0.5) * 1.5);
+    sprite(pick('boom', 'boomB', 'boomC', 'boomD'), at((Math.random() - 0.5) * 1.2, Math.random() * 0.8, 0.9 + j * 0.02), { size: 3 + Math.random() * 1.6, add: false, life: 0.55 + Math.random() * 0.25, grow: 0.9, vel: v, drag: 4, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 2, fadeIn: 0.02 });
+  }
+  for (let j = 0; j < 14; j++) { // embers
+    const a = Math.random() * Math.PI, sp = 8 + Math.random() * 10;
+    const v = new THREE.Vector3(Math.cos(a) * sp, Math.sin(a) * sp + 3, (Math.random() - 0.5) * 3);
+    sprite('streak', at(0, 0.4, 1), { w: 0.16, h: 0.6, color: j % 3 ? 0xffa040 : 0xfff0a0, life: 0.5 + Math.random() * 0.5, grow: -0.7, vel: v, drag: 1.5, gravity: 16, rot: Math.atan2(v.y, v.x) - Math.PI / 2, fadeIn: 0.01 });
+  }
+  for (let j = 0; j < 8; j++) { // flames left burning where it burst
+    const x = (j / 7 - 0.5) * 3.4 + (Math.random() - 0.5) * 0.4;
+    sprite(pick('flame', 'flameB', 'fire', 'fireB'), new THREE.Vector3(c.x + x, 0.9 + Math.random() * 0.3, c.z + 0.7), { w: 1.5 + Math.random() * 0.7, h: 2.2 + Math.random() * 1.2, color: pick(0xff7a20, 0xffa040, 0xff5a10), life: 2 + Math.random() * 1.4, grow: -0.6, vel: new THREE.Vector3(0, 0.5, 0), flicker: 1, fadeIn: 0.12 });
+  }
+  for (let j = 0; j < 11; j++) { // the smoke rises after the fire, in a column that leans and spreads
+    const v = new THREE.Vector3((Math.random() - 0.3) * 1.2, 1.2 + j * 0.35 + Math.random() * 0.8, 0);
+    sprite(pick('soot', 'sootB', 'sootC', 'sootD'), at((Math.random() - 0.5) * 1.8, 0.5 + Math.random() * 0.6, 0.6), { size: 2 + Math.random() * 1.6, add: false, opacity: 0.85, life: 2.6 + Math.random() * 1.6, grow: 1.6, vel: v, drag: 0.25, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.8, fadeIn: 0.15 + j * 0.03 });
+  }
+}
+// a lit keg in flight: fuse sparks and a thin trail of smoke
+export function fuseFx(pos) {
+  sprite(pick('soot', 'sootB', 'sootC'), new THREE.Vector3(pos.x, pos.y + 0.3, pos.z + 0.4), { size: 1 + Math.random() * 0.5, add: false, opacity: 0.8, life: 0.8 + Math.random() * 0.4, grow: 1.8, vel: new THREE.Vector3(0, 1.2, 0), rot: Math.random() * 6, fadeIn: 0.04 });
+  sprite(pick('flame', 'fire'), new THREE.Vector3(pos.x, pos.y + 0.5, pos.z + 0.5), { w: 0.6, h: 0.9, color: 0xffa040, life: 0.14, grow: -0.3, flicker: 1, fadeIn: 0.01 });
+  sprite('star', new THREE.Vector3(pos.x, pos.y + 0.55, pos.z + 0.55), { size: 0.6, color: 0xffd080, life: 0.08, grow: 0, flicker: 1, fadeIn: 0.01 });
+  if (Math.random() < 0.5) { const v = new THREE.Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 3, 0); sprite('streak', new THREE.Vector3(pos.x, pos.y + 0.5, pos.z + 0.5), { w: 0.1, h: 0.35, color: 0xfff0a0, life: 0.25, grow: -0.6, vel: v, gravity: 12, rot: Math.atan2(v.y, v.x) - Math.PI / 2, fadeIn: 0.01 }); }
 }
 
 export { addShake };

@@ -43,3 +43,4 @@ starting in Chrome after updates, while Edge, with nothing cached, worked.
 ## Credits
 
 - Particle sprites (hit flashes, sparks, lightning, smoke, swirls): [Particle Pack](https://kenney.nl/assets/particle-pack) by Kenney, CC0. Packed into `assets/vfx/kenney-particles.png`; license in `assets/vfx/`.
+- Fire, explosion and smoke sprites for powder kegs: [Smoke Particles](https://kenney.nl/assets/smoke-particles) by Kenney, CC0, plus flames from the Particle Pack. Packed into `assets/vfx/kenney-fire-smoke.png`.

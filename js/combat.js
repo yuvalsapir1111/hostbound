@@ -2,7 +2,7 @@
 import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
-import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx } from './fx.js';
+import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
@@ -791,6 +791,7 @@ export class Battle {
     if (this.grab && this.grab.actors.includes(p)) this.dropFromGrip(p);
     const c = p.center;
     ring(V(c.x, 0.1, c.z), 0xff7a2a, 6, 0.5); ring(c, 0xffb050, 5, 0.4, false);
+    kegFx(c);
     decal(c.x, c.z, 2.2);
     addShake(0.9); this.hitstop = 0.08;
     SFX.thud(1); SFX.crunch(1);
@@ -810,6 +811,7 @@ export class Battle {
   // ---------- physics of thrown bodies ----------
   updateAirborne(e, dt) {
     e.vel.y -= 26 * dt;
+    if (e.prop === 'keg' && !e.gone && (e.fuseT = (e.fuseT || 0) - dt) <= 0) { e.fuseT = 0.045; fuseFx(e.center); } // lit in flight
     e.pos.addScaledVector(e.vel, dt);
     e.spin += e.vel.x * dt * -0.35;
     e.mode = 'flail';
