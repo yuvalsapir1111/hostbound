@@ -9,6 +9,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { ART } from './art.js';
 import { PUPPET } from './puppet.js';
+import { HOSTART } from './hostart.js';
 import { initAudio, playMusic, SFX } from './audio.js';
 import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES, TOWER, TRAINING } from './data.js';
 import { initDev } from './dev.js';
@@ -281,9 +282,12 @@ class App {
     b.root.position.set(0, 0, 0); b.shadow.position.set(0, 0.03, 0);
     R.actors.add(b.root); R.actors.add(b.shadow);
     R.camTargetX = R.camX = 0; R.camZoom = 2.4; R.camY = -4;
+    // a close-up needs a solid painting: without frame art, show the host's portrait instead of the cut-out pieces
+    const painted = !!b.frames;
+    if (!painted) { b.root.visible = false; b.shadow.visible = false; }
     this.cut = { b, t: 0, done: false };
     SFX.possess();
-    this.ui.possessText(g.host);
+    this.ui.possessText(g.host, !painted);
   }
   updatePossess(dt) {
     const c = this.cut; if (!c) return;
@@ -523,6 +527,7 @@ async function boot() {
   initRenderer(document.getElementById('gl'));
   initFX();
   await ART.load();
+  await HOSTART.load(); // frame-by-frame host sheets, if any have been painted
   PUPPET.load(); // painted cut-out bodies; battles fall back to 3D until they are ready
   const app = new App();
   window.HB = app; // handy for the console

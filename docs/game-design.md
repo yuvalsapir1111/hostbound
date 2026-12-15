@@ -191,8 +191,16 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
 - **Animation is frame-by-frame** (option B, chosen over a single rigid figure with gear layers, and over keeping the
   puppet in battle). Each host type is drawn in a set of poses (idle, walk, attack, hurt, …) and played as a
   sprite sheet. This looks best and costs the most art: every gear look has to exist in every pose.
+- **Shared bodies.** Host types share **3 body builds** (lean, broad, robed) and differ by head, colours and
+  portrait. **Armour shows as 3 looks per build** (rags, mail, plate), so buying armour moves the host up a look.
+  **Weapons are a separate layer** drawn per frame, from a small set of weapon kinds. That's about 3 builds × 3 looks ×
+  ~23 frames ≈ 200 body frames, plus the weapon frames. The exact list is in [host-art-spec.md](host-art-spec.md).
 
-**Current behaviour** - Every host is the same cut-out puppet, drawn from one of two part sheets (`assets/puppets/host_hood.png`,
+**Built (engine side)** - `js/hostart.js` plays frame sheets from `assets/hosts/` and holds the weapon at a
+per-frame hand point. It was checked in a headless browser with a placeholder sheet. Until sheets exist, hosts fall back to the
+puppet, and the **possession close-up shows the host type's portrait** instead of zooming into the cut-out pieces.
+
+**Current behaviour (before the art exists)** - Every host is the same cut-out puppet, drawn from one of two part sheets (`assets/puppets/host_hood.png`,
 `host_helm.png`: head, torso, two arms, two legs, a pouch), with a skin tint per host (`makeHostBody` in
 `js/actors.js`, `dressBody` in `js/puppet.js`). Each type already has its own painted **portrait** (`assets/portraits/*.png`),
 but no full-body art.
@@ -234,8 +242,8 @@ but no full-body art.
   for +70 essence (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
 - **The grand plan** - what the Lord is building, and how each Decree hints at it.
 - **Payout meaning** - how to teach what the payout screen's rewards mean (not yet discussed).
-- **Character art pipeline** - the frame list per host type, and how gear shows on frame-by-frame art without
-  multiplying the art count. *(Under discussion.)*
+- **Character art** - painting the sheets in [host-art-spec.md](host-art-spec.md). Until they exist, the game falls
+  back to the current puppet.
 - **Playtest: readiness colours** - watch whether players around mission 4 still pick red missions and die, and
   whether the colour matches how hard the fight felt.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies" (it plays

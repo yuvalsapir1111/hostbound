@@ -420,9 +420,10 @@ export class UI {
     draw();
   }
 
-  possessText(h) {
+  possessText(h, portrait = false) {
     this.clear();
-    this.root.innerHTML = `<div class="screen pass"><div class="wave-text show" style="top:22%;font-size:34px">YOU ARE ${esc(h.name.toUpperCase())}</div></div>`;
+    const pic = portrait && ART.has('portrait_' + h.archetype) ? `<div class="possess-pic"><img src="${ART.get('portrait_' + h.archetype)}" alt=""><div class="pp-glow"></div></div>` : '';
+    this.root.innerHTML = `<div class="screen pass">${pic}<div class="wave-text show" style="top:22%;font-size:34px">YOU ARE ${esc(h.name.toUpperCase())}</div></div>`;
   }
 
   // ---------- age, drawn ----------

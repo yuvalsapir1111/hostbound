@@ -133,7 +133,7 @@ function plane(sheet, part, height, opts = {}) {
   return m;
 }
 
-function spriteMat(tex, tint = 0xe2d9cf) {
+export function spriteMat(tex, tint = 0xe2d9cf) {
   const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(0xffffff) } };
   const m = new THREE.MeshBasicMaterial({ map: tex, color: tint, alphaTest: 0.5, side: THREE.DoubleSide, fog: true });
   m.onBeforeCompile = (sh) => {
