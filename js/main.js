@@ -11,7 +11,8 @@ import { ART } from './art.js';
 import { PUPPET } from './puppet.js';
 import { HOSTART } from './hostart.js';
 import { initAudio, playMusic, SFX } from './audio.js';
-import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES, TOWER, TRAINING } from './data.js';
+import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES, TOWER, TRAINING, trainName } from './data.js';
+import { SPELL_ICON } from './icons.js';
 import { initDev } from './dev.js';
 
 const MENU_PALETTE = WORLDS[0].palette;
@@ -200,6 +201,20 @@ class App {
       for (const q of b.spawnQueue) { const k = need.indexOf(q.type); if (k >= 0) need.splice(k, 1); }
       if (need.length) b.spawnQueue.push({ t: 0.2, type: need[0], side: 1 });
     }
+    // an advanced yard walks through its steps: ground a heavy, hold it, throw it at another heavy
+    if (tr.T.needs) {
+      const held = b.grab?.actors?.some(a => a.weight === 'heavy');
+      const loose = alive.some(e => e.weight === 'heavy' && e.grabbable());
+      const step = held ? 'throw' : loose ? 'grab' : 'ground';
+      if (step !== tr.step || tr.quietT > 7) {
+        tr.step = step; tr.quietT = 0;
+        if (step === 'ground') this.ui.tutorialHint('ground');
+        else if (step === 'grab') this.ui.hint('<b>HOLD</b> the fallen big one', 999, `<div class="hspell">${SPELL_ICON.grasp}</div>`);
+        else this.ui.hint('<b>THROW</b> it at another big one', 999, `<div class="hspell">${SPELL_ICON.hurl}</div>`);
+      }
+      if (!tr.laterShown && tr.t > 25) { tr.laterShown = true; this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, true); }
+      return;
+    }
     // the gesture is shown again whenever the player has gone quiet for a few seconds
     const near = alive.some(e => Math.abs(e.pos.x - b.host.pos.x) < 12);
     if (near && !tr.wait && !this.ui.hintFor && tr.quietT > (tr.n ? 6 : 1.2) && b.ready(tr.spell, true)) { tr.quietT = 0; this.ui.tutorialHint(tr.spell); }
@@ -240,17 +255,27 @@ class App {
     if (b) { b.dispose(); this.battle = null; }
     document.body.classList.remove('dying', 'victory');
     clearFX();
-    if (!passed) this.ui.toast(`${SPELLS[tr.spell].name}: practise it any time in the Cathedral`, 3500);
+    if (!passed) this.ui.toast(`${trainName(tr.spell)}: practise it any time in the Cathedral`, 3500);
+    // a gift that completes a set opens its advanced yard straight away (Ground after Hurl: heavy into heavy)
+    const adv = passed && this.nextTraining(true);
+    if (adv) { this.game.run.trainOffered[adv] = true; this.ui.lordSpeech(['NOW, A HARDER LESSON.'], () => this.startTraining(adv, tr.done)); return; }
     tr.done ? tr.done() : this.town();
+  }
+  // the next yard this worm should see: an owned gift never practised, or an advanced yard whose gifts are all owned
+  nextTraining(advancedOnly = false) {
+    const g = this.game, r = g.run; if (!r) return null;
+    const trained = g.meta.trained || {}, offered = r.trainOffered = r.trainOffered || {};
+    const owned = (id) => (r.spells[id] || 0) > 0;
+    const ids = [...(advancedOnly ? [] : SPELL_ORDER), ...Object.keys(TRAINING).filter(k => TRAINING[k].needs)];
+    return ids.find(id => TRAINING[id] && !trained[id] && !offered[id] && (TRAINING[id].needs ? TRAINING[id].needs.every(owned) : owned(id))) || null;
   }
   // a gift that was never practised gets its yard on the way into town (once per run; the Cathedral can repeat it)
   maybeTrain() {
     const g = this.game, r = g.run; if (!r || !g.host || this.training) return false;
-    const trained = g.meta.trained || {}, offered = r.trainOffered = r.trainOffered || {};
-    const s = SPELL_ORDER.find(id => (r.spells[id] || 0) > 0 && TRAINING[id] && !trained[id] && !offered[id]);
+    const s = this.nextTraining();
     if (!s) return false;
-    offered[s] = true; g.saveRun();
-    this.ui.lordSpeech([`FIRST, PRACTISE ${SPELLS[s].name.toUpperCase()}.`], () => this.startTraining(s, () => this.town()));
+    r.trainOffered[s] = true; g.saveRun();
+    this.ui.lordSpeech([`FIRST, PRACTISE ${trainName(s).toUpperCase()}.`], () => this.startTraining(s, () => this.town()));
     return true;
   }
 

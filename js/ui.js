@@ -801,7 +801,8 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       return `<div class="sdh">${SPELL_ICON[s]} ${S.name}</div>${spellScene(s)}<div class="sdg">${S.gesture}</div><div class="sdd">${S.desc}</div>
         <div class="sdt">${S.tiers.map((x, i) => `<div class="${i < t ? 'on' : ''}">${i < t ? '◆' : '◇'} ${x}</div>`).join('')}</div>
         ${S.cd ? `<div class="sdc">Recharge ${S.cd}s</div>` : ''}${act}
-        ${st === 'owned' && TRAINING[s] && g.host ? `<button class="btn" data-act="practice" data-arg="${s}">${g.meta.trained?.[s] ? 'Practice' : 'Practice ✦ not yet trained'}</button>` : ''}`;
+        ${st === 'owned' && TRAINING[s] && g.host ? `<button class="btn" data-act="practice" data-arg="${s}">${g.meta.trained?.[s] ? 'Practice' : 'Practice ✦ not yet trained'}</button>` : ''}
+        ${st === 'owned' && g.host ? Object.keys(TRAINING).filter(k => TRAINING[k].needs?.includes(s) && TRAINING[k].needs.every(q => r.spells[q] > 0)).map(k => `<button class="btn" data-act="practice" data-arg="${k}">Practice: ${esc(TRAINING[k].name)}${g.meta.trained?.[k] ? '' : ' ✦'}</button>`).join('') : ''}`;
     };
     const pasHtml = () => Object.keys(PASSIVES).map(id => {
       const p = PASSIVES[id], rank = r.passives[id] || 0, cost = g.passiveCost(id);
@@ -1076,7 +1077,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     let el = $('#train-bar');
     if (!el) { el = document.createElement('div'); el.id = 'train-bar'; $('#ui').appendChild(el); }
     const pips = Array.from({ length: goal }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
-    el.innerHTML = `<div class="tb-t">${SPELL_ICON[spell] || ''}<span>PRACTICE · ${esc(SPELLS[spell].name.toUpperCase())}</span></div>
+    el.innerHTML = `<div class="tb-t">${SPELL_ICON[TRAINING[spell]?.icon || spell] || ''}<span>PRACTICE · ${esc((TRAINING[spell]?.name || SPELLS[spell].name).toUpperCase())}</span></div>
       <div class="tb-p">${pips}</div>${later ? '<button class="btn tb-later" data-act="trainLater">Later ▸</button>' : ''}`;
   }
   trainingBarRemove() { $('#train-bar')?.remove(); }

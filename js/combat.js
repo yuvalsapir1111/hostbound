@@ -788,7 +788,7 @@ export class Battle {
           } else if (!o.dead) {
             this.damage(o, dmg * 0.8, { cause: 'crash', dir, source: 'spell' });
             const oHeavy = o.weight === 'heavy';
-            if (!o.dead && (!oHeavy || eHeavy)) this.launch(o, V(e.vel.x * 0.6, Math.abs(e.vel.y) * 0.4 + 5, 0)); // knocked down
+            if (!o.dead && (!oHeavy || eHeavy)) { this.launch(o, V(e.vel.x * 0.6, Math.abs(e.vel.y) * 0.4 + 5, 0)); if (oHeavy) { floatText(o.center.add(V(0, o.scale * 1.2, 0)), 'HEAVY DOWN', 'green big'); if (e.heavyScored === false) { e.heavyScored = true; this.game.ui.app?.trainingCast?.('heavyHurl'); } } } // knocked down
             else if (!o.dead) { // only a heavy can drop a heavy: this one staggers and stands
               o.pos.x += Math.sign(e.vel.x) * 0.5; o.body.setFlash?.(0.6, 0xffffff);
               floatText(o.center.add(V(0, o.scale * 1.2, 0)), 'TOO HEAVY', 'grey');
@@ -1103,7 +1103,7 @@ export class Battle {
       if (!a.grabbed) continue;
       a.grabbed = false;
       this.launch(a, v.clone().add(V((Math.random() - 0.5) * 2, 0, 0)));
-      a.thrownT = this.t; a.weakToss = weak;
+      a.thrownT = this.t; a.weakToss = weak; a.heavyScored = false;
     }
     for (const t of g.tendrils) t.dispose();
     this.grab = null;

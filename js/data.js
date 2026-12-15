@@ -437,7 +437,11 @@ export const TRAINING = {
   boil:   { goal: 3, foes: ['grunt', 'knight', 'ghoul'], say: 'CLICK ONE FIVE TIMES, FAST.' },
   smite:  { goal: 3, foes: ['grunt', 'ghoul', 'archer', 'knight'], say: 'DRAW A ZIGZAG OVER THEM.' },
   puppet: { goal: 3, foes: ['grunt', 'knight', 'ghoul', 'grunt'], say: 'DRAW A SPIRAL ON ONE. MAKE IT FIGHT FOR YOU.' },
+  // advanced yards: not a gift of their own, they join gifts together. Offered once every gift in needs is owned.
+  heavyHurl: { goal: 2, name: 'Heavy into heavy', icon: 'hurl', needs: ['grasp', 'hurl', 'ground'], foes: ['knight', 'brute', 'knight'],
+    say: 'ONLY A HEAVY CAN DROP A HEAVY. SMASH ONE DOWN, LIFT IT, THROW IT AT THE OTHERS.' },
 };
+export const trainName = (id) => TRAINING[id]?.name || SPELLS[id]?.name || id;
 
 // ---------- The market (replaces the Smith's ranks): gear is worn by the host and rots with it ----------
 // Numbers stay hidden from the player: a stall shows the piece, a line of words and up/down marks.

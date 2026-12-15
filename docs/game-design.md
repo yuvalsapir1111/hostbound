@@ -58,6 +58,18 @@ one-line gesture description (`js/ui.js` spell details, `js/spellscenes.js`). Te
 next live battle: a one-or-two-word hint, a ghost gesture over the nearest enemy, the spell icon
 pulsing and the world slowed to 40% (`js/ui.js` `tutorialHint`, `js/combat.js` update loop).
 
+### The advanced yard: heavy into heavy
+
+**Built** - `TRAINING.heavyHurl` in `js/data.js`; steps in `updateTraining` and chaining in `endTraining`/`nextTraining` in
+`js/main.js`; counted in the thrown-body collision in `js/combat.js`.
+- It opens straight after a yard is passed once Grasp, Hurl and Ground are all owned. On the usual path that is right after
+  the Ground yard. The Lord says "NOW, A HARDER LESSON." and then "ONLY A HEAVY CAN DROP A HEAVY. SMASH ONE DOWN, LIFT IT,
+  THROW IT AT THE OTHERS."
+- The yard holds two Templars and a Brute. The hint follows the step the player is on: "SWIPE DOWN" (no heavy grounded),
+  "HOLD the fallen big one", then "THROW it at another big one".
+- A heavy knocked down by a thrown heavy shows "HEAVY DOWN". Each throw counts once, and 2 complete the yard.
+- It can be replayed from the Cathedral: the Hurl and Ground pages show "Practice: Heavy into heavy".
+
 ### Cooldowns
 
 **Design (agreed)** - The game must explain that spells go on cooldown. A playtester didn't
