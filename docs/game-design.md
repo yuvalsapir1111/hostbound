@@ -22,6 +22,29 @@ away. The scene is built for that spell and shows what it can do. It makes sure 
 can cast it **several times** (not just once) and shows how it **affects different enemy types**
 (for example light foes that can be lifted vs. heavy Templars and Brutes that can't).
 
+- The player **can leave at any time**, but the scene should pull them toward finishing the
+  practice (for example, by showing progress toward the goal and by not leading with an exit).
+- **The in-fight tip still appears** in the next battles, even after training, so the gesture gets
+  reinforced under pressure.
+- Practice is safe: the host can't die and no years pass. *(Proposed, not confirmed.)*
+
+### Cooldowns
+
+**Design (agreed)** - The game must explain that spells go on cooldown. A playtester didn't
+understand why a spell wouldn't cast again.
+
+**Current behaviour** - Casting too early shows a draining clock under the cursor and shakes the icon, with
+no words (`js/ui.js` `onCooldown`). The README and tutorial never mention cooldowns.
+
+### Grasp and Hurl
+
+**Design (agreed)** - Grasp alone must not offer a real throw, or Hurl must add clearly
+more power when unlocked. Learning Hurl should feel like a new ability. *(Which option: under discussion.)*
+
+**Current behaviour** - Without Hurl, a flick-release still throws the foe at 25% of the flick
+speed (`js/combat.js` `releaseGrab`), and thrown bodies hit other foes. That release also marks the Hurl
+tip as seen (`tutorialDone('hurl')` fires on any release faster than 10, Hurl or not).
+
 **Current behaviour** - The spell is bought in the Cathedral, which shows a small looping scene and a
 one-line gesture description (`js/ui.js` spell details, `js/spellscenes.js`). Teaching happens in the
 next live battle: a one-or-two-word hint, a ghost gesture over the nearest enemy, the spell icon
@@ -38,10 +61,23 @@ pulsing and the world slowed to 40% (`js/ui.js` `tutorialHint`, `js/combat.js` u
   pull it off a second time.
 - **Status:** open. The training scene above replaces this.
 
+### Throwing works before Hurl is learned
+- **Intended:** throwing belongs to Hurl.
+- **Actual:** Grasp can already throw weakly (see Grasp and Hurl above), so Hurl feels like a
+  small upgrade, and its tip can be marked as seen before the player owns it.
+- **Status:** open.
+
+### Cooldowns are never explained
+- **Actual:** only a wordless clock icon (`js/ui.js` `onCooldown`).
+- **Player impact (observed):** a player didn't understand that spells are on a cooldown.
+- **Status:** open.
+
 ## Open questions and playtests
 
-- **Training scene details** - what counts as passing, what happens on repeated failure, and
-  what each spell's scene contains. *(Under discussion.)*
+- **Training scene details** - how many successful casts count as passing (proposal: 3), and what each
+  spell's scene contains.
+- **Grasp vs. Hurl** - either remove the throw from Grasp, or keep it and make Hurl much stronger.
+- **How to explain cooldowns** - for example, a cooldown lesson inside the first training scene.
 - **The wager should change the mechanics of the game**, not just the payout. Today, a won wager
   returns 10% / 25% / 50% essence profit, and the big ×1.5 / ×2.5 / ×5 multiplier applies to the Lord's
   satisfaction. Each tier also adds 1–3 extra foes per wave and makes enemies stronger (`js/game.js` `wagerTier`,
