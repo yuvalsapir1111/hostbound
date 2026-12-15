@@ -194,6 +194,15 @@ export const ENEMIES = {
   ghoul:  { name: 'Ghoul',     hp: 30,  dmg: 7,  speed: 3.8, range: 1.2, cd: 0.9,  weight: 'light', xp: 3, plunder: 1, scale: 0.85, weapon: 'claws', armor: 0, hunch: true },
   knight: { name: 'Templar',   hp: 115, dmg: 12, speed: 1.6, range: 1.7, cd: 1.5,  weight: 'heavy', xp: 8, plunder: 6, scale: 1.12, weapon: 'sword', armor: 0.4, shield: true },
   brute:  { name: 'Brute',     hp: 150, dmg: 17, speed: 1.4, range: 1.9, cd: 1.9,  weight: 'heavy', xp: 9, plunder: 6, scale: 1.35, weapon: 'maul', armor: 0.1 },
+  // late game: the bug-humans. `from` is the year they start to appear (earlier on harder jobs), `cost` their share of a wave
+  locust: { name: 'Locust-Child', hp: 22, dmg: 5, speed: 4.9, range: 1.1, cd: 0.7, weight: 'light', xp: 2, plunder: 1, scale: 0.8, weapon: 'claws', armor: 0, hunch: true, from: 25, cost: 0.6, bug: true,
+            lore: 'Comes in swarms. Fast and fragile.' },
+  mantis: { name: 'Mantis-Penitent', hp: 75, dmg: 15, speed: 2.8, range: 1.9, cd: 1.3, weight: 'light', xp: 6, plunder: 3, scale: 1.1, weapon: 'claws', armor: 0.1, from: 45, cost: 1.6, bug: true, lunge: true,
+            lore: 'Waits, then lunges across the ground with both scythes.' },
+  wasp:   { name: 'Wasp-Cantor', hp: 45, dmg: 7, speed: 2.6, range: 10, cd: 2.6, weight: 'light', xp: 6, plunder: 3, scale: 0.95, weapon: 'claws', armor: 0, ranged: true, flying: true, from: 35, cost: 3, bug: true,
+            lore: 'Flies out of reach and spits acid. Swoops low now and then: hit it then, or pull it down.' },
+  beetle: { name: 'Carapace Brother', hp: 230, dmg: 18, speed: 1.2, range: 1.8, cd: 2.0, weight: 'heavy', xp: 12, plunder: 8, scale: 1.3, weapon: 'maul', armor: 0.2, from: 70, cost: 3.5, bug: true, shell: true,
+            lore: 'Its shell turns blows from the front. Strike its back, or knock it down.' },
 };
 
 export const BOSSES = {

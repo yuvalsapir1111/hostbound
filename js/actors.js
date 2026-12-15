@@ -4,7 +4,8 @@ import { R, toon, inked } from './render.js';
 import { addGib, blood, organs, guts, decal } from './fx.js';
 import { TUNE } from './data.js';
 import { emblem, rag } from './textures.js';
-import { dressBody } from './puppet.js';
+import { dressBody, PUPPET } from './puppet.js';
+import { dressBug, BUG_TINT } from './bugs.js';
 import { dressPuppetGear } from './gearlook.js';
 import { dressHostFrames, animateFrames } from './hostart.js';
 
@@ -543,10 +544,17 @@ export function makeEnemyBody(type, world, extra = {}) {
     case 'ghoul': o = { ...base, head: 'skull', weapon: 'claws', skin: 0x8a9a86, cloth: 0x3a4436, cloth2: 0x2a3026, hunch: true, bulk: 0.85 }; break;
     case 'knight': o = { ...base, head: 'helm', weapon: Math.random() < 0.5 ? 'sword' : 'spear', armor: true, shield: Math.random() < 0.5, cloth: 0x55585a, bulk: 1.15, tabard: '#6e1a1a', emblem: world.id === 'oruth' ? 'bell' : 'cross', cape: '#4a1414', capeLen: 0.7 }; break;
     case 'brute': o = { ...base, head: 'bare', weapon: 'maul', bulk: 1.45, skin: 0x9c8672, cloth: 0x3b3027, headSize: 0.85 }; break;
+    // the bug-humans (late game): a borrowed body tinted like chitin, with insect parts from bugs.js
+    case 'locust': o = { ...base, head: 'bare', weapon: 'claws', skin: 0x9a8a5a, cloth: 0x5a4a2a, bulk: 0.8, hunch: true }; break;
+    case 'mantis': o = { ...base, head: 'skull', weapon: 'claws', skin: 0x8aa070, cloth: 0x3a4a2a, bulk: 0.95, hunch: true, tall: 1.15 }; break;
+    case 'wasp': o = { ...base, head: 'skull', weapon: 'claws', skin: 0xb09a60, cloth: 0x3a2a14, bulk: 0.85 }; break;
+    case 'beetle': o = { ...base, head: 'bare', weapon: 'maul', bulk: 1.5, skin: 0x5a6478, cloth: 0x22262e, headSize: 0.85 }; break;
     default: o = base;
   }
+  if (BUG_TINT[type] && !PUPPET.has(type)) o.tint = BUG_TINT[type];
   const body = new Body({ ...o, ...extra });
   dressBody(body, type);
+  if (BUG_TINT[type]) dressBug(body, type, PUPPET.has(type));
   return body;
 }
 

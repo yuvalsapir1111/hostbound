@@ -342,7 +342,13 @@ export class Game {
     const d = o.difficulty;
     const TT = MISSION_TIERS[o.tier || (o.decree ? "decree" : "medium")];
     const waveCount = o.small ? 1 : randi(TT.waves[0], TT.waves[1]);
-    const mix = T.mix || w.roster;
+    // late game: the bug-humans join every roster from their year (earlier on harder jobs), slowly growing in number
+    const mix = { ...(T.mix || w.roster) };
+    if (!r.tutorial) for (const [k, E] of Object.entries(ENEMIES)) {
+      if (!E.from) continue;
+      const since = r.year + d * 4 - E.from;
+      if (since >= 0) mix[k] = (mix[k] || 0) + { locust: 2, mantis: 1.2, wasp: 0.8, beetle: 0.7 }[k] * Math.min(1.2, 0.4 + since / 50);
+    }
     const waves = [];
     for (let i = 0; i < waveCount; i++) {
       let budget = (3.6 + d * 1.5 + r.year / 45 + i * 1.4) * TUNE.enemyCount * Math.sqrt(TUNE.difficulty) * Math.sqrt(T.countMul || 1) * (TT.size || 1);
@@ -351,8 +357,10 @@ export class Game {
       const list = [];
       let guard = 0;
       while (budget > 0.5 && guard++ < 60) {
-        const tpe = weighted(mix, (k) => ENEMIES[k] && (r.tutorial && r.missionsDone < 2 ? ENEMIES[k].weight === 'light' && k !== 'archer' : r.tutorial && r.missionsDone < 5 ? ENEMIES[k].weight === 'light' : true));
-        const cost = ENEMIES[tpe].weight === 'heavy' ? 3 : 1;
+        // flyers come few at a time: at most 2 in a wave (1 before year 80)
+        const flyCap = r.year >= 80 ? 2 : 1;
+        const tpe = weighted(mix, (k) => ENEMIES[k] && !(ENEMIES[k].flying && list.filter(t => ENEMIES[t].flying).length >= flyCap) && (r.tutorial && r.missionsDone < 2 ? ENEMIES[k].weight === 'light' && k !== 'archer' : r.tutorial && r.missionsDone < 5 ? ENEMIES[k].weight === 'light' : true));
+        const cost = ENEMIES[tpe].cost ?? (ENEMIES[tpe].weight === 'heavy' ? 3 : 1);
         list.push(tpe); budget -= cost;
       }
       waves.push(list);

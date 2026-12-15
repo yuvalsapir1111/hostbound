@@ -378,7 +378,7 @@ export class Battle {
     const foes = this.enemies.filter(e => !e.dead && !(e.ally > 0) && !e.grabbed && !(e.entering > 0.3));
     let target = null, best = 1e9;
     for (const e of foes) {
-      const d = Math.abs(e.pos.x - h.pos.x) + Math.abs(e.pos.z - h.pos.z) * 0.5 + (e.airborne ? 6 : 0);
+      const d = Math.abs(e.pos.x - h.pos.x) + Math.abs(e.pos.z - h.pos.z) * 0.5 + (e.airborne ? 6 : 0) + (e.def?.flying && e.pos.y > 2.4 ? 8 : 0);
       if (d < best) { best = d; target = e; }
     }
     h.target = target;
@@ -413,6 +413,7 @@ export class Battle {
     h.facing = Math.sign(dx) || 1;
     h.pos.z += clamp(target.pos.z - h.pos.z, -1, 1) * dt * 2.5; // always drift onto the target's depth lane
     const reach = h.range * (this.hostData.traits.includes('longArm') ? 1.35 : 1) + (target.weight === 'colossal' ? target.scale * 0.45 : 0);
+    if (target.def?.flying && target.pos.y > 2.4) { h.mode = (this.grab || this.hostCast > 0) ? 'grip' : 'idle'; return; } // out of reach: wait for it to swoop, or pull it down
     if (Math.abs(dx) > reach) {
       h.pos.x += h.facing * h.speed * dt;
       h.pos.z += clamp(target.pos.z - h.pos.z, -1, 1) * dt * 1.5;
@@ -469,6 +470,7 @@ export class Battle {
     }
     if (e.grabbed) { e.mode = 'flail'; return; }
     if (e.airborne) { this.updateAirborne(e, dt); return; }
+    if (e.def?.flying && (e.down > 0 || e.getup > 0 || e.stun > 0) && e.pos.y > 0) e.pos.y = Math.max(0, e.pos.y - 6 * dt); // stunned wings: it drops
     if (e.down > 0) { e.down -= dt; e.mode = 'down'; e.fall = Math.min(1, e.fall + dt * 6); if (e.down <= 0) { e.getup = 0.45; } return; }
     if (e.getup > 0) { e.getup -= dt; e.fall = Math.max(0, e.fall - dt * 3); e.mode = 'stun'; return; }
     e.fall = Math.max(0, e.fall - dt * 4);
@@ -500,18 +502,41 @@ export class Battle {
     e.facing = Math.sign(dx) || e.facing;
     const reach = e.range * e.scale ** 0.5 + (target.weight === 'colossal' ? target.scale * 0.4 : 0);
     const def = e.def || {};
+    if (def.flying) { // hover height and the swoop clock run all the time, spitting or not
+      e.swoopT = (e.swoopT ?? 3 + Math.random() * 3) - dt;
+      if (e.swoopT < 0 && !e.swoop && e.attackT < 0) { e.swoop = true; e.swoopT = 2.2; }
+      else if (e.swoopT < 0 && e.swoop) { e.swoop = false; e.swoopT = 5 + Math.random() * 3; }
+      const want = e.swoop ? 1.1 : 3.6 + Math.sin(this.t * 2.3 + e.id) * 0.35;
+      e.pos.y += (want - e.pos.y) * Math.min(1, dt * (e.swoop ? 4 : 2));
+    }
     if (e.attackT >= 0) {
       e.attackT += dt / Math.max(0.3, e.cd * 0.7);
-      e.mode = def.ranged ? 'shoot' : 'attack';
-      if (!e.hitDone && e.attackT > (def.ranged ? 0.75 : 0.55)) {
+      const shoots = def.ranged && !e.swoop;
+      e.mode = shoots ? 'shoot' : 'attack';
+      if (!e.hitDone && e.attackT > (shoots ? 0.75 : 0.55)) {
         e.hitDone = true;
-        if (def.ranged) this.fireArrow(e, target);
+        if (shoots) this.fireArrow(e, target);
         else if (Math.abs(target.pos.x - e.pos.x) < reach + 0.7 && Math.abs(target.pos.z - e.pos.z) < 2.2) this.enemyHit(e, target);
       }
       if (e.attackT >= 1) { e.attackT = -1; e.attackCd = e.cd * (0.6 + Math.random() * 0.6); }
       return;
     }
     e.attackCd -= dt;
+    // flyers hover out of reach and spit; now and then they swoop low to sting, and can be hit
+    if (def.flying) {
+      const ad = Math.abs(dx);
+      e.mode = 'idle';
+      if (e.swoop) {
+        if (ad > reach) e.pos.x += e.facing * e.speed * 2.2 * dt;
+        else if (e.attackCd <= 0) { e.attackT = 0; e.hitDone = false; }
+      } else {
+        if (ad < 5) e.pos.x -= e.facing * e.speed * dt;
+        else if (ad > 10) e.pos.x += e.facing * e.speed * dt;
+        if (ad >= 2 && ad <= 12 && e.attackCd <= 0) { e.attackT = 0; e.hitDone = false; } // spits even while backing off
+      }
+      e.pos.x = clamp(e.pos.x, -ARENA + 0.6, ARENA - 0.6);
+      return;
+    }
     if (def.ranged) {
       const ad = Math.abs(dx);
       if (ad < 6) { e.pos.x -= e.facing * e.speed * 0.8 * dt; e.mode = 'walk'; e.facing = Math.sign(dx); }
@@ -521,8 +546,13 @@ export class Battle {
       e.pos.x = clamp(e.pos.x, -ARENA + 0.6, ARENA - 0.6);
       return;
     }
+    if (def.lunge) { e.lungeCd = (e.lungeCd ?? 1.5) - dt; if (e.lungeT > 0) e.lungeT -= dt; }
+    if (def.lunge && e.lungeCd <= 0 && Math.abs(dx) > reach && Math.abs(dx) < 5 && !(e.ally > 0)) {
+      e.lungeT = 0.32; e.lungeCd = 3 + Math.random() * 1.5; // it waits, then crosses the gap in one leap
+      line(e.center, e.center.add(V(e.facing * 3, 0, 0)), 0xc8e0a0, 0.06, 0.2);
+    }
     if (Math.abs(dx) > reach) {
-      const sp = e.speed * (e.ally > 0 ? 1.2 : 1);
+      const sp = e.speed * (e.ally > 0 ? 1.2 : 1) * (e.lungeT > 0 ? 4 : 1);
       e.pos.x += e.facing * sp * dt;
       e.mode = 'walk';
     } else if (e.attackCd <= 0) { e.attackT = 0; e.hitDone = false; }
@@ -600,6 +630,10 @@ export class Battle {
     }
     if (e.boss && e.boss.id === 'bellAbbot' && o.cause !== 'impact') dmg *= 0.3;
     if (e.boss && e.boss.vulnerable > 0) dmg *= 1.5;
+    if (e.def?.shell && o.cause === 'melee' && !(e.down > 0) && !e.airborne && Math.sign(o.dir?.x || 0) === -e.facing) {
+      dmg *= 0.3; // the carapace turns blows from the front
+      if (this.t - (e.shellMsg || 0) > 1.2) { floatText(e.center.add(V(0, e.scale * 0.8, 0)), 'SHELL', 'grey'); e.shellMsg = this.t; SFX.clink(); }
+    }
     e.hp -= dmg;
     e.body.setFlash(o.crit ? 1 : 0.7, o.source === 'spell' || o.cause === 'impact' ? 0xc8ffd0 : 0xffffff);
     const dir = o.dir || V(0, 1, 0);
@@ -871,8 +905,22 @@ export class Battle {
     if (e.pos.y < 0.05) e.pos.y = 0.05;
   }
 
+  // a Wasp-Cantor's acid: a glowing glob that arcs down at the target and splashes
+  spitAcid(e, target) {
+    const from = e.center.add(V(e.facing * 0.5, -0.2, 0)), to = target.center;
+    const t = clamp(Math.abs(to.x - from.x) / 11, 0.45, 1.1);
+    const vx = (to.x - from.x) / t, vy = (to.y - from.y + 0.5 * 12 * t * t) / t;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xc8f04a }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: 0xb8ff40, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.setScalar(0.9); m.add(halo);
+    m.position.copy(from); R.fx.add(m);
+    this.arrows.push({ m, vel: V(vx, vy, (to.z - from.z) / t), life: 4, stuck: false, team: e.ally > 0 ? 'host' : 'enemy', dmg: e.dmg, glob: true });
+    SFX.squelch?.(0.6);
+  }
+
   // ---------- arrows ----------
   fireArrow(e, target) {
+    if (e.def?.flying) return this.spitAcid(e, target);
     const from = e.center.add(V(e.facing * 0.4, 0.3, 0));
     const to = target.center;
     const dx = to.x - from.x;
@@ -901,7 +949,9 @@ export class Battle {
         } else if (a.team === 'host') {
           for (const o of this.enemies) if (!o.dead && !(o.ally > 0) && Math.abs(a.m.position.x - o.pos.x) < 0.5 && Math.abs(a.m.position.y - o.center.y) < 1) { this.damage(o, a.dmg * 1.4, { cause: 'melee', dir: V(Math.sign(a.vel.x), 0, 0) }); a.life = 0; break; }
         }
-        if (a.m.position.y <= 0.05) { a.stuck = true; a.m.position.y = 0.1; }
+        if (a.glob && a.life > 0) a.m.rotation.set(0, 0, 0);
+        if (a.m.position.y <= 0.05) { a.stuck = true; a.m.position.y = 0.1; if (a.glob) a.life = 0; }
+        if (a.glob && a.life <= 0) { ring(V(a.m.position.x, 0.1, a.m.position.z), 0xb8ff40, 1.2, 0.3); decal(a.m.position.x, a.m.position.z, 0.5); }
       }
       if (a.life <= 0) { a.m.parent?.remove(a.m); this.arrows.splice(i, 1); }
     }
