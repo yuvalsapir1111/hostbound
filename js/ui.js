@@ -481,18 +481,17 @@ export class UI {
     const g = this.game, h = g.host, w = g.world;
     this.act('tab', (t) => this.openTab(t));
     this.act('leave', () => this.confirmLeave());
-    const art = ART.get('hamlet') || 'assets/bg/hamlet.png';
-    // hotspots in % of the painting (1672 x 941)
-    const SPOTS = [
-      { id: 'leave', l: 0, t: 55, w: 14, h: 25, name: 'The Black Well', verb: 'Leave this body', lx: 7, ly: 54 },
-      { id: 'missions', l: 13.5, t: 41, w: 16.5, h: 34, name: 'Mission Board', verb: 'Fight', lx: 21.5, ly: 40 },
-      { id: 'worm', l: 31, t: 12, w: 19, h: 50, name: 'Cathedral of the Lord', verb: 'Grow the worm: spells and passives', lx: 40, ly: 24 },
-      { id: 'weaponsmith', l: 49, t: 38, w: 13.5, h: 35, name: SELLERS.weaponsmith.name, verb: SELLERS.weaponsmith.verb, lx: 55.5, ly: 37 },
-      { id: 'armourer', l: 62.5, t: 38, w: 10.5, h: 35, name: SELLERS.armourer.name, verb: SELLERS.armourer.verb, lx: 67.5, ly: 47 },
-      { id: 'advisors', l: 73, t: 42, w: 11, h: 33, name: 'Advisor Shrine', verb: 'Pay the dead for truths', lx: 78.5, ly: 41 },
-      { id: 'ledger', l: 84.5, t: 2, w: 15.5, h: 46, name: 'The Scriptorium', verb: 'Your goal', lx: 91.5, ly: 22 },
-      { id: 'apothecary', l: 84.5, t: 48, w: 15.5, h: 27, name: SELLERS.apothecary.name, verb: SELLERS.apothecary.verb, lx: 92, ly: 52 },
-    ];
+    // the painting and where its places are come from assets/town/*-layout.json (see docs/town-art-spec.md);
+    // the words are the game's own. Without a layout file the built-in one for the first painting is used.
+    const LAY = ART.townLayout || DEFAULT_TOWN;
+    const art = LAY.image || ART.get('hamlet') || 'assets/bg/hamlet.png';
+    const TXT = {
+      leave: ['The Black Well', 'Leave this body'], missions: ['Mission Board', 'Fight'], worm: ['Cathedral of the Lord', 'Grow the worm: spells and passives'],
+      weaponsmith: [SELLERS.weaponsmith.name, SELLERS.weaponsmith.verb], armourer: [SELLERS.armourer.name, SELLERS.armourer.verb], apothecary: [SELLERS.apothecary.name, SELLERS.apothecary.verb],
+      advisors: ['Advisor Shrine', 'Pay the dead for truths'], ledger: ['The Scriptorium', 'Your goal'],
+    };
+    const SPOTS = Object.entries(LAY.spots).filter(([id]) => TXT[id]).map(([id, p]) => ({ id, l: p.rect[0], t: p.rect[1], w: p.rect[2], h: p.rect[3], lx: p.label[0], ly: p.label[1], name: TXT[id][0], verb: TXT[id][1] }));
+    const TW = LAY.tower || DEFAULT_TOWN.tower;
     // tutorial: places the worm doesn't need yet stay shut in fog; newly opened ones pulse until used
     const TAG = { missions: 'Fight', worm: 'Learn', weaponsmith: 'Weapons', armourer: 'Armour', apothecary: 'Potions', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
     // the one place to go next, on the first run: a big bouncing arrow
@@ -504,13 +503,13 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       : `<div class="hshut" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%"></div>`).join('');
     // the Tower: its own building, open from year 10, shut for a while after a death inside
     const tWait = g.towerWait(), tOpen = tWait === 0;
-    const towerSpot = `<div class="tower-spot ${tOpen ? 'open' : 'shut'}" data-act="towerSpot" data-tip="${tOpen ? 'Climb for big prizes' : `Opens in ${tWait} years`}" style="left:17.5%;top:7%;width:11%;height:30%">${towerArt(tOpen)}${tOpen ? '' : `<div class="tw-wait">${GLYPH.lock}<b>${tWait}</b>${GLYPH.hourglass}</div>`}</div>
-      <div class="hlabel tower-label" style="left:23%;top:2.5%"><div class="hn plaque">${g.run.tutorial ? 'Tower' : 'The Tower'}</div></div>`;
+    const towerSpot = `<div class="tower-spot ${tOpen ? 'open' : 'shut'}" data-act="towerSpot" data-tip="${tOpen ? 'Climb for big prizes' : `Opens in ${tWait} years`}" style="left:${TW.rect[0]}%;top:${TW.rect[1]}%;width:${TW.rect[2]}%;height:${TW.rect[3]}%">${TW.drawn === false ? '' : towerArt(tOpen)}${tOpen ? '' : `<div class="tw-wait">${GLYPH.lock}<b>${tWait}</b>${GLYPH.hourglass}</div>`}</div>
+      <div class="hlabel tower-label" style="left:${TW.label[0]}%;top:${TW.label[1]}%"><div class="hn plaque">${g.run.tutorial ? 'Tower' : 'The Tower'}</div></div>`;
     requestAnimationFrame(() => this.fitLabels()); document.fonts?.ready.then(() => this.fitLabels()); setTimeout(() => this.fitLabels(), 1300); // again once the title font has loaded and the painting has settled
     this.act('towerSpot', () => { if (g.towerWait() > 0) { SFX.fizzle?.(); const el = this.root.querySelector('.tower-spot'); el?.classList.remove('shake'); void el?.offsetWidth; el?.classList.add('shake'); return; } this.panelTower(); });
     const navBtn = (id, label) => open(id) ? `<button class="${coach(id) ? 'coach' : ''}" data-act="tab" data-arg="${id}">${label}</button>` : '';
     const img = portrait(h, w, g.run.parasite);
-    this.root.innerHTML = `<div class="hamlet-wrap"><div class="hamlet" style="background-image:url('${art}')">
+    this.root.innerHTML = `<div class="hamlet-wrap"><div class="hamlet ${SPOTS_DEBUG ? 'spots-debug' : ''}" style="background-image:url('${art}');aspect-ratio:${LAY.width || 1672} / ${LAY.height || 941}">
         <div class="h-eye"></div><div class="h-fog"></div><div class="h-fog b"></div>
         ${spots}
         ${towerSpot}
@@ -531,6 +530,13 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       ${open("leave") ? `<button class="leave-btn ${coach("leave") ? "coach" : ""}" style="pointer-events:auto" data-act="leave">Leave this body</button>` : ""}
     </div>`;
     this.refreshTown();
+    if (SPOTS_DEBUG) {
+      const H = this.root.querySelector('.hamlet'), out = document.createElement('div'); out.className = 'spots-readout'; this.root.appendChild(out);
+      for (const sp of [...SPOTS, { id: 'tower', l: TW.rect[0], t: TW.rect[1], w: TW.rect[2], h: TW.rect[3], lx: TW.label[0], ly: TW.label[1] }]) {
+        H.insertAdjacentHTML('beforeend', `<div class="spot-box" style="left:${sp.l}%;top:${sp.t}%;width:${sp.w}%;height:${sp.h}%"><b>${sp.id}</b></div><div class="spot-dot" style="left:${sp.lx}%;top:${sp.ly}%"></div>`);
+      }
+      H.addEventListener('mousemove', (e) => { const r = H.getBoundingClientRect(); out.textContent = `x ${((e.clientX - r.left) / r.width * 100).toFixed(1)}%  y ${((e.clientY - r.top) / r.height * 100).toFixed(1)}%`; });
+    }
   }
   refreshTown() {
     const el = $('#town-plaques');
@@ -1258,6 +1264,20 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
 }
 
 // The Tower on the town painting: a dark spire in the mist behind the smithy. Lit windows when open, chains when shut.
+// the built-in layout for assets/bg/hamlet.png; the same numbers live in assets/town/hamlet-layout.json
+const DEFAULT_TOWN = {
+  image: 'assets/bg/hamlet.png', width: 1672, height: 941,
+  spots: {
+    leave: { rect: [0, 55, 14, 25], label: [7, 54] }, missions: { rect: [13.5, 41, 16.5, 34], label: [21.5, 40] },
+    worm: { rect: [31, 12, 19, 50], label: [40, 24] }, weaponsmith: { rect: [49, 38, 13.5, 35], label: [55.5, 37] },
+    armourer: { rect: [62.5, 38, 10.5, 35], label: [67.5, 47] }, advisors: { rect: [73, 42, 11, 33], label: [78.5, 41] },
+    ledger: { rect: [84.5, 2, 15.5, 46], label: [91.5, 22] }, apothecary: { rect: [84.5, 48, 15.5, 27], label: [92, 52] },
+  },
+  tower: { rect: [17.5, 7, 11, 30], label: [23, 2.5], drawn: true },
+};
+// open the game with ?townspots to see every clickable place outlined, and the pointer's position in % (for lining up a new painting)
+const SPOTS_DEBUG = typeof location !== 'undefined' && /[?&]townspots/.test(location.search);
+
 function towerArt(open) {
   const win = (x, y) => `<rect x="${x}" y="${y}" width="6" height="11" rx="3" fill="${open ? '#ff5a2a' : '#1a1414'}" ${open ? 'filter="url(#twGlow)"' : ''}/>`;
   const rows = [52, 82, 112, 142, 172, 202, 232];

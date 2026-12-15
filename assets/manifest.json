@@ -1,6 +1,7 @@
 {
   "town": "assets/bg/town.png",
   "hamlet": "assets/bg/hamlet.png",
+  "town_layout": "assets/town/hamlet-layout.json",
   "bg_vhal": "assets/bg/vhal.png",
   "bg_kharn": "assets/bg/kharn.png",
   "bg_gallow": "assets/bg/gallow.png",
