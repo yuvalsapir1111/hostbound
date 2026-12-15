@@ -40,10 +40,10 @@ export const HOSTART = {
     try { const r = await fetch('assets/hosts/manifest.json', { cache: 'no-store' }); if (!r.ok) return; man = await r.json(); } catch (e) { return; }
     const loader = new THREE.TextureLoader();
     const tex = (src) => new Promise((res) => loader.load(src, (t) => { t.colorSpace = THREE.SRGBColorSpace; res(t); }, undefined, () => res(null)));
-    const ext = man.ext || 'png';
+    const ext = man.ext || 'png', q = man.v ? `?v=${man.v}` : ''; // bump man.v when art is replaced under the same name
     await Promise.all([
-      ...(man.layers || []).map(async (n) => { const t = await tex(`assets/hosts/${n}.${ext}`); if (t) this.layers[n] = { tex: t }; }),
-      ...(man.weaponSheets || []).map(async (id) => { const t = await tex(`assets/hosts/wsheet_${id}.${ext}`); if (t) this.wsheets[id] = { tex: t }; }),
+      ...(man.layers || []).map(async (n) => { const t = await tex(`assets/hosts/${n}.${ext}${q}`); if (t) this.layers[n] = { tex: t }; }),
+      ...(man.weaponSheets || []).map(async (id) => { const t = await tex(`assets/hosts/wsheet_${id}.${ext}${q}`); if (t) this.wsheets[id] = { tex: t }; }),
       ...(man.sheets || []).map(async (n) => { const t = await tex(`assets/hosts/${n}.png`); if (t) this.sheets[n] = { tex: t }; }),
       ...Object.entries(man.weapons || {}).map(async ([k, w]) => { const t = await tex(`assets/hosts/${w.file}`); if (t) this.weapons[k] = { tex: t, w: t.image.width, h: t.image.height, grip: w.grip || [t.image.width / 2, t.image.height / 2] }; }),
       ...(man.anchors || []).map(async (b) => { try { const r = await fetch(`assets/hosts/${b}.json`); if (r.ok) this.anchors[b] = await r.json(); } catch (e) { /* no hand points: no weapon layer */ } }),

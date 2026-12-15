@@ -76,7 +76,15 @@
   "robed_wsheet_cleaver",
   "robed_wsheet_oldSpear",
   "robed_wsheet_pike",
-  "robed_wsheet_rustSword"
+  "robed_wsheet_rustSword",
+  "broad_wsheet_rustSword",
+  "broad_wsheet_woodAxe",
+  "broad_wsheet_oldSpear",
+  "broad_wsheet_cleaver",
+  "broad_wsheet_pike",
+  "broad_wsheet_longsword",
+  "broad_wsheet_bloodDrinker",
+  "broad_wsheet_maul"
  ],
  "weaponSheets": [
   "rustSword",
@@ -90,5 +98,6 @@
  ],
  "sheets": [],
  "weapons": {},
- "anchors": []
+ "anchors": [],
+ "v": "20261215b"
 }

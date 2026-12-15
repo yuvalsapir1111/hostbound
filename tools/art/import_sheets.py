@@ -19,6 +19,14 @@ def key(path, weapon=False):
         r, g, b = a[..., 0], a[..., 1], a[..., 2]
         skin = (r > 115) & (r - b > 30) & (g > 70) & (r - g > 12) & (r - g < 85) & (g - b > 5)
         if os.environ.get('HAND') == 'keep': skin[:] = False  # sheets painted with the host's own grey hand: keep it
+        # text labels Gemini sometimes writes in a cell's top-left corner ("Idle", "Walk"): small bright islands there go
+        lab_t, n_t = ndimage.label(ndimage.binary_dilation(m > 150, iterations=2))
+        for i_t, sl in enumerate(ndimage.find_objects(lab_t) if n_t else []):
+            if sl is None: continue
+            y0, y1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
+            if y0 // CH == (y1 - 1) // CH and x0 // CW == (x1 - 1) // CW and y1 - y0 < 50 and y0 % CH < 50 and x0 % CW < 140 and x0 % CW + (x1 - x0) < 160:
+                a = a.copy(); a[sl][lab_t[sl] == i_t + 1] = 0
+        m = a.max(axis=2)
         skin = ndimage.binary_closing(ndimage.binary_opening(skin, iterations=1), iterations=3)
         lab, n = ndimage.label(skin)
         if n: skin = np.isin(lab, np.where(ndimage.sum(skin, lab, range(1, n + 1)) > 150 * (W / 832) ** 2)[0] + 1)  # hands, not specks on wood

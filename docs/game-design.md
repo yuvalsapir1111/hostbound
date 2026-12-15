@@ -300,6 +300,11 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
 - All three builds play painted frame-by-frame bodies, with nearly every armour piece and all 8 weapons painted in.
 - The cut-out puppet is now only the fallback.
 - What is still borrowed or missing is listed in [host-art-spec.md](host-art-spec.md).
+- **Weapons held in the hand (December 15):** 22 of the 24 per-build weapon sheets are in. Each weapon is painted in
+  the host's own grey hand, frame by frame, so it swings with the arm, rises in the wind-up and drops to the ground
+  on death. Only `lean` and `robed` longsword still use the older sheet with no hand. Status and the one suggested
+  redo are in [weapon-art-ask.md](weapon-art-ask.md). Art is loaded with `?v=` from `manifest.json` (`v`), so bump it
+  when a sheet is replaced under the same name.
 
 **Built (engine side)**
 - `js/hostart.js` plays layered frame sheets from `assets/hosts/`: body, then feet, legs, chest, shoulders, head,

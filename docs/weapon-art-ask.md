@@ -1,5 +1,25 @@
 # Art request: weapons held in the host's own hand
 
+## Status (December 15)
+
+22 of the 24 sheets arrived (Gemini chat "Hostbound Art Overhaul") and are in the game, imported with
+`HAND=keep python3 tools/art/import_sheets.py` (the importer now also wipes text labels such as "Idle" that Gemini
+wrote in cell corners).
+
+| Build | In the game | Still missing |
+|---|---|---|
+| broad | all 8 (`broad_wsheet_*`) | none |
+| lean | 7 | `lean_wsheet_longsword` (the old sheet with no hand is still used) |
+| robed | 7 | `robed_wsheet_longsword` (the old sheet with no hand is still used) |
+
+**Worth a redo if there is time:** on the broad build's one-handed weapons (rustSword, woodAxe, cleaver, longsword,
+bloodDrinker) Gemini painted the hand as a big pale fist with a forearm cut off at the elbow. It sits on the body's
+own hand and moves with it, but it reads as an oversized gauntlet. Ask again for "only the closed fist, no forearm,
+the same size as the body's own hand". The lean and robed sheets, and the two-handed broad weapons (oldSpear, pike,
+maul), fit well.
+
+---
+
 **What this replaces:** the 24 weapon sheets in the game now (8 shared ones for broad, 8 each for lean and robed).
 
 **Why:** those sheets were painted apart from the bodies. The weapon sits in one fixed spot while the body's arm
