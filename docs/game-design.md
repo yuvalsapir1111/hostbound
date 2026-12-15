@@ -356,6 +356,61 @@ tier of everything stays cheap; everything past it costs much more.
   tutorial's first essence can still buy a weapon. The top pieces are now long goals: Gravel Maul 870, Blood-Drinker
   730, Templar Longsword 625, Great Helm 585.
 
+### Leech (reworked December 15)
+
+An upward swipe hooks a **blood line** into up to 3 foes on the line (5 at tier 2). Each line lasts 7 seconds (9 at
+tier 2): it drains the foe a little every half second and the host regenerates 1% of its health per second per line
+(1.4% at tier 2). A line breaks when its foe dies or is more than 16 m away; recasting on a linked foe renews its
+line. Tier 3: a foe that dies while linked gives 5 essence. Recharge 10 s. Compared with the old burst, the total heal
+is a little lower but spread out, so the host keeps fighting while it drinks.
+
+### Smite (reworked December 15)
+
+A zigzag calls the Eye's green lightning. A thin column of light marks the spot for about 0.4 s, then the strike
+lands. It comes with jagged bolts, a burst of light, a long hit-stop, a camera punch and a heavy shake. It deals 55–85
+damage, more at the centre, and 40 to bosses.
+- **Foes it kills** are blown apart upward, with limbs and organs flying.
+- **Survivors** are thrown high into the air, lose a limb (heavies half the time), and are stunned for 1.8 s (2.8 s
+  at tier 2).
+- **Green fire** licks the ground for a moment after the strike.
+- **Tiers:** tier 2 widens the strike; tier 3 adds two more strikes either side.
+
+### Vortex: a control spell (December 15)
+
+The Vortex lifts foes and holds them helpless, spinning and stunned, so the host and other spells can finish them.
+- It grinds only about 5 damage a second.
+- Bodies spinning in it don't crash-damage each other any more. That collision damage was what made it so deadly.
+  A body thrown into the whirl still crashes as normal.
+- It shreds only corpses.
+- On release, foes drop out stunned for 1.4 s (2 s at tier 2).
+- Tier 3's burst deals 20 damage and stuns everyone near for 2.5 s.
+- Its contract now asks to *catch* foes in the Vortex instead of killing them with it.
+
+### Lord's boons: at most one per win
+
+Favour can cross several boon marks in one mission. Only one boon is offered per win, and none while one is still
+waiting to be taken. The leftover favour carries over to the next win.
+
+### Cathedral layout
+
+The skill tree, the selected gift and the passives fit on one screen with no scrolling. The passives are a slim
+column on the right, each one line with its rank and price.
+
+### Late-game enemies: the bug-humans (December 15)
+
+Four bug-human hybrids join every world's roster as the years pass, earlier on harder jobs. They come in slowly and
+make up about a third of a late wave at most (`from`, `cost` in `ENEMIES`, the mix in `Game.makeMission`).
+
+| Enemy | From year | Role |
+|---|---|---|
+| **Locust-Child** | 25 | A swarm: fast, fragile, cheap (0.6 of a wave slot). |
+| **Mantis-Penitent** | 45 | Waits, then lunges about 4 m in one leap with its scythes, every 3–4.5 s. |
+| **Wasp-Cantor** | 35 | Flies at about 3.6 m, out of sword reach, and spits arcing acid globs. Every 5–8 s it swoops to 1.1 m for about 2 s to sting: that is when the host can hit it. Grasp, Hurl, Smite and the Vortex reach it at any height, and when stunned it drops to the ground. The host doesn't chase it while it is high. At most 1 per wave (2 from year 80). |
+| **Carapace Brother** | 70 | Heavy. Its shell cuts melee blows from the front to 30%: hit its back, knock it down (Ground), or use spells. |
+
+The art is borrowed for now: human enemy sheets tinted like chitin, plus insect parts drawn in code (`js/bugs.js`).
+The painted sheets are requested in `docs/enemy-art-ask.md`.
+
 ### Battle props
 
 Kegs and stones in the lane stand a step nearer the camera than the fighters (`PropBody.zOff`), so hosts and foes
