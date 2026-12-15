@@ -512,6 +512,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     this.root.innerHTML = `<div class="hamlet-wrap"><div class="hamlet ${SPOTS_DEBUG ? 'spots-debug' : ''}" style="background-image:url('${art}');aspect-ratio:${LAY.width || 1672} / ${LAY.height || 941}">
         <div class="h-eye"></div><div class="h-fog"></div><div class="h-fog b"></div>
         ${spots}
+        ${Object.entries(LAY.signs || {}).filter(([id]) => open(id)).map(([id, [x, y]]) => `<div class="shop-sign" style="left:${x}%;top:${y}%"><svg viewBox="0 0 54 54">${SHOP_SIGN[id] || ''}</svg></div>`).join('')}
         ${towerSpot}
       </div></div>
       <div class="screen pass">
@@ -1274,6 +1275,13 @@ const DEFAULT_TOWN = {
     ledger: { rect: [84.5, 2, 15.5, 46], label: [91.5, 22] }, apothecary: { rect: [84.5, 48, 15.5, 27], label: [92, 52] },
   },
   tower: { rect: [17.5, 7, 11, 30], label: [23, 2.5], drawn: true },
+  signs: { weaponsmith: [54.5, 46], armourer: [70.5, 52], apothecary: [96, 60] },
+};
+// hanging shop signs, for a painting that doesn't show which seller is which
+const SHOP_SIGN = {
+  weaponsmith: '<path d="M14 40 L40 14 M40 40 L14 14" stroke="#d6d4cc" stroke-width="4" stroke-linecap="round"/><path d="M12 36 L18 42 M36 42 L42 36" stroke="#b89a52" stroke-width="4" stroke-linecap="round"/>',
+  armourer: '<path d="M15 34 C15 18 39 18 39 34 L39 42 L15 42 Z" fill="#a9a59a" stroke="#2a1a14" stroke-width="2"/><rect x="15" y="29" width="24" height="4" fill="#2a1a14"/><rect x="25.5" y="29" width="3" height="13" fill="#b89a52"/>',
+  apothecary: '<path d="M22 12 H32 V22 L40 38 C42 43 38 45 34 45 H20 C16 45 12 43 14 38 L22 22 Z" fill="#2c5a3a" stroke="#2a1a14" stroke-width="2"/><path d="M16 36 H38 L40 40 C41 43 38 44 34 44 H20 C16 44 13 43 14 40 Z" fill="#7dff8f" opacity="0.8"/><rect x="21" y="9" width="12" height="4" fill="#6b4a2a"/>',
 };
 // open the game with ?townspots to see every clickable place outlined, and the pointer's position in % (for lining up a new painting)
 const SPOTS_DEBUG = typeof location !== 'undefined' && /[?&]townspots/.test(location.search);

@@ -179,7 +179,13 @@ mission. The Tonic cures plague for good.
 - **The Armourer** (the right half of the smithy) sells all armour, with tabs: Helmets, Pauldrons, Chestplates, Leggings, Footwear.
   It opens after mission 3.
 - **The Apothecary** (the shop under the Scriptorium tower) sells potions. It opens after mission 5.
-Each one shows a picture card the first time it opens on the first run. Gear counts toward
+Each one shows a picture card the first time it opens on the first run.
+
+**The town picture (built)** - Where each place sits on the painting is now data (`assets/town/*-layout.json`, chosen by
+`town_layout` in `assets/manifest.json`). Until the new painting exists, the current one has small hanging signs (crossed
+swords, helmet, flask) drawn by the game, so the three sellers read apart.
+- The full brief for the new painting is in [town-art-spec.md](town-art-spec.md), and its layout file is ready.
+- Open the game with `?townspots` to see every click area outlined while lining a painting up. Gear counts toward
 the host's strength when missions scale. In battle, the bought weapon shows (the puppet already draws each weapon kind) and a
 bought helmet switches the puppet to its helmed head. Other pieces don't show in battle yet (see the question about gear art).
 
