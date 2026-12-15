@@ -3,6 +3,25 @@
 This is a list of the art to ask Gemini for next. Everything listed here already works in the game: a missing piece
 borrows another build's sheet, so nothing is broken while you work on it. Each item comes with a prompt to paste.
 
+## Round 2 results (December 15): only 4 sheets left
+
+**In the game now (26 sheets):**
+- The 9 robed pieces and `broad_sabatons`. All fit their bodies well.
+- All 16 lean and robed weapon sheets. Gemini painted big pink human hands on 8 of them, so I removed the hands by
+  colour, and each weapon now sits close to the host's own hand.
+
+**Rejected, so the old versions stay in the game (please ask again):**
+
+| Asset | What went wrong | Add to the prompt |
+|---|---|---|
+| `broad_runners`, `lean_runners` | Drawn about twice the body's size and not lined up with the feet. Instead of 2 sheets there were 4 boot images, none of them named. | "Trace over the feet in the body sheet I uploaded. The boots must be exactly the size of those feet, in the same place in every frame. One image per name." |
+| `lean_thornCrown` | Gemini drew a black line drawing of a head under the crown, and the crown is far too big. | "Only the crown, no head outline or guide lines. It must fit tightly on the head in the uploaded lean body sheet, the same size as that head." |
+| `lean_spikedPauldrons` | A white body silhouette is painted under the pauldrons. | "Only the two pauldrons, on black. No body, no silhouette, no skin." |
+
+These four aren't urgent: the game uses the older versions in the meantime.
+
+**For future weapon sheets:** ask for "no hand, only the weapon", or a hand in the host's grey-green skin colour.
+
 **Reference files to upload to Gemini** (in `assets/hosts/reference/`, at the size and on the black background
 Gemini uses):
 - `broad_body_ref.png`, `lean_body_ref.png`, `robed_body_ref.png`: each body sheet. Upload the right one with

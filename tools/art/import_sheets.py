@@ -11,10 +11,21 @@ from scipy import ndimage
 
 W, H, CW, CH, FEET, CX = 1536, 2304, 256, 384, 372, 128
 
-def key(path):
+def key(path, weapon=False):
     im = Image.open(path).convert('RGB').resize((W, H), Image.LANCZOS)
     a = np.asarray(im).astype(np.int16)
     m = a.max(axis=2)
+    if weapon:  # weapon sheets: drop painted pink human hands (the host's own hand is on the body) and cell frame lines
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        skin = (r > 115) & (r - b > 30) & (g > 70) & (r - g > 12) & (r - g < 85) & (g - b > 5)
+        skin = ndimage.binary_closing(ndimage.binary_opening(skin, iterations=1), iterations=3)
+        lab, n = ndimage.label(skin)
+        if n: skin = np.isin(lab, np.where(ndimage.sum(skin, lab, range(1, n + 1)) > 150 * (W / 832) ** 2)[0] + 1)  # hands, not specks on wood
+        hand = skin | (ndimage.binary_dilation(skin, iterations=8) & (m < 90))
+        border = np.zeros_like(m, bool)
+        for r_ in range(7): border[max(0, r_ * CH - 5):r_ * CH + 5] = True
+        for c_ in range(7): border[:, max(0, c_ * CW - 5):c_ * CW + 5] = True
+        a = a.copy(); a[hand | border] = 0; m = a.max(axis=2)
     dark = m < 20
     lab, _ = ndimage.label(dark)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
@@ -74,7 +85,7 @@ def main(mapping, src, out):
     for name, file in M.items():
         build = name.split('_')[0]
         dx, dy = offs.get(build, offs.get('broad', (0, 0)))
-        img = shift(key(os.path.join(src, file)), dx, dy)
+        img = shift(key(os.path.join(src, file), weapon='_wsheet_' in name), dx, dy)
         img.save(os.path.join(out, name + '.webp'), 'WEBP', quality=88, method=6)
         print('wrote', name)
 

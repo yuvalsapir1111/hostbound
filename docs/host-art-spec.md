@@ -23,10 +23,11 @@ The sheets generated with Gemini are converted and live in `assets/hosts/` (webp
 |---|---|---|---|
 | body (both arms painted in) | ✔ | ✔ | ✔ |
 | head: leatherCap, sallet, greatHelm, thornCrown | ✔ all | ✔ all | ✔ all |
-| shoulders: padded, iron, spiked, banner | ✔ all | ✔ all | iron, banner (others borrow lean's) |
-| chest: gambeson, hauberk, barbedMail, templarPlate | ✔ all | ✔ all | hauberk, templarPlate (others borrow lean's) |
-| legs: breeches, chausses, splintGreaves | ✔ all | ✔ all | none: borrows lean's (mostly hidden by the robe) |
-| feet: sandals, hobnails, runners, sabatons | sabatons borrows lean's | ✔ all | runners, sabatons (others borrow lean's) |
+| shoulders: padded, iron, spiked, banner | ✔ all | ✔ all | ✔ all |
+| chest: gambeson, hauberk, barbedMail, templarPlate | ✔ all | ✔ all | ✔ all |
+| legs: breeches, chausses, splintGreaves | ✔ all | ✔ all | ✔ all |
+| feet: sandals, hobnails, runners, sabatons | ✔ all (runners come with trousers) | ✔ all (runners come with trousers) | ✔ all |
+| weapon sheets (8 weapons) | ✔ shared set | ✔ own set | ✔ own set |
 
 **Weapons are painted per frame** rather than as one image at a hand point. There is one `wsheet_{weaponId}` per
 weapon on the same 23-frame grid, painted for the broad build and used by all three. A weapon is drawn behind the body
