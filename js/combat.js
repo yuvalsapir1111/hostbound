@@ -631,6 +631,12 @@ export class Battle {
       b.explode(dir, cause === 'boil' ? 11 : 9);
       corpse = false;
       SFX.splatter(1);
+    } else if (cause === 'smite') {
+      b.explode(V(dir.x * 0.5, 1, 0), 15);
+      organs(e.center, 3, V(dir.x * 0.3, 1, 0), 13);
+      blood(e.center, 32, V(0, 1, 0), 14, 2);
+      corpse = false;
+      SFX.splatter(1);
     } else if (cause === 'impact' || cause === 'crash') {
       if (goreRoll) { const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { const l = b.nextLimb(); if (l) b.sever(l, dir.clone().multiplyScalar(6).add(V(0, 5, 0))); } }
       if (dmg > 45) { b.splitTorso(dir.clone().multiplyScalar(5).add(V(0, 6, 0))); corpse = false; }
@@ -764,7 +770,8 @@ export class Battle {
     e.mode = 'flail';
     const sp = e.vel.length();
     // collide with other actors (bonecrash)
-    if (sp > 7 && !e.weakToss && !e.spent) {
+    // (bodies spinning in a Vortex only jostle: they don't crash into each other, or it becomes a blender)
+    if (sp > 7 && !e.weakToss && !e.spent && !(this.t - (e.whirlT ?? -9) < 0.3)) {
       const eHeavy = e.weight === 'heavy';
       for (const o of this.enemies) {
         if (o === e || o.grabbed || (o.dead && !o.corpse) || o.lastCrash === e.id && this.t - o.lastCrashT < 0.4) continue;
@@ -1337,7 +1344,7 @@ export class Battle {
         const d = c.distanceTo(v.pos);
         if (d > v.radius * 1.6) continue;
         if (e.weight === 'colossal') {
-          if (d < v.radius * 1.2) this.damage(e, 22 * dmgK * dt, { cause: 'vortex', dir: V(0, 1, 0), source: 'spell' });
+          if (d < v.radius * 1.2) { this.damage(e, 4 * dmgK * dt, { cause: 'vortex', dir: V(0, 1, 0), source: 'spell' }); e.vel.x *= 0.9; }
           continue;
         }
         // drag in and spin around
@@ -1348,12 +1355,14 @@ export class Battle {
         e.vel.lerp(toC.normalize().multiplyScalar(pull * 0.6).add(tang.multiplyScalar(pull)), Math.min(1, dt * 5));
         e.vel.y += 26 * dt; // cancel gravity
         e.spin += dt * 12;
-        if (!e.dead) this.damage(e, (e.weight === 'heavy' ? 26 : 34) * dmgK * dt, { cause: 'vortex', dir: tang, source: 'spell' });
-        // shredding near the core
-        if (d < v.radius * 0.55 && v.shredT <= 0) {
+        // a control spell: it holds them helpless and grinds a little; the real harm is what you do to them meanwhile
+        e.whirlT = this.t;
+        if (!e.dead && !e.vortexed && this.contract?.cause === 'vortex') { e.vortexed = true; this.contractKill(e, 'vortex', true); }
+        if (!e.dead) { this.damage(e, (e.weight === 'heavy' ? 4 : 6) * dmgK * dt, { cause: 'vortex', dir: tang, source: 'spell' }); e.stun = Math.max(e.stun || 0, 0.6); e.attackT = -1; }
+        // only the dead are shredded near the core
+        if (e.dead && d < v.radius * 0.55 && v.shredT <= 0) {
           const l = e.body.nextLimb();
           if (l) { e.body.sever(l, tang.clone().multiplyScalar(14).add(V(0, 4, 0)), 22); SFX.rip(); }
-          else if (!e.dead) this.kill(e, 'vortex', tang, 99);
           else if (e.corpse) { e.body.explode(tang, 10); e.corpse = false; }
           blood(c, 25, tang, 12, 1.5);
           if (Math.random() < 0.4) guts(c, tang, 10);
@@ -1367,14 +1376,16 @@ export class Battle {
           ring(v.pos, 0x9dffb0, v.radius * 2.5, 0.6, false);
           for (const e of this.enemies) if (!e.dead && e !== this.host && e.center.distanceTo(v.pos) < v.radius * 1.8) {
             if (e.weight !== 'colossal') { this.launch(e, e.center.sub(v.pos).normalize().multiplyScalar(26)); }
-            this.damage(e, 60 * dmgK, { cause: 'vortex', dir: V(0, 1, 0), source: 'spell' });
+            this.damage(e, 20 * dmgK, { cause: 'vortex', dir: V(0, 1, 0), source: 'spell' });
+            e.stun = Math.max(e.stun || 0, 2.5);
           }
           blood(v.pos, 120, null, 14, 2.5);
           organs(v.pos, 6, null, 12);
           addShake(1);
           SFX.splatter(1);
         } else {
-          for (const e of this.enemies) if (e.airborne && e.center.distanceTo(v.pos) < v.radius * 1.6) e.vel.add(e.center.sub(v.pos).normalize().multiplyScalar(10));
+          // let go: dizzy foes drop out of it and stay stunned a while
+          for (const e of this.enemies) if (e.airborne && e.center.distanceTo(v.pos) < v.radius * 1.6) { e.vel.add(e.center.sub(v.pos).normalize().multiplyScalar(10)); if (!e.dead) e.stun = Math.max(e.stun || 0, v.tier >= 2 ? 2 : 1.4); }
         }
         v.g.parent?.remove(v.g);
         this.vortexes.splice(i, 1);
@@ -1453,26 +1464,59 @@ export class Battle {
     if (!this.has('smite') || !this.ready('smite')) return;
     this.startCd('smite');
     const tier = this.spellTier('smite') || 1;
-    const R = tier >= 2 ? 3.6 : 2.6;
+    const R = tier >= 2 ? 3.8 : 2.8;
+    // a jagged bolt from the sky to the ground, redrawn each flicker
+    const bolt = (x, w, color, dur) => {
+      let p = V(x + (Math.random() - 0.5) * 3, 18, 0);
+      for (let k = 1; k <= 9; k++) {
+        const q = k === 9 ? V(x, 0.1, 0) : V(x + (Math.random() - 0.5) * (2.4 - k * 0.2), 18 - k * 2, 0);
+        line(p, q, color, w, dur); p = q;
+        if (Math.random() < 0.35 && k < 8) { const f = q.clone().add(V((Math.random() - 0.5) * 4, -1.5 - Math.random() * 2, 0)); line(q, f, color, w * 0.45, dur * 0.8); }
+      }
+    };
     const strike = (x) => {
       if (this.result && !this.result.win) return;
-      const top = V(x, 16, 0), foot = V(x, 0.1, 0);
-      line(top, foot, 0xe8ffe8, 0.35, 0.35); line(top, foot, 0x9dffb0, 0.9, 0.5);
-      ring(foot, 0x9dffb0, R * 1.6, 0.5); ring(V(x, 1.2, 0), 0x9dffb0, R, 0.35, false);
-      decal(x, 0, 1.6);
-      R_.spellLight.position.set(x, 4, 3); R_.spellLight.intensity = 60;
-      addShake(0.6); this.hitstop = Math.max(this.hitstop || 0, 0.06);
-      SFX.thud(1); SFX.bell(0.4);
-      for (const o of this.enemies) {
-        if (o.dead || o.grabbed || o.ally > 0 || Math.abs(o.pos.x - x) > R * (o.boss ? 1.4 : 1)) continue;
-        this.damage(o, (o.boss ? 30 : 45) * this.spellMul(), { cause: 'smite', dir: V(Math.sign(o.pos.x - x) || 1, 1, 0), source: 'spell' });
-        if (!o.dead) { o.stun = Math.max(o.stun || 0, o.boss ? 0.6 : tier >= 2 ? 2.6 : 1.6); o.body.setFlash(1, 0x9dffb0); }
-      }
-      for (const p of this.props || []) if (p.prop === 'keg' && Math.abs(p.pos.x - x) < R) this.kegBlast(p);
+      // 1. the warning: the Eye looks down, a column of light narrows on the spot
+      ring(V(x, 0.1, 0), 0x9dffb0, R * 0.6, 0.38);
+      line(V(x, 18, 0), V(x, 0.1, 0), 0x9dffb0, 0.06, 0.38);
+      R_.spellLight.position.set(x, 8, 3); R_.spellLight.intensity = 25;
+      SFX.vortex?.(0.4);
+      setTimeout(() => {
+        if (this.result && !this.result.win) return;
+        // 2. the strike
+        const top = V(x, 18, 0), foot = V(x, 0.1, 0);
+        line(top, foot, 0xffffff, 0.5, 0.25); line(top, foot, 0x9dffb0, 1.5, 0.45); line(top, foot, 0x2f8a46, 3, 0.3);
+        for (let f = 0; f < 4; f++) setTimeout(() => { bolt(x, 0.16, f % 2 ? 0xe8ffe8 : 0x9dffb0, 0.12); R_.spellLight.intensity = 90 - f * 15; }, f * 70);
+        ring(foot, 0xe8ffe8, R * 2.2, 0.55); ring(foot, 0x9dffb0, R * 1.4, 0.4); ring(V(x, 1.4, 0), 0x9dffb0, R * 1.2, 0.35, false);
+        decal(x, 0, 2.2); decal(x - 1, 0.4, 1.2); decal(x + 1, -0.3, 1.2);
+        R_.spellLight.position.set(x, 4, 3); R_.spellLight.intensity = 110;
+        addShake(1.1); this.hitstop = Math.max(this.hitstop || 0, 0.13);
+        R_.punchTarget = 0.12; setTimeout(() => { if (!this.result) R_.punchTarget = 0; }, 260);
+        SFX.thud(1.4); SFX.bell(0.6); SFX.splatter(0.8);
+        blood(V(x, 0.4, 0), 16, V(0, 1, 0), 12, 2.2);
+        for (const o of this.enemies) {
+          if (o.dead || o.grabbed || o.ally > 0 || Math.abs(o.pos.x - x) > R * (o.boss ? 1.4 : 1)) continue;
+          const side = Math.sign(o.pos.x - x) || 1, near = 1 - Math.min(1, Math.abs(o.pos.x - x) / R);
+          this.damage(o, (o.boss ? 40 : 55 + 30 * near) * this.spellMul(), { cause: 'smite', dir: V(side * 0.4, 1, 0), source: 'spell' });
+          if (o.dead || o.boss) { if (!o.dead) { o.stun = Math.max(o.stun || 0, 0.8); o.body.setFlash(1, 0x9dffb0); } continue; }
+          // the survivors are thrown into the air, burning, and lose a piece of themselves
+          o.body.setFlash(1, 0x9dffb0);
+          o.stun = Math.max(o.stun || 0, tier >= 2 ? 2.8 : 1.8);
+          if (o.weight !== 'colossal') this.launch(o, V(side * (5 + 6 * near), (o.weight === 'heavy' ? 9 : 15) + 6 * near, 0));
+          o.spin = (o.spin || 0) + side * 6;
+          if (o.weight !== 'heavy' || Math.random() < 0.5) { const l = o.body.nextLimb(); if (l && l !== 'torso') { o.body.sever(l, V(side * 4 + (Math.random() - 0.5) * 6, 14 + Math.random() * 6, (Math.random() - 0.5) * 3), 24); SFX.rip?.(); } }
+          blood(o.center, 30, V(side, 1.4, 0), 10, 1.6);
+        }
+        for (const p of this.props || []) if (p.prop === 'keg' && Math.abs(p.pos.x - x) < R) this.kegBlast(p);
+        // 3. green fire licks the ground for a moment
+        timed(null, 0.9, (ev) => {
+          if (Math.random() < 0.7) { const fx = x + (Math.random() - 0.5) * R * 1.8, h = (1 - ev.t / 0.9) * (1 + Math.random() * 2); line(V(fx, 0.1, 0.4), V(fx + (Math.random() - 0.5) * 0.4, 0.1 + h, 0.4), Math.random() < 0.5 ? 0x9dffb0 : 0x4adf6a, 0.12, 0.18); }
+        });
+      }, 380);
     };
     const x0 = clamp(at.x, -ARENA, ARENA);
     strike(x0);
-    if (tier >= 3) { setTimeout(() => strike(clamp(x0 - 3.5, -ARENA, ARENA)), 260); setTimeout(() => strike(clamp(x0 + 3.5, -ARENA, ARENA)), 520); }
+    if (tier >= 3) { setTimeout(() => strike(clamp(x0 - 4, -ARENA, ARENA)), 300); setTimeout(() => strike(clamp(x0 + 4, -ARENA, ARENA)), 600); }
     this.castFlourish(V(x0, 2, 0));
     this.game.ui.tutorialDone('smite');
   }
@@ -2029,10 +2073,11 @@ export class Battle {
   }
 
   // a kill that the wager contract asked for: count it and say so over the body
-  contractKill(e, cause) {
+  contractKill(e, cause, caught = false) {
     const c = this.contract; if (!c) return;
+    if (cause === 'vortex' && !caught) return; // the Vortex contract counts foes caught, not killed
     if (e.eliteHalo) e.eliteHalo.visible = false;
-    if (c.elite && e.elite) { c.eliteDead = true; floatText(e.center.add(V(0, 1.6, 0)), 'CONTRACT MET', 'green'); SFX.coin?.(); }
+    if (c.elite && e.elite && !caught) { c.eliteDead = true; floatText(e.center.add(V(0, 1.6, 0)), 'CONTRACT MET', 'green'); SFX.coin?.(); }
     else if (c.cause && c.cause === cause && c.got < c.n) {
       c.got++;
       floatText(e.center.add(V(0, 1.6, 0)), c.got >= c.n ? 'CONTRACT MET' : `${c.got} / ${c.n}`, 'green');

@@ -354,6 +354,28 @@ tier 2): it drains the foe a little every half second and the host regenerates 1
 line. Tier 3: a foe that dies while linked gives 5 essence. Recharge 10 s. Compared with the old burst, the total heal
 is a little lower but spread out, so the host keeps fighting while it drinks.
 
+### Smite (reworked December 15)
+
+A zigzag calls the Eye's green lightning. A thin column of light marks the spot for about 0.4 s, then the strike
+lands. It comes with jagged bolts, a burst of light, a long hit-stop, a camera punch and a heavy shake. It deals 55–85
+damage, more at the centre, and 40 to bosses.
+- **Foes it kills** are blown apart upward, with limbs and organs flying.
+- **Survivors** are thrown high into the air, lose a limb (heavies half the time), and are stunned for 1.8 s (2.8 s
+  at tier 2).
+- **Green fire** licks the ground for a moment after the strike.
+- **Tiers:** tier 2 widens the strike; tier 3 adds two more strikes either side.
+
+### Vortex: a control spell (December 15)
+
+The Vortex lifts foes and holds them helpless, spinning and stunned, so the host and other spells can finish them.
+- It grinds only about 5 damage a second.
+- Bodies spinning in it don't crash-damage each other any more. That collision damage was what made it so deadly.
+  A body thrown into the whirl still crashes as normal.
+- It shreds only corpses.
+- On release, foes drop out stunned for 1.4 s (2 s at tier 2).
+- Tier 3's burst deals 20 damage and stuns everyone near for 2.5 s.
+- Its contract now asks to *catch* foes in the Vortex instead of killing them with it.
+
 ### Lord's boons: at most one per win
 
 Favour can cross several boon marks in one mission. Only one boon is offered per win, and none while one is still
