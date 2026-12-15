@@ -63,7 +63,7 @@ export const HOSTART = {
     for (const id of worn) { const x = piece(id, '_front'); if (x) out.push(x); }
     const ws = L(`${build}_wsheet_${gear.weapon}`) || this.wsheets[gear.weapon]; // the weapon, painted in the hand frame by frame (this build's own, else the shared one)
     if (ws) out.push(ws);
-    return { build, look: 'layered', list: out, weaponSheet: !!ws };
+    return { build, look: 'layered', list: out, weaponSheet: !!ws, behind: ws ? faceCover(L(`${build}_body`), ws) : null };
   },
   // the sheet a host wears, or null to keep the puppet
   sheetFor(host) {
@@ -75,6 +75,34 @@ export const HOSTART = {
     return null;
   },
 };
+
+// Frames where the painted weapon would cover the face (a maul resting on the shoulder, a blade raised past the head):
+// there it is drawn behind the body, everywhere else in front. Worked out once per body + weapon pair, from the pixels.
+function faceCover(bodyL, wsL) {
+  const key = bodyL.tex.image?.src || '';
+  wsL.cover = wsL.cover || {};
+  if (wsL.cover[key]) return wsL.cover[key];
+  const px = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); return { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; };
+  let B, Wp;
+  try { B = px(bodyL.tex.image); Wp = px(wsL.tex.image); } catch (e) { return (wsL.cover[key] = []); }
+  if (B.w !== Wp.w || B.h !== Wp.h) return (wsL.cover[key] = []);
+  const cols = Math.round(B.w / CELL.w), rows = Math.round(B.h / CELL.h), sx = B.w / cols / CELL.w, sy = B.h / rows / CELL.h;
+  const out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x0 = c * CELL.w * sx, y0 = r * CELL.h * sy, cw = CELL.w * sx;
+    // the face: the top of the body in this cell, down one head-height
+    let top = -1;
+    for (let y = 0; y < CELL.h * sy && top < 0; y += 2) for (let x = 0; x < cw; x += 2) if (B.d[((y0 + y) * B.w + x0 + x) * 4 + 3] > 120) { top = y; break; }
+    if (top < 0) { out.push(false); continue; }
+    const fh = 46 * sy; let face = 0, hit = 0;
+    for (let y = top + 6 * sy; y < top + fh; y += 2) for (let x = 0; x < cw; x += 2) {
+      const i = ((y0 + Math.floor(y)) * B.w + x0 + x) * 4;
+      if (B.d[i + 3] > 120) { face++; if (Wp.d[i + 3] > 120) hit++; }
+    }
+    out.push(face > 0 && hit / face > 0.18);
+  }
+  return (wsL.cover[key] = out);
+}
 
 // Replace a host Body's 3D build with one flat, animated painting. Returns false when there is no art.
 export function dressHostFrames(body, host) {
@@ -96,7 +124,7 @@ export function dressHostFrames(body, host) {
   body.root.add(group);
   body.inner.visible = false; // the joints keep moving (for hit points, blood), only the painting shows
   body.sprite = true; body.dressed = true;
-  const F = body.frames = { wsheet: layered?.weaponSheet ? group.children[group.children.length - 1] : null, mesh: group, texs, tex: texs[0], cols, rows, build: pick.build, look: pick.look, anim: 'idle', t: 0, scale: w / CELL.w };
+  const F = body.frames = { behind: layered?.behind, layerMeshes: group.children.slice(), mesh: group, texs, tex: texs[0], cols, rows, build: pick.build, look: pick.look, anim: 'idle', t: 0, scale: w / CELL.w };
   const mesh = group;
   // the weapon: one painting, held at the hand point of each frame
   const W = HOSTART.weapons[host.gear?.weapon] || HOSTART.weapons[host.weapon], A = HOSTART.anchors[pick.build]; // a painting of this very weapon, else of its kind
@@ -133,8 +161,11 @@ export function animateFrames(body, dt, st) {
   if (anim === 'attack' && st.t != null && st.t >= 0) i = Math.min(n - 1, Math.floor(st.t * n)); // follow the swing's own clock
   for (const t of F.texs) t.offset.set(i / F.cols, 1 - (ROW[anim] + 1) / F.rows);
   F.mesh.scale.x = (st.facing ?? 1) >= 0 ? 1 : -1;
-  // a painted weapon is carried behind the body, and comes in front when it is swung or raised to cast
-  if (F.wsheet) { const front = anim === 'attack' || anim === 'cast'; F.wsheet.position.z = front ? 0.06 : -0.01; F.wsheet.renderOrder = front ? 50 : 0; }
+  // the painted weapon is held in the hand, in front of the body, except in frames where it would hide the face
+  if (F.behind?.length) {
+    const wm = F.layerMeshes[F.layerMeshes.length - 1], back = !!F.behind[ROW[anim] * F.cols + i];
+    wm.position.z = back ? -0.004 : (F.layerMeshes.length - 1) * 0.004; wm.renderOrder = back ? 0 : F.layerMeshes.length;
+  }
   if (F.weapon) {
     const a = F.hand[FIRST[anim] + i];
     if (a) {

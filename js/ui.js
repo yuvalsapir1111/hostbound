@@ -497,10 +497,9 @@ export class UI {
     const TAG = { missions: 'Fight', worm: 'Learn', weaponsmith: 'Weapons', armourer: 'Armour', apothecary: 'Potions', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
     // the one place to go next, on the first run: a big bouncing arrow
     const open = (id) => g.isOpen(id), coach = (id) => g.needsCoach(id);
-    const nextId = !g.run.tutorial ? null : ['weaponsmith', 'armourer', 'apothecary'].find(coach) || (Object.keys(SKILL_TREE).some(s => g.skillState(s) === 'ready') && open('worm') ? 'worm' : 'missions');
     const spots = SPOTS.map(s => open(s.id)
       ? `<div class="hspot ${coach(s.id) ? 'coach' : ''}" data-act="tab" data-arg="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%"></div>
-${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"></div>` : ""}      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${g.run.tutorial ? TAG[s.id] : s.name}</div><div class="hv" ${g.run.tutorial ? "style=\"display:none\"" : ""}>${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
+      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${g.run.tutorial ? TAG[s.id] : s.name}</div><div class="hv" ${g.run.tutorial ? "style=\"display:none\"" : ""}>${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
       : `<div class="hshut" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%"></div>`).join('');
     // the Tower: its own building, open from year 10, shut for a while after a death inside
     const tWait = g.towerWait(), tOpen = tWait === 0;
@@ -532,6 +531,8 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       ${open("leave") ? `<button class="leave-btn ${coach("leave") ? "coach" : ""}" style="pointer-events:auto" data-act="leave">Leave this body</button>` : ""}
     </div>`;
     this.refreshTown();
+    this.placeNudge = () => this.nudge(SPOTS);
+    this.placeNudge();
     if (SPOTS_DEBUG) {
       const H = this.root.querySelector('.hamlet'), out = document.createElement('div'); out.className = 'spots-readout'; this.root.appendChild(out);
       for (const sp of [...SPOTS, { id: 'tower', l: TW.rect[0], t: TW.rect[1], w: TW.rect[2], h: TW.rect[3], lx: TW.label[0], ly: TW.label[1] }]) {
@@ -539,6 +540,21 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       }
       H.addEventListener('mousemove', (e) => { const r = H.getBoundingClientRect(); out.textContent = `x ${((e.clientX - r.left) / r.width * 100).toFixed(1)}%  y ${((e.clientY - r.top) / r.height * 100).toFixed(1)}%`; });
     }
+  }
+  // First run: one big arrow over the place to go next, with a line saying why. Moved (not rebuilt) when a panel closes.
+  nudge(SPOTS) {
+    const g = this.game, H = this.root.querySelector('.hamlet');
+    if (!H) return;
+    H.querySelectorAll('.nudge-arrow, .nudge-tip').forEach(e => e.remove());
+    if (!g.run.tutorial) return;
+    const coach = (id) => g.needsCoach(id), open = (id) => g.isOpen(id);
+    const shop = ['weaponsmith', 'armourer', 'apothecary'].find(coach);
+    const learn = open('worm') && Object.keys(SKILL_TREE).some(k => g.skillState(k) === 'ready');
+    const id = shop || (learn ? 'worm' : 'missions');
+    const s = SPOTS.find(x => x.id === id); if (!s) return;
+    const tip = shop ? `New: ${SELLERS[shop].name}. Buy the piece marked BEST BUY.`
+      : learn ? 'You have enough XP: learn a new gift.' : 'Ready. Pick your next fight.';
+    H.insertAdjacentHTML('beforeend', `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"></div><div class="nudge-tip plaque" style="left:${s.lx}%;top:${s.ly}%">${tip}</div>`);
   }
   refreshTown() {
     const el = $('#town-plaques');
@@ -578,7 +594,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     });
   }
   openTab(t) {
-    this.game.touch(t); // the tutorial stops pointing at a place once it has been visited
+    if (!SELLERS[t]) this.game.touch(t); // the tutorial stops pointing at a place once it has been visited (a shop: once something is bought there)
     document.querySelectorAll(`[data-arg="${t}"].coach, #hl-${t}.coach`).forEach(e => e.classList.remove('coach'));
     if (t === 'missions') this.panelMissions();
     else if (SELLERS[t]) this.panelMarket(t);
@@ -589,7 +605,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     else if (t === 'leave') this.confirmLeave();
   }
   panel(html, wide = true) {
-    this.act('closeOver', () => { this.over.innerHTML = ''; this.app.panelClosed?.(); });
+    this.act('closeOver', () => { this.over.innerHTML = ''; this.app.panelClosed?.(); this.placeNudge?.(); });
     this.over.innerHTML = `<div class="panel-wrap" data-close="1"><div class="panel frame" ${wide ? '' : 'style="width:760px"'}><button class="btn close" data-act="closeOver">✕</button>${html}</div></div>`;
     this.over.firstChild.addEventListener('mousedown', (e) => { if (e.target.dataset.close) this.actions.closeOver(); });
   }
@@ -669,6 +685,15 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     let slot = slots.some(([s]) => s === this.marketSlot[seller]) ? this.marketSlot[seller] : slots[0][0];
     const goods = (s) => Object.keys(GEAR).filter(id => GEAR[id].slot === s && (!GEAR[id].starter || g.gearOf(h)[s] === id));
     let sel = null;
+    // First run: point at the best piece this body can afford here (the dearest one not already worn)
+    const tut = g.run.tutorial;
+    const rec = !tut ? null : Object.keys(GEAR).filter(id => S.slots.includes(GEAR[id].slot) && !GEAR[id].starter && GEAR[id].cost <= r.le
+      && g.gearOf(h)[GEAR[id].slot] !== id && !(GEAR[id].slot === 'potion' && (h.potion || (GEAR[id].stats.cure && h.cured)))
+      && (GEAR[id].slot === 'potion' || (GEAR[g.gearOf(h)[GEAR[id].slot]]?.cost || 0) < GEAR[id].cost))
+      .sort((a, b) => GEAR[b].cost - GEAR[a].cost)[0] || null;
+    if (tut && !rec) g.touch(seller); // nothing affordable: don't keep pointing here
+    if (rec && !this.marketSlot[seller]) { slot = GEAR[rec].slot; sel = rec; }
+    let bought = false;
     const marks = (it) => Object.entries(it.stats).map(([k, v]) => `<span class="mk-mark ${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'} ${GEAR_WORDS[k] || k}</span>`).join('') || '<span class="mk-mark">Nothing special</span>';
     const state = (id) => {
       const it = GEAR[id], worn = g.gearOf(h)[it.slot] === id;
@@ -683,10 +708,14 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       const st = it && state(sel);
       const btn = !it ? '' : st === 'worn' ? '<div class="mk-own">Worn</div>' : st === 'drunk' ? '<div class="mk-own">Drunk · lasts one mission</div>' : st === 'cured' ? '<div class="mk-own">Cured</div>'
         : `<button class="btn green mk-buy" data-act="mbuy" data-arg="${sel}" ${r.le < it.cost ? 'disabled' : ''}>${it.slot === 'potion' ? 'Buy & drink' : 'Buy & wear'} · <span class="flame"></span> ${it.cost}</button>${r.le < it.cost ? '<div class="sneed">Not enough essence</div>' : ''}`;
-      const tabs = slots.length < 2 ? '' : slots.map(([s, name]) => `<button class="mk-tab ${s === slot ? 'on' : ''}" data-act="mslot" data-arg="${s}">${name}</button>`).join('');
-      const cards = list.map(id => { const x = GEAR[id], s2 = state(id); return `<div class="mk-card ${id === sel ? 'sel' : ''} ${s2 ? 'own' : ''}" data-act="mpick" data-arg="${id}">${itemSVG(id)}<div class="mk-n">${esc(x.name)}</div><div class="mk-c">${s2 ? (s2 === 'worn' ? 'worn' : s2) : x.cost ? `<span class="flame"></span> ${x.cost}` : 'free'}</div></div>`; }).join('');
+      const tabs = slots.length < 2 ? '' : slots.map(([s, name]) => `<button class="mk-tab ${s === slot ? 'on' : ''} ${rec && !bought && GEAR[rec].slot === s ? 'rec' : ''}" data-act="mslot" data-arg="${s}">${name}</button>`).join('');
+      // first run: one line telling the player what to do here
+      const guide = !tut ? '' : bought ? `<div class="mk-guide done">Bought and worn. <b>Close the shop</b>: the arrow shows what to do next.</div>`
+        : rec ? `<div class="mk-guide">You have <b>${Math.round(r.le)}</b> essence. The piece marked <b>BEST BUY</b> is the strongest you can afford. Gear is lost when this body dies, so buy what helps now.</div>`
+        : `<div class="mk-guide">Nothing here you can afford yet. Win missions for essence, then come back.</div>`;
+      const cards = list.map(id => { const x = GEAR[id], s2 = state(id); return `<div class="mk-card ${id === sel ? 'sel' : ''} ${s2 ? 'own' : ''} ${id === rec && !bought ? 'rec' : ''}" data-act="mpick" data-arg="${id}">${id === rec && !bought ? '<div class="mk-rec">Best buy</div>' : ''}${itemSVG(id)}<div class="mk-n">${esc(x.name)}</div><div class="mk-c">${s2 ? (s2 === 'worn' ? 'worn' : s2) : x.cost ? `<span class="flame"></span> ${x.cost}` : 'free'}</div></div>`; }).join('');
       this.panel(`<h2>${S.name}</h2><div class="sub">${S.sub} <b>${esc(h.name)}</b>. ${seller === 'apothecary' ? 'One draught lasts one mission.' : 'It rots with this body.'} <span class="gcost"><span class="flame"></span> ${Math.round(r.le)}</span></div>
-        <div class="market ${tabs ? '' : 'one'}">${tabs ? `<div class="mk-tabs">${tabs}</div>` : ''}
+        ${guide}<div class="market ${tabs ? '' : 'one'}">${tabs ? `<div class="mk-tabs">${tabs}</div>` : ''}
           <div class="mk-goods">${cards}</div>
           <div class="mk-counter frame"><div class="mk-doll">${it?.slot === 'potion' ? `<div class="mk-bottle">${itemSVG(sel)}</div>` : ''}</div>
             ${it ? `<div class="mk-name">${esc(it.name)}</div><div class="mk-desc">${esc(it.desc)}</div><div class="mk-marks">${marks(it)}</div>${btn}` : ''}</div></div>`);
@@ -695,7 +724,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     };
     this.act('mslot', (s) => { slot = this.marketSlot[seller] = s; sel = null; SFX.hover(); draw(); });
     this.act('mpick', (id) => { sel = id; SFX.hover(); draw(); });
-    this.act('mbuy', (id) => { if (g.buyGear(id)) { SFX.coin(); SFX.thunk?.(); this.app.rebuildHost(); draw(); this.refreshTown(); } else SFX.deny(); });
+    this.act('mbuy', (id) => { if (g.buyGear(id)) { SFX.coin(); SFX.thunk?.(); g.touch(seller); bought = true; this.app.rebuildHost(); draw(); this.refreshTown(); } else SFX.deny(); });
     draw();
   }
 

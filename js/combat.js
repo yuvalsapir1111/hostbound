@@ -83,10 +83,11 @@ class Actor {
   sync() {
     const r = this.body.root;
     r.position.copy(this.pos);
+    r.position.z += this.body.zOff || 0; // props stand a step toward the camera, so fighters pass behind them, not through
     r.rotation.z = this.spin + (this.fall * (this.facing > 0 ? 1 : -1) * 1.5);
     if (this.fall > 0) r.position.y += this.fall * 0.22 * this.scale;
     const sh = this.body.shadow;
-    sh.position.set(this.pos.x, 0.03, this.pos.z);
+    sh.position.set(this.pos.x, 0.03, this.pos.z + (this.body.zOff || 0));
     const k = clamp(1 - this.pos.y / 8, 0.25, 1);
     sh.scale.setScalar(k * this.scale * (1 + this.fall * 0.8));
     sh.material.opacity = 0.35 * k;
@@ -101,7 +102,7 @@ class Actor {
 // ---------- Arena objects: things the worm can lift and throw ----------
 class PropBody {
   constructor(kind) {
-    this.kind = kind; this.scale = 0.65; this.attached = {};
+    this.kind = kind; this.scale = 0.65; this.attached = {}; this.zOff = 1.1;
     this.root = new THREE.Group();
     let mesh;
     if (kind === 'keg') {

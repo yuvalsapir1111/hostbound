@@ -1062,3 +1062,14 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .shop-sign::before { content: ''; position: absolute; left: 50%; top: -30%; width: 2px; height: 30%; background: #2a1a14; }
 .shop-sign svg { width: 100%; height: 100%; }
 @keyframes signSwing { from { rotate: -3deg; } to { rotate: 3deg; } }
+
+/* first-run shop guidance */
+.mk-card { position: relative; }
+.mk-card.rec { border-color: var(--glow); box-shadow: 0 0 0 2px rgba(157, 255, 176, 0.5), 0 0 18px rgba(157, 255, 176, 0.35); animation: recPulse 1.4s ease-in-out infinite alternate; }
+@keyframes recPulse { from { box-shadow: 0 0 0 2px rgba(157, 255, 176, 0.35), 0 0 10px rgba(157, 255, 176, 0.2); } to { box-shadow: 0 0 0 2px rgba(157, 255, 176, 0.8), 0 0 22px rgba(157, 255, 176, 0.5); } }
+.mk-rec { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--glow); color: #0c140e; font-size: 0.7em; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; white-space: nowrap; }
+.mk-tab.rec { border-color: var(--glow); color: var(--glow); }
+.mk-guide { margin: 4px 0 10px; padding: 8px 12px; border-left: 3px solid var(--glow); background: rgba(157, 255, 176, 0.07); color: var(--bone); font-size: 0.95em; }
+.mk-guide.done { border-left-color: var(--gold2); background: rgba(184, 154, 82, 0.1); }
+.mk-guide b { color: var(--glow); }
+.nudge-tip { position: absolute; z-index: 6; transform: translate(-50%, -190px); white-space: nowrap; pointer-events: none; padding: 6px 12px; font-size: 0.95em; color: var(--bone); border: 1px solid var(--glow); box-shadow: 0 0 12px rgba(157, 255, 176, 0.35); }

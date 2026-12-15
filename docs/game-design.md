@@ -329,6 +329,28 @@ the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard fo
 | 6 | Apothecary, leaving a body | POTIONS and LEAVE A BODY cards. The Ground yard, then the heavy-into-heavy yard. |
 | 8 | - | BOSS card. The board's advice line says when the host may be ready for the Great One. |
 
+### Shop guidance in the first run (built)
+
+- A shop counts as visited only once the player buys something there, or when there is nothing they can afford.
+  The arrow stays on it until then.
+- In the first run each shop marks one piece **BEST BUY**: the dearest piece the player can afford that beats what
+  they wear in that slot. The shop opens on it, and a line above the cards explains it ("You have N essence...").
+  After buying, the line says to close the shop and follow the arrow.
+- The town arrow moves as soon as a panel closes. It carries a short label: the next shop to visit, then
+  "You have enough XP: learn a new gift" (Cathedral) when a gift is affordable, else "Ready. Pick your next fight."
+  (Mission Board).
+
+### Gear prices (December 15)
+
+Stronger pieces cost much more than before, so the top armour and weapons are long-term goals:
+cheap pieces ×1.2, middle pieces ×1.8, the best pieces ×2.6 (for example the Gravel Maul is 545, Templar Plate 495,
+the Great Helm 365). The tutorial's first essence (about 160) buys one good middle piece.
+
+### Battle props
+
+Kegs and stones in the lane stand a step nearer the camera than the fighters (`PropBody.zOff`), so hosts and foes
+walk behind them instead of through them.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success
