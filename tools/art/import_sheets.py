@@ -18,6 +18,7 @@ def key(path, weapon=False):
     if weapon:  # weapon sheets: repaint human-pink hands in host skin, and drop cell frame lines
         r, g, b = a[..., 0], a[..., 1], a[..., 2]
         skin = (r > 115) & (r - b > 30) & (g > 70) & (r - g > 12) & (r - g < 85) & (g - b > 5)
+        if os.environ.get('HAND') == 'keep': skin[:] = False  # sheets painted with the host's own grey hand: keep it
         skin = ndimage.binary_closing(ndimage.binary_opening(skin, iterations=1), iterations=3)
         lab, n = ndimage.label(skin)
         if n: skin = np.isin(lab, np.where(ndimage.sum(skin, lab, range(1, n + 1)) > 150 * (W / 832) ** 2)[0] + 1)  # hands, not specks on wood
@@ -31,8 +32,11 @@ def key(path, weapon=False):
         # repaint the hands in the host's own grey-green skin (same shading), so the host is seen holding the weapon
         tone = np.array([122, 135, 105], np.float32)
         v = a.max(axis=2).astype(np.float32)
-        a = a.copy(); a[skin] = np.clip(tone * (v[skin] / 175.0)[:, None], 0, 255).astype(np.int16)
-        hand = np.zeros_like(skin)
+        if os.environ.get('HAND') == 'paint':  # (tried: a grey fist on the grip reads as a stray hand, so by default it goes)
+            a = a.copy(); a[skin] = np.clip(tone * (v[skin] / 175.0)[:, None], 0, 255).astype(np.int16)
+            hand = np.zeros_like(skin)
+        else:
+            hand = ndimage.binary_dilation(skin | lost, iterations=3) & ~grip
         border = np.zeros_like(m, bool)
         for r_ in range(7): border[max(0, r_ * CH - 5):r_ * CH + 5] = True
         for c_ in range(7): border[:, max(0, c_ * CW - 5):c_ * CW + 5] = True

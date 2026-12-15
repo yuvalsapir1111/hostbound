@@ -346,6 +346,24 @@ Stronger pieces cost much more than before, so the top armour and weapons are lo
 cheap pieces ×1.2, middle pieces ×1.8, the best pieces ×2.6 (for example the Gravel Maul is 545, Templar Plate 495,
 the Great Helm 365). The tutorial's first essence (about 160) buys one good middle piece.
 
+### Leech (reworked December 15)
+
+An upward swipe hooks a **blood line** into up to 3 foes on the line (5 at tier 2). Each line lasts 7 seconds (9 at
+tier 2): it drains the foe a little every half second and the host regenerates 1% of its health per second per line
+(1.4% at tier 2). A line breaks when its foe dies or is more than 16 m away; recasting on a linked foe renews its
+line. Tier 3: a foe that dies while linked gives 5 essence. Recharge 10 s. Compared with the old burst, the total heal
+is a little lower but spread out, so the host keeps fighting while it drinks.
+
+### Lord's boons: at most one per win
+
+Favour can cross several boon marks in one mission. Only one boon is offered per win, and none while one is still
+waiting to be taken. The leftover favour carries over to the next win.
+
+### Cathedral layout
+
+The skill tree, the selected gift and the passives fit on one screen with no scrolling. The passives are a slim
+column on the right, each one line with its rank and price.
+
 ### Battle props
 
 Kegs and stones in the lane stand a step nearer the camera than the fighters (`PropBody.zOff`), so hosts and foes

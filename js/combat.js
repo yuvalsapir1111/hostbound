@@ -138,6 +138,7 @@ export class Battle {
     this.vortexes = [];
     this.burnLines = [];
     this.chains = [];
+    this.tethers = [];    // Leech: blood lines from foes to the host, draining over time
     this.cds = {};        // seconds left before each spell answers again
     this.cdMax = {};      // the full length of the current cooldown (for the HUD dial)
     this.waveIdx = -1;
@@ -332,6 +333,7 @@ export class Battle {
     this.updateVortexes(dt);
     this.updateBurnLines(dt);
     this.updateChains(dt);
+    this.updateTethers(dt);
     this.separate();
     this.updateCorpses(dt);
     this.updateRocks(dt);
@@ -1381,32 +1383,69 @@ export class Battle {
   }
 
   // ---------- Sever ----------
-  // Leech: an upward swipe tears the blood out of every enemy on the line and feeds the host
+  // Leech: an upward swipe hooks a blood line into every enemy on the line. Each line drinks for several seconds and
+  // the host regenerates from it. A line breaks when its foe dies or gets too far away.
   castLeech(targets) {
     if (!this.has('leech')) return;
     const live = targets.filter(e => !e.dead && !e.prop && !(e.ally > 0));
     if (!live.length || !this.ready('leech')) return;
     this.startCd('leech');
     const tier = this.spellTier('leech') || 1, h = this.host;
-    let total = 0;
-    for (const e of live.slice(0, tier >= 2 ? 6 : 4)) {
-      const dmg = Math.min(e.hp, (16 + e.hpMax * (e.boss ? 0.04 : 0.18)) * this.spellMul());
-      total += dmg;
-      line(e.center, h.center, 0xb0141c, 0.14, 0.55);
-      blood(e.center, 18, V(Math.sign(h.pos.x - e.pos.x), 1, 0), 6, 0.9);
+    const dur = tier >= 2 ? 9 : 7;
+    for (const e of live.slice(0, tier >= 2 ? 5 : 3)) {
+      const old = this.tethers.find(t => t.e === e);
+      if (old) { old.t = dur; continue; }
       e.body.setFlash(0.8, 0xff3030);
-      this.damage(e, dmg, { cause: 'leech', dir: V(0, 1, 0), source: 'spell' });
-      if (tier >= 3) { this.stats.le += 5; floatText(e.center.add(V(0, 1.4, 0)), '+5', 'green'); }
+      blood(e.center, 10, V(Math.sign(h.pos.x - e.pos.x), 1, 0), 5, 0.7);
+      this.tethers.push({ e, t: dur, dur, acc: 0, tick: 0, healAcc: 0, rb: new Ribbon(20, 0.15, 0x8a0c14, false), core: new Ribbon(20, 0.05, 0xff3a3a, true), ph: Math.random() * 6 });
     }
-    if (!h.dead) {
-      const heal = Math.round(total * (tier >= 2 ? 0.7 : 0.35));
-      h.hp = Math.min(h.hpMax, h.hp + heal);
-      floatText(h.center.add(V(0, 1.6, 0)), '+' + heal, 'green big');
-      ring(h.center, 0xb0141c, 2.2, 0.4, false);
-    }
-    SFX.squelch(1.3); addShake(0.2);
+    floatText(h.center.add(V(0, 1.6, 0)), 'BLOOD LINE', 'red');
+    SFX.squelch(1.1); addShake(0.12);
     this.castFlourish(live[0].center);
     this.game.ui.tutorialDone('leech');
+  }
+  updateTethers(dt) {
+    const h = this.host, tier = this.spellTier('leech') || 1;
+    let healed = 0;
+    for (let i = this.tethers.length - 1; i >= 0; i--) {
+      const L = this.tethers[i], e = L.e;
+      L.t -= dt;
+      const broken = e.dead || e.gone || h.dead || this.result || Math.abs(e.pos.x - h.pos.x) > 16;
+      if (broken || L.t <= 0) {
+        if (e.dead && tier >= 3 && !L.paid) { L.paid = true; this.stats.le += 5; floatText(e.center.add(V(0, 1.4, 0)), '+5', 'green'); }
+        L.rb.dispose(); L.core.dispose(); this.tethers.splice(i, 1); continue;
+      }
+      // drain: a share of the foe's health per second, felt in half-second gulps
+      const dps = (3 + e.hpMax * (e.boss ? 0.006 : 0.035)) * this.spellMul();
+      L.acc += dps * dt; L.tick += dt;
+      if (L.tick >= 0.5) {
+        L.tick = 0;
+        const d = Math.min(e.hp, L.acc); L.acc = 0;
+        this.damage(e, d, { cause: 'leech', dir: V(0, 1, 0), source: 'spell' });
+        // the host regenerates a share of its own health per line, so the heal is steady whatever it drinks from
+        healed += h.hpMax * (tier >= 2 ? 0.014 : 0.01) * 0.5;
+        blood(e.center, 3, V(Math.sign(h.pos.x - e.pos.x), 0.6, 0), 3, 0.4);
+      }
+      // the line: sags between them, with pulses of blood running toward the host
+      const a = e.center, b = h.center, pts = [], fade = Math.min(1, L.t / 0.6, (L.dur - L.t) / 0.25);
+      for (let k = 0; k < 20; k++) {
+        const u = k / 19, p = a.clone().lerp(b, u);
+        p.y += -Math.sin(u * Math.PI) * 0.5 + Math.sin(u * 9 + this.t * 5 + L.ph) * 0.06;
+        p.z = 0.8; pts.push(p);
+      }
+      L.rb.set(pts, (u) => (0.55 + 0.6 * Math.max(0, Math.sin((u - this.t * 1.6) * Math.PI * 4)) ** 4) * fade);
+      L.rb.mesh.material.opacity = 0.9 * fade;
+      L.core.set(pts.map(p => p.clone().setZ(0.82)), (u) => (0.4 + 1.4 * Math.max(0, Math.sin((u - this.t * 1.6) * Math.PI * 4)) ** 6) * fade);
+      L.core.mesh.material.opacity = 0.8 * fade;
+    }
+    if (healed > 0 && !h.dead) {
+      h.hp = Math.min(h.hpMax, h.hp + healed);
+      this.leechShown = (this.leechShown || 0) + healed;
+      if (this.t - (this.leechShownT || 0) > 1) {
+        floatText(h.center.add(V(0, 1.6, 0)), '+' + Math.round(this.leechShown), 'green');
+        this.leechShown = 0; this.leechShownT = this.t;
+      }
+    }
   }
 
   // Smite: a zigzag calls green fire down from the Eye
@@ -2032,6 +2071,7 @@ export class Battle {
     for (const a of this.arrows) a.m.parent?.remove(a.m);
     for (const v of this.vortexes) v.g.parent?.remove(v.g);
     for (const c of this.chains) c.rb.dispose();
+    for (const t of this.tethers) { t.rb.dispose(); t.core.dispose(); }
     for (const r of this.rocks) r.m.parent?.remove(r.m);
     if (this.cocoonMesh) this.cocoonMesh.parent?.remove(this.cocoonMesh);
     R.spellLight.intensity = 0;

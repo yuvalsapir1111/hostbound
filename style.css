@@ -1073,3 +1073,20 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .mk-guide.done { border-left-color: var(--gold2); background: rgba(184, 154, 82, 0.1); }
 .mk-guide b { color: var(--glow); }
 .nudge-tip { position: absolute; z-index: 6; transform: translate(-50%, -190px); white-space: nowrap; pointer-events: none; padding: 6px 12px; font-size: 0.95em; color: var(--bone); border: 1px solid var(--glow); box-shadow: 0 0 12px rgba(157, 255, 176, 0.35); }
+
+/* Cathedral: passives sit in a slim third column, so the whole panel fits on one screen */
+.skillwrap { --sh: min(500px, calc(86cqh - 150px)); }
+.skillwrap .stree { height: var(--sh); }
+.skillwrap .sdetail { max-height: var(--sh); overflow: auto; }
+.skillwrap.with-pas { grid-template-columns: 1fr 300px 250px; gap: 14px; }
+.pas-col { height: var(--sh); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.pas-h { font-family: var(--f-head); font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold2); }
+.pas-h small { display: block; font-family: inherit; font-size: 11px; letter-spacing: 0.04em; text-transform: none; color: var(--dim); font-style: italic; }
+.pas-list { display: flex; flex-direction: column; justify-content: space-between; flex: 1; gap: 4px; }
+.pas-row { padding: 5px 7px; background: var(--panel2); border: 1px solid rgba(107, 101, 80, 0.45); }
+.pas-top { display: flex; align-items: center; gap: 6px; }
+.pas-top b { font-weight: normal; font-size: 14px; flex: 1; white-space: nowrap; }
+.pas-top .btn.small { padding: 2px 8px; font-size: 12px; min-width: 0; letter-spacing: 0.04em; }
+.pas-top .rank i { width: 7px; height: 7px; }
+.pas-max { font-size: 12px; color: var(--dim); }
+.pas-d { font-size: 12px; line-height: 1.25; color: var(--bone2); margin-top: 2px; }

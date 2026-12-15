@@ -561,7 +561,9 @@ export class Game {
     r.satPeak = Math.max(r.satPeak, r.sat);
     // impress the Lord and it offers a boon (chosen in town, see boonOffers / takeBoon)
     r.boonMark = r.boonMark ?? r.titheMark ?? 0;
-    while (r.sat >= r.boonMark + RULES.boonEvery) {
+    if (r.boonsPending > 1) r.boonsPending = 1; // (older saves could stack several)
+    // at most one boon per mission, and never more than one waiting: extra favour carries to the next win
+    if (r.sat >= r.boonMark + RULES.boonEvery && !(r.boonsPending > 0) && !rep?.boon) {
       r.boonMark += RULES.boonEvery;
       r.boonsPending = (r.boonsPending || 0) + 1;
       if (rep) { rep.lines.push(['The Lord is pleased', 'a boon awaits']); rep.boon = true; }
@@ -580,6 +582,7 @@ export class Game {
   takeBoon(b) {
     const r = this.run, h = this.host;
     if (!b || !(r.boonsPending > 0)) return false;
+    if (r.boonsPending > 1) r.boonsPending = 1;
     r.boonsPending--; r.boonsTaken = (r.boonsTaken || 0) + 1;
     if (b.kind === 'relic') r.relics = [...(r.relics || []), b.relic];
     else if (b.kind === 'essence') r.le += b.amount;

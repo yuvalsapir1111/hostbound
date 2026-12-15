@@ -845,19 +845,19 @@ export class UI {
     };
     const pasHtml = () => Object.keys(PASSIVES).map(id => {
       const p = PASSIVES[id], rank = r.passives[id] || 0, cost = g.passiveCost(id);
-      return `<div class="item"><div class="in">${p.name}</div><div class="id">${p.desc}</div><div class="ir"><span class="rank">${Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}</span>
-        ${cost == null ? '<span style="color:var(--dim)">Mastered</span>' : `<button class="btn" data-act="pas" data-arg="${id}" ${r.xp < cost ? 'disabled' : ''}>${cost} XP</button>`}</div></div>`;
+      return `<div class="pas-row"><div class="pas-top"><b>${p.name}</b><span class="rank">${Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}</span>
+        ${cost == null ? '<span class="pas-max">Max</span>' : `<button class="btn small" data-act="pas" data-arg="${id}" ${r.xp < cost ? 'disabled' : ''}>${cost} XP</button>`}</div><div class="pas-d">${p.desc}</div></div>`;
     }).join('');
     // only the parts that change are redrawn, so the panel never jumps
     const refresh = () => {
       const q = (c) => this.over.querySelector(c);
       if (!q('.stree')) return;
-      q('.stree').innerHTML = treeHtml(); q('.sdetail').innerHTML = detailHtml(); q('.shop.pas').innerHTML = pasHtml();
+      q('.stree').innerHTML = treeHtml(); q('.sdetail').innerHTML = detailHtml(); const ps = q('.pas-list'); if (ps) ps.innerHTML = pasHtml();
       q('.wxp').textContent = r.xp;
     };
     this.panel(`<h2>The Cathedral</h2><div class="sub">${GLYPH.xp} <b class="wxp" style="color:var(--glow)">${r.xp}</b></div>
-      <div class="skillwrap"><div class="stree">${treeHtml()}</div><div class="sdetail frame">${detailHtml()}</div></div>
-      <div ${r.tutorial && r.missionsDone < 4 ? "style=\"display:none\"" : ""}><div class="section-h">Passives</div><div class="shop pas">${pasHtml()}</div></div>`);
+      <div class="skillwrap ${r.tutorial && r.missionsDone < 4 ? '' : 'with-pas'}"><div class="stree">${treeHtml()}</div><div class="sdetail frame">${detailHtml()}</div>
+      ${r.tutorial && r.missionsDone < 4 ? '' : `<div class="pas-col frame"><div class="pas-h">Passives <small>last the whole run</small></div><div class="pas-list">${pasHtml()}</div></div>`}</div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; SFX.hover(); refresh(); });
     // hovering a gift shows it at work
     this.over.querySelector('.stree')?.addEventListener('mouseover', (e) => { const n = e.target.closest('.snode'); if (!n || n.dataset.arg === pick) return; pick = n.dataset.arg; refresh(); });

@@ -7,8 +7,8 @@ borrows another build's sheet, so nothing is broken while you work on it. Each i
 
 **In the game now (26 sheets):**
 - The 9 robed pieces and `broad_sabatons`. All fit their bodies well.
-- All 16 lean and robed weapon sheets. Gemini painted big pink human hands and forearms on most of them. The importer
-  now repaints the hand in the host's grey-green skin and cuts the forearm away, leaving only the fist on the grip.
+- All 16 lean and robed weapon sheets. Gemini painted big pink human hands and forearms on most of them. A grey fist
+  pasted on the grip looked wrong, so the hands are removed until the new sheets come (see below).
 - Weapons are now always drawn **in front** of the body, held in the hand. In the few frames where a weapon would cover
   the face (a maul resting on the shoulder), the game puts it behind the body for that frame only.
 
@@ -22,26 +22,10 @@ borrows another build's sheet, so nothing is broken while you work on it. Each i
 
 These four aren't urgent: the game uses the older versions in the meantime.
 
-### Still needed: weapons held by the host's own grey hand (new animations, 24 sheets)
+### Still needed: weapons held in each build's own hand (24 sheets)
 
-The weapon sheets were painted on their own, so they don't follow the body. In every idle and walk frame the weapon
-sits in the same spot while the body's arm swings, so the fist floats next to the arm instead of being its end. Some
-sheets still show a long detached arm (robed rusty sword, lean maul), and the broad maul and the robed longsword are
-painted across the face, so the game hides them behind the body.
-
-The fix is one sheet per build and weapon that includes the **holding arm**: the host's own grey-green forearm and
-hand, wrapped round the grip, moving with the body in every frame.
-
-**Prompt for each sheet** (upload the build's body sheet from `assets/hosts/reference/` with it):
-> "Trace over the uploaded body sheet. Paint ONLY the weapon-holding arm and the [weapon], nothing else, on pure black.
-> Keep the same 6×6 grid and the same frames. The arm is the host's right arm, in its exact place in each frame:
-> grey-green dead skin, same shading as the body, the hand closed round the grip. The weapon is held in front of the
-> body and never crosses the face. Idle: weapon held low at the side. Walk: it swings with the arm. Attack: the
-> swing. Cast: lowered. Hurt and death: it drops with the hand."
-
-Order of importance: `broad`, `lean` and `robed` for the 8 weapons (`rustSword`, `woodAxe`, `oldSpear`, `cleaver`,
-`pike`, `longsword`, `bloodDrinker`, `maul`). Name them `{build}_warm_{weapon}`. The game's body sheets then need no
-right arm of their own in those frames; I will handle that in the importer.
+The full request is in **`docs/weapon-art-ask.md`**: per build, per weapon, frame by frame, with a prompt to paste.
+Until those sheets arrive, the game shows the current weapon sheets with the painted hands removed.
 
 **Reference files to upload to Gemini** (in `assets/hosts/reference/`, at the size and on the black background
 Gemini uses):
@@ -49,6 +33,7 @@ Gemini uses):
   **every** request, and ask Gemini to trace over it.
 - `broad_with_sword_ref.png`: the broad body holding the sword, which shows how weapons should sit in the hand.
 - `problems.png`: pictures of the problems listed below.
+- `weapon_problems.png`: what goes wrong when a weapon is painted apart from the body.
 
 ---
 

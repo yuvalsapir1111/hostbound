@@ -283,7 +283,7 @@ export const SPELLS = {
   ground: { name: 'Ground', gesture: 'Swipe down on a foe', cd: 6,  icon: '⤓', desc: 'Smash a foe into the ground.',   tiers: ['Smash', 'Bone spikes', 'Spike field'] },
   vortex: { name: 'Vortex', gesture: 'Draw a circle',       cd: 16, icon: '◎', desc: 'A whirl that eats foes.',        tiers: ['Whirl', 'Bigger whirl', 'Whirl bursts'] },
   rend:   { name: 'Rend',   gesture: 'Hold + shake',        cd: 0.35, icon: '⚔', desc: 'Tear a held foe apart.',     tiers: ['Tear', 'Blood spray', 'One shake splits'] },
-  leech:  { name: 'Leech',  gesture: 'Swipe up',            cd: 8,  icon: '⤒', desc: 'Drain foes, heal your body.',    tiers: ['Drain 4', 'Drain 6, heal more', 'Drain gives fire'] },
+  leech:  { name: 'Leech',  gesture: 'Swipe up',            cd: 10, icon: '⤒', desc: 'Blood lines drain foes and regenerate your body.', tiers: ['3 lines, 7s', '5 lines, 9s, heal more', 'Drained kills give fire'] },
   sever:  { name: 'Sever',  gesture: 'Slash',               cd: 9,  icon: '⟋', desc: 'Cut every foe on a line.',       tiers: ['Cut', 'Double cut', 'Burning cut'] },
   boil:   { name: 'Boil',   gesture: 'Click 5 times',       cd: 10, icon: '✺', desc: 'Boil a foe until it pops.',      tiers: ['Boil', 'Boil spreads', 'Pops hit all'] },
   smite:  { name: 'Smite',  gesture: 'Draw a zigzag',       cd: 14, icon: 'ϟ', desc: 'Fire falls from the sky.',       tiers: ['Strike', 'Wider strike', 'Three strikes'] },
