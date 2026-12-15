@@ -76,6 +76,9 @@ The bet changes how the player plays that fight.
 - **Challenges must be realistic.** A contract only asks for what this player can do right now. It uses
   spells they own, and foes and objects that actually appear in this mission. (No "kill with Smite" before Smite is
   learned, and no "throw a Templar" without Ground.)
+- **Host and worm are one.** Any kill counts toward a contract, whether the host's blade made it or a spell did.
+  An **elite** contract is about danger: the elite is a much stronger foe, and the risk is that it kills
+  your host. Kill it and win the mission, and the contract is won.
 
 **Current behaviour** - The wager only raises difficulty and payout. Each tier (Offering ≤50, Sacrifice
 ≤200, Covenant above that) adds 1–3 extra foes per wave and scales enemy stats ×1.15 / ×1.35 / ×1.6 (`js/main.js` `embark`,
@@ -112,7 +115,8 @@ tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is n
   on different enemies.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
   progression concern below.
-- **Wager contracts** - what happens when the player wins the fight but fails the contract, and how
-  the stake size relates to the contract. *(Under discussion.)*
+- **Wager contracts** - for skill contracts (e.g. "5 style kills"), what happens to the stake if the
+  mission is won but the count isn't reached. Also how the stake size relates to the contract, and whether bets
+  still add extra foes. *(Under discussion.)*
 - **Hamlet upgrades feel too complex once every ability is unlocked.** *(Not yet discussed.)*
 - **Progression doesn't feel guided enough.** *(Not yet discussed.)*
