@@ -28,6 +28,11 @@ can cast it **several times** (not just once) and shows how it **affects differe
   reinforced under pressure.
 - Practice is safe: the host can't die and no years pass. *(Proposed, not confirmed.)*
 
+**Current behaviour** - The spell is bought in the Cathedral, which shows a small looping scene and a
+one-line gesture description (`js/ui.js` spell details, `js/spellscenes.js`). Teaching happens in the
+next live battle: a one-or-two-word hint, a ghost gesture over the nearest enemy, the spell icon
+pulsing and the world slowed to 40% (`js/ui.js` `tutorialHint`, `js/combat.js` update loop).
+
 ### Cooldowns
 
 **Design (agreed)** - The game must explain that spells go on cooldown. A playtester didn't
@@ -44,11 +49,6 @@ more power when unlocked. Learning Hurl should feel like a new ability. *(Which 
 **Current behaviour** - Without Hurl, a flick-release still throws the foe at 25% of the flick
 speed (`js/combat.js` `releaseGrab`), and thrown bodies hit other foes. That release also marks the Hurl
 tip as seen (`tutorialDone('hurl')` fires on any release faster than 10, Hurl or not).
-
-**Current behaviour** - The spell is bought in the Cathedral, which shows a small looping scene and a
-one-line gesture description (`js/ui.js` spell details, `js/spellscenes.js`). Teaching happens in the
-next live battle: a one-or-two-word hint, a ghost gesture over the nearest enemy, the spell icon
-pulsing and the world slowed to 40% (`js/ui.js` `tutorialHint`, `js/combat.js` update loop).
 
 ## Implementation gaps
 
