@@ -43,12 +43,19 @@ no words (`js/ui.js` `onCooldown`). The README and tutorial never mention cooldo
 
 ### Grasp and Hurl
 
-**Design (agreed)** - Grasp alone must not offer a real throw, or Hurl must add clearly
-more power when unlocked. Learning Hurl should feel like a new ability. *(Which option: under discussion.)*
+**Design (agreed)** - Learning Hurl should feel like a new ability.
+- **Grasp alone keeps a weak toss on purpose.** Letting go after a flick tumbles the foe a short way.
+- **Hurl launches foes.** A hurled body flies far, and every foe it hits is damaged and
+  **knocked down**, so one good throw can bowl through a crowd.
+- *(Proposed)* The weak toss doesn't knock anyone down. That stays Hurl's job.
 
 **Current behaviour** - Without Hurl, a flick-release still throws the foe at 25% of the flick
 speed (`js/combat.js` `releaseGrab`), and thrown bodies hit other foes. That release also marks the Hurl
 tip as seen (`tutorialDone('hurl')` fires on any release faster than 10, Hurl or not).
+A flying body crashes into at most **one** foe, then loses 55% of its speed and stops checking (`break` in
+the airborne collision loop, `js/combat.js`). Light foes it hits are knocked flying. Heavy foes are
+only knocked if already stunned. The weak toss can reach crash speed (up to ~12 vs. the 7 threshold),
+so it can also knock foes over today.
 
 ## Implementation gaps
 
@@ -63,8 +70,9 @@ tip as seen (`tutorialDone('hurl')` fires on any release faster than 10, Hurl or
 
 ### Throwing works before Hurl is learned
 - **Intended:** throwing belongs to Hurl.
-- **Actual:** Grasp can already throw weakly (see Grasp and Hurl above), so Hurl feels like a
-  small upgrade, and its tip can be marked as seen before the player owns it.
+- **Intended:** Grasp tosses weakly. Hurl launches a foe that knocks down everyone it hits.
+- **Actual:** the weak toss can already knock foes over, a hurled body stops after one crash, and the Hurl
+  tip can be marked as seen before the player owns Hurl.
 - **Status:** open.
 
 ### Cooldowns are never explained
@@ -76,7 +84,8 @@ tip as seen (`tutorialDone('hurl')` fires on any release faster than 10, Hurl or
 
 - **Training scene details** - how many successful casts count as passing (proposal: 3), and what each
   spell's scene contains.
-- **Grasp vs. Hurl** - either remove the throw from Grasp, or keep it and make Hurl much stronger.
+- **Hurl vs. heavy foes** - should a hurled body knock down Templars and Brutes, or only light foes?
+  (Today, heavies are Ground's job: "ground it before you lift it.")
 - **How to explain cooldowns** - for example, a cooldown lesson inside the first training scene.
 - **The wager should change the mechanics of the game**, not just the payout. Today, a won wager
   returns 10% / 25% / 50% essence profit, and the big ×1.5 / ×2.5 / ×5 multiplier applies to the Lord's
