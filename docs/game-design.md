@@ -188,6 +188,9 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
 - **Each host type should look different** (Guard, Pilgrim, Bell-Ringer, Butcher, Monk, Hunter, Widow, Squire,
   Gravedigger, Hedge-Witch).
 - **Armour and weapons bought in the market appear on the character** and change how it looks.
+- **Animation is frame-by-frame** (option B, chosen over a single rigid figure with gear layers, and over keeping the
+  puppet in battle). Each host type is drawn in a set of poses (idle, walk, attack, hurt, …) and played as a
+  sprite sheet. This looks best and costs the most art: every gear look has to exist in every pose.
 
 **Current behaviour** - Every host is the same cut-out puppet, drawn from one of two part sheets (`assets/puppets/host_hood.png`,
 `host_helm.png`: head, torso, two arms, two legs, a pouch), with a skin tint per host (`makeHostBody` in
@@ -231,8 +234,8 @@ but no full-body art.
   for +70 essence (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
 - **The grand plan** - what the Lord is building, and how each Decree hints at it.
 - **Payout meaning** - how to teach what the payout screen's rewards mean (not yet discussed).
-- **Character art pipeline** - how a solid figure animates (walk, swing, get thrown), and how gear shows on it.
-  *(Under discussion.)*
+- **Character art pipeline** - the frame list per host type, and how gear shows on frame-by-frame art without
+  multiplying the art count. *(Under discussion.)*
 - **Playtest: readiness colours** - watch whether players around mission 4 still pick red missions and die, and
   whether the colour matches how hard the fight felt.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies" (it plays
