@@ -280,7 +280,15 @@ class App {
   }
 
   continueRun() {
-    if (!this.game.loadRun()) return this.title();
+    if (!this.game.loadRun()) { this.game.clearRun(); return this.title(); }
+    try { this._continueRun(); } catch (e) {
+      console.error('saved run could not be resumed', e);
+      this.game.clearRun();
+      this.title();
+      this.ui.toast?.('That saved run was from an older version and could not be loaded. Start a new one.', 5000);
+    }
+  }
+  _continueRun() {
     this.ui.missions = null;
     if (this.game.host) this.town(); else this.chart();
   }
@@ -591,6 +599,6 @@ async function boot() {
 
 boot().catch((e) => {
   console.error(e);
-  const b = document.querySelector('#boot .boot-sub');
-  if (b) b.textContent = 'The worm could not wake: ' + e.message;
+  if (window.HB_FAIL) window.HB_FAIL(e.message);
+  else { const b = document.querySelector('#boot .boot-sub'); if (b) b.textContent = 'The worm could not wake: ' + e.message; }
 });

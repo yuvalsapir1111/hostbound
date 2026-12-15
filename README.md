@@ -33,3 +33,9 @@ Spells are cast with mouse gestures on enemies. The first run teaches each one a
 | Others | Shown with a glowing guide the first time you use them |
 
 Esc pauses. Enter or Space skips the payout count after a mission.
+
+## Before every commit that changes code
+
+Run `python3 tools/stamp_version.py`. It stamps each script and the stylesheet in `index.html` with a fingerprint of
+its contents, so a browser that cached an older version never mixes old and new files. That mix stopped the game from
+starting in Chrome after updates, while Edge, with nothing cached, worked.

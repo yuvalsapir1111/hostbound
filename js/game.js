@@ -59,6 +59,7 @@ export class Game {
   loadRun() {
     try {
       const s = JSON.parse(localStorage.getItem(RUN_KEY));
+      if (!s || !s.run || !s.host || !s.run.spells) return false; // missing or from a much older version
       this.run = s.run; this.host = s.host; this.world = WORLDS.find(w => w.id === s.worldId) || WORLDS[0];
       return true;
     } catch (e) { return false; }

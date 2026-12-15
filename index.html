@@ -7,13 +7,40 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@700;900&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=e62a6b52c6">
+<!-- HB-VERSIONS -->
 <script type="importmap">
-{ "imports": {
+{
+ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "./js/actors.js": "./js/actors.js?v=bd910c678a",
+  "./js/art.js": "./js/art.js?v=80c745d8f5",
+  "./js/audio.js": "./js/audio.js?v=5f5d8a8dd7",
+  "./js/bugs.js": "./js/bugs.js?v=ab7ec14ebb",
+  "./js/combat.js": "./js/combat.js?v=c07f61d9d0",
+  "./js/data.js": "./js/data.js?v=951387442f",
+  "./js/dev.js": "./js/dev.js?v=fd6ae48029",
+  "./js/doll.js": "./js/doll.js?v=c2288ca7e3",
+  "./js/fx.js": "./js/fx.js?v=b0ebf4ee87",
+  "./js/game.js": "./js/game.js?v=a68fa0a340",
+  "./js/gearlook.js": "./js/gearlook.js?v=0db23ab21c",
+  "./js/glyphs.js": "./js/glyphs.js?v=ce2a40604e",
+  "./js/hostart.js": "./js/hostart.js?v=a7f213bd77",
+  "./js/icons.js": "./js/icons.js?v=528c55b245",
+  "./js/main.js": "./js/main.js?v=709d9507b9",
+  "./js/portraits.js": "./js/portraits.js?v=d352602eb3",
+  "./js/puppet.js": "./js/puppet.js?v=2863a9441c",
+  "./js/render.js": "./js/render.js?v=267eae46d8",
+  "./js/scenes.js": "./js/scenes.js?v=965a02eb0c",
+  "./js/shopview.js": "./js/shopview.js?v=93717d329c",
+  "./js/spellscenes.js": "./js/spellscenes.js?v=0aaa8e1d5a",
+  "./js/textures.js": "./js/textures.js?v=145afc2500",
+  "./js/ui.js": "./js/ui.js?v=0677bdf5fb"
+ }
+}
 </script>
+<!-- /HB-VERSIONS -->
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -47,12 +74,26 @@
     say('The game can’t run when index.html is opened straight from the folder: your browser blocks its scripts.<br><br>Close this tab and double-click <b>Play HOSTBOUND.bat</b> in the hostbound folder instead.');
     return;
   }
-  setTimeout(function () {
-    say('The worm could not wake.<br><br>' + (errs.length ? 'Error: ' + errs.slice(0, 3).join('<br>') + '<br><br>' : '') +
-      'Check that you are connected to the internet (the 3D engine loads from the web), then press <b>Ctrl+Shift+R</b> to reload. If it still hangs, close the browser tab and double-click <b>Play HOSTBOUND.bat</b>.');
-  }, 15000);
+  // the 3D view needs WebGL; Chrome turns it off when "Use graphics acceleration" is off or the GPU is blocklisted
+  function hasWebGL() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+  if (!hasWebGL()) {
+    say('Your browser has 3D graphics (WebGL) switched off, so the game can’t draw.<br><br>In Chrome: open <b>Settings → System</b>, turn on <b>Use graphics acceleration when available</b>, and restart Chrome. Or play in Edge or Firefox.');
+    window.HB_FAIL = function () {}; // keep this explanation on screen when the game script then fails
+    return;
+  }
+  // last resort when the game won't start: clear this game's saves and cached copy, then reload
+  window.HB_RESET = function () {
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('hostbound') === 0) localStorage.removeItem(k); }); } catch (e) {}
+    var go = function () { location.replace(location.pathname + '?fresh=' + Date.now()); };
+    if (window.caches && caches.keys) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(go, go); else go();
+  };
+  window.HB_FAIL = function (msg) {
+    say('The worm could not wake.<br><br>' + (msg ? 'Error: ' + msg + '<br><br>' : '') +
+      'Press <b>Ctrl+Shift+R</b> to reload. If it still fails, <a href="#" onclick="HB_RESET();return false" style="color:#9dffb0">reset the game</a> (clears its saved run and reloads).');
+  };
+  setTimeout(function () { window.HB_FAIL(errs.slice(0, 3).join('<br>')); }, 15000);
 })();
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=709d9507b9"></script>
 </body>
 </html>
