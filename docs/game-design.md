@@ -328,13 +328,14 @@ Playtesters asked for hit upgrades to show. Sprite effects from Kenney's free Pa
 - **Smite:** three flickering textured bolts, a lightning web and a green glow at the foot, plus dust.
 - **Vortex:** two counter-spinning swirls for the spell's duration. **Every cast:** a green glint where the gift lands.
 
-Sources checked (December 15): ActionVFX and FXElements sell stock video footage that is too heavy for a browser game
-and licensed against redistributing the files, which a public repository would do. LottieFiles animations are flat UI
+Sources checked (December 15): FXElements sells stock video footage (a few free categories need an account). Video
+is too heavy for a browser game, and committing the files to a public repository would redistribute them, which stock
+licenses usually forbid (not checked in detail). ActionVFX, also a stock footage shop, refused the request (rate limit). LottieFiles animations are flat UI
 cartoons that clash with the inked style. effect.kitlangton.com is about the TypeScript "Effect" programming library,
 not visual effects. On the GitHub "visual-effects" topic, the browser libraries (vfx-js, party-js) are DOM and
 post-processing effects, not game particles. three.quarks (MIT) is a full particle engine, but its versions for
 three.js 0.170 are older (0.16), and the pooled sprites above cover what the game needs. Kenney's Smoke Particles
-pack (CC0) is downloaded for later use (fire and explosions for kegs).
+pack (CC0, kenney.nl/assets/smoke-particles) has fire and explosion puffs that could suit the kegs later.
 
 ### The tutorial choice (built, December 15)
 
