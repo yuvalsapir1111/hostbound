@@ -7,7 +7,7 @@ import { portrait } from './portraits.js';
 import { worldToScreen } from './render.js';
 import { SFX, AUDIO, setVolumes } from './audio.js';
 import { ART } from './art.js';
-import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS, SELLERS } from './data.js';
+import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS, SELLERS, BOONS } from './data.js';
 import { dollSVG, itemSVG } from './doll.js';
 import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
 
@@ -187,6 +187,36 @@ export class UI {
       else { show(); if (Math.random() < 0.5) SFX.whisper(); }
     });
     show();
+  }
+
+  // ---------- the Lord's boons ----------
+  // The eye opens over the hamlet and offers three gifts; the worm must take one. Repeats while boons are pending.
+  boonChoice(done) {
+    const g = this.game, r = g.run;
+    if (!(r.boonsPending > 0)) { done && done(); return; }
+    const offers = g.boonOffers();
+    const card = (b, i) => {
+      const B = BOONS[b.kind];
+      const title = b.kind === 'relic' ? RELICS[b.relic].name : B.name;
+      const what = b.kind === 'relic' ? RELICS[b.relic].desc + ' For the whole run.'
+        : b.kind === 'essence' ? `+${b.amount} life essence, now.`
+        : b.kind === 'youth' ? `${esc(g.host.name)} grows ${b.amount} years younger.`
+        : `+${b.amount} worm XP, to spend in the Cathedral.`;
+      const ic = b.kind === 'relic' ? (GLYPH[RELICS[b.relic].icon] || GLYPH.relic) : (GLYPH[B.icon] || GLYPH.favour);
+      return `<div class="boon k-${b.kind}" data-act="boonTake" data-arg="${i}" style="--i:${i}"><div class="bo-ic">${ic}</div><div class="bo-n">${esc(title)}</div><div class="bo-d">${what}</div></div>`;
+    };
+    SFX.lord(); SFX.tithe?.();
+    this.over.innerHTML = `<div class="lord boon-wrap"><div class="lord-eye">${eyeSVG(1)}</div>
+      <div class="lord-line">${r.boonsTaken ? 'AGAIN YOU PLEASE ME. CHOOSE.' : 'YOU PLEASE ME, WORM. CHOOSE ONE GIFT.'}</div>
+      <div class="boons">${offers.map(card).join('')}</div>
+      <div class="bo-note">Gifts come each time you earn ${RULES.boonEvery} favour.</div></div>`;
+    this.act('boonTake', (i) => {
+      if (!g.takeBoon(offers[+i])) return;
+      SFX.coin(); SFX.jackpot?.(1);
+      this.over.innerHTML = '';
+      this.refreshTown?.();
+      this.boonChoice(done);
+    });
   }
 
   // ---------- picture lessons ----------

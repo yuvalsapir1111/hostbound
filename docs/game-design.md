@@ -19,6 +19,16 @@ age or wounds, find a new one. See the [README](../README.md) for controls and h
 (proposal: 3). The player picks one. This replaces the silent tithe as the main reward for favour. Candidate gifts: a relic
 (the existing `RELICS` in `js/data.js`), an essence windfall, years taken off the host's age.
 
+**Built** - The tithe is gone (`addSat`, `boonOffers`, `takeBoon` in `js/game.js`; `BOONS` in `js/data.js`; `boonChoice` in
+`js/ui.js`).
+- Every 60 favour (`RULES.boonEvery`), a boon becomes pending and the payout lines say "The Lord is pleased".
+- Back in town, before any lesson cards, the eye opens: "YOU PLEASE ME, WORM. CHOOSE ONE GIFT." There are three cards and the
+  player must take one. The screen repeats if more than one boon is pending.
+- The cards:
+  - A relic the run doesn't have yet, if any are left.
+  - Two of these: Green Fire (90 + 30 per boon taken, plus a little per year of essence), Stolen Years (the host gets 8 years
+    younger), Forbidden Lore (25 + 15 per boon taken of worm XP).
+
 The opening cutscene and the Lord's lines should make all three clear and exciting. Today they're a few
 shouted lines ("I AM HUNGRY.", "YOU ARE MY MOUTH.") and the Decree's opening speech.
 

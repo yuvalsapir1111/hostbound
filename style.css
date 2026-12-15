@@ -1020,3 +1020,20 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .hc-c svg { width: 16px; height: 16px; vertical-align: -3px; }
 .cc-p .cc-fav { display: inline-flex; align-items: center; gap: 2px; }
 .cc-p .cc-fav svg.gl, .cc-p .cc-fav svg { display: inline-block; width: 14px; height: 14px; }
+/* ---------- the Lord's boons ---------- */
+.boon-wrap { cursor: default; }
+.boon-wrap .lord-line { font-size: 30px; }
+.boons { display: flex; gap: 22px; justify-content: center; margin-top: 26px; pointer-events: auto; }
+.boon { width: 220px; padding: 18px 16px 20px; text-align: center; cursor: pointer; border: 1px solid rgba(157, 255, 176, 0.35); border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(80, 140, 90, 0.35), rgba(10, 14, 10, 0.92)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  opacity: 0; transform: translateY(24px); animation: boonIn 0.5s ease-out forwards; animation-delay: calc(0.6s + var(--i) * 0.18s); transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.boon:hover { transform: translateY(-6px) !important; border-color: var(--glow); box-shadow: 0 0 26px rgba(157, 255, 176, 0.45); }
+@keyframes boonIn { to { opacity: 1; transform: translateY(0); } }
+.bo-ic { width: 64px; height: 64px; margin: 0 auto 10px; color: var(--glow); }
+.bo-ic svg { width: 100%; height: 100%; }
+.boon.k-relic .bo-ic { color: #f0d080; }
+.boon.k-youth .bo-ic { color: #c8b6ff; }
+.bo-n { font-family: var(--f-head); letter-spacing: 0.1em; font-size: 18px; color: var(--bone); text-transform: uppercase; }
+.bo-d { margin-top: 8px; color: var(--bone2); font-size: 15px; line-height: 1.35; }
+.bo-note { margin-top: 22px; color: var(--dim); font-style: italic; font-size: 14px; text-align: center; }
+.boon-wrap { background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.95)); }

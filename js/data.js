@@ -40,7 +40,8 @@ export const RULES = {
   hostRealCapSec: 15 * 60,     // a host withers after 15 minutes of play
   refundRate: 0.4,             // LE back when leaving a host in town
   satDecayPerYear: 0.6,
-  titheEvery: 40,              // every N satisfaction gained → tithe
+  titheEvery: 40,              // (old) every N satisfaction gained → tithe; replaced by boons
+  boonEvery: 60,               // every N favour gained, the Lord offers a choice of boons
   titheLE: 70,
   lePerKill: 1,
   wagerReturnBonus: 0.2,       // LE profit on a won wager (on top of the stake)
@@ -516,4 +517,13 @@ export const CONTRACT_KINDS = {
   style:   { name: 'Request', stake: 0.35, win: 0.6, fav: 1.5, frac: 0.25, min: 15, max: 4 },
   hard:    { name: 'Hard request', stake: 0.7, win: 1.0, fav: 2, frac: 0.45, min: 30, max: 7 },
   elite:   { name: 'Elite', stake: 1.0, win: 1.4, fav: 2.5, hpMul: 3.2, dmgMul: 1.5, min: 45 },
+};
+
+// ---------- The Lord's boons: each time favour crosses RULES.boonEvery, the Lord offers three and the worm picks one ----------
+// kinds: relic (one of RELICS the run lacks), essence (a windfall), youth (years off the host's age), xp (worm XP)
+export const BOONS = {
+  relic:   { name: 'A Relic',        icon: 'relic' },
+  essence: { name: 'Green Fire',     icon: 'essence', amount: (n, year) => 90 + n * 30 + Math.round(year * 0.6) },
+  youth:   { name: 'Stolen Years',   icon: 'hourglass', amount: () => 8 },
+  xp:      { name: 'Forbidden Lore', icon: 'xp', amount: (n) => 25 + n * 15 },
 };

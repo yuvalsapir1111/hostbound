@@ -1,6 +1,6 @@
 // HOSTBOUND — run logic: worlds and whispers, hosts, missions, wagers, aging, the Decree, unlocks, saves.
 import { MISSION_TIERS, TUNE, RULES, WORLDS, ATTRS, STAT_KEYS, NAMES_FIRST, NAMES_LAST, OMENS, TRAITS, ENEMIES, MISSION_TYPES, MISSION_TEXTS,
-  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS, GEAR, STARTER_WEAPON, CONTRACT_STYLES, CONTRACT_KINDS } from './data.js';
+  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS, GEAR, STARTER_WEAPON, CONTRACT_STYLES, CONTRACT_KINDS, BOONS } from './data.js';
 
 const R = Math.random;
 const pick = (a) => a[Math.floor(R() * a.length)];
@@ -68,7 +68,7 @@ export class Game {
     const first = !this.meta.tutorialDone;
     this.run = {
       parasite, decreeId, decreeStep: 0,
-      year: 0, le: TUNE.startLE, sat: 0, satPeak: 0, titheMark: 0,
+      year: 0, le: TUNE.startLE, sat: 0, satPeak: 0, titheMark: 0, boonMark: 0, boonsPending: 0, boonsTaken: 0,
       xp: first ? 0 : 15, xpTotal: 0, // a returning worm remembers enough for its first gift
       spells: { grasp: 1 }, // the worm wakes able to grab; every other gift is learned in the Cathedral with XP
       passives: {},
@@ -525,11 +525,35 @@ export class Game {
     const r = this.run;
     r.sat += n;
     r.satPeak = Math.max(r.satPeak, r.sat);
-    while (r.sat >= r.titheMark + RULES.titheEvery) {
-      r.titheMark += RULES.titheEvery;
-      r.le += RULES.titheLE;
-      if (rep) rep.lines.push(['The Lord\'s tithe', `+${RULES.titheLE} LE`]);
+    // impress the Lord and it offers a boon (chosen in town, see boonOffers / takeBoon)
+    r.boonMark = r.boonMark ?? r.titheMark ?? 0;
+    while (r.sat >= r.boonMark + RULES.boonEvery) {
+      r.boonMark += RULES.boonEvery;
+      r.boonsPending = (r.boonsPending || 0) + 1;
+      if (rep) { rep.lines.push(['The Lord is pleased', 'a boon awaits']); rep.boon = true; }
     }
+  }
+  // three different gifts: a relic when one is left, then the others in random order
+  boonOffers() {
+    const r = this.run, n = r.boonsTaken || 0, h = this.host;
+    const free = Object.keys(RELICS).filter(k => !(r.relics || []).includes(k));
+    const out = [];
+    if (free.length) out.push({ kind: 'relic', relic: pick(free) });
+    const rest = ['essence', 'youth', 'xp'].filter(k => k !== 'youth' || (h && h.age > 20)).sort(() => R() - 0.5);
+    for (const k of rest) if (out.length < 3) out.push({ kind: k, amount: BOONS[k].amount(n, r.year) });
+    return out;
+  }
+  takeBoon(b) {
+    const r = this.run, h = this.host;
+    if (!b || !(r.boonsPending > 0)) return false;
+    r.boonsPending--; r.boonsTaken = (r.boonsTaken || 0) + 1;
+    if (b.kind === 'relic') r.relics = [...(r.relics || []), b.relic];
+    else if (b.kind === 'essence') r.le += b.amount;
+    else if (b.kind === 'xp') { r.xp += b.amount; r.xpTotal += b.amount; }
+    else if (b.kind === 'youth' && h) h.age = Math.max(16, h.age - b.amount);
+    this.log(`The Lord granted a boon: ${b.kind === 'relic' ? RELICS[b.relic].name : BOONS[b.kind].name}.`);
+    this.saveRun();
+    return true;
   }
 
   passYears(years, rep) {

@@ -335,7 +335,8 @@ class App {
     const toasts = news.filter(n => n.toast).map(n => n.toast);
     if (toasts.length && !r.tutorial) setTimeout(() => this.ui.toast(toasts.join(' · '), 4200), 600); // the first run shows, it doesn't tell
     const showCards = () => { if (cards.length) this.ui.teachCards(cards, () => this.maybeTrain()); else this.maybeTrain(); };
-    if (lines.length) this.ui.lordSpeech(lines, showCards); else showCards();
+    const boons = () => this.ui.boonChoice(showCards); // the Lord's gifts come before any lesson
+    if (lines.length) this.ui.lordSpeech(lines, boons); else boons();
   }
   teardownTown() { document.getElementById('labels').innerHTML = ''; }
   rebuildHost() { if (this.state === 'town') this.ui.refreshTown(); }
