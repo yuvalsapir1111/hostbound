@@ -103,6 +103,20 @@ The bet changes how the player plays that fight.
 (`js/game.js` `wagerTier`, `finishMission`). A loss means the host died, and the stake is lost. Style is
 tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is no elite enemy type.
 
+### The hamlet market (replaces the Smith's upgrades)
+
+**Design (agreed)** - Late in a run there are too many options. The Smith's rank-based upgrades are replaced by a
+**sword-and-sandals style market**: the player buys **weapons, armour and potions**. Stats live inside the
+items, and the numbers stay **hidden**: a heavier maul or a better mail coat simply is stronger. Buying means choosing
+an item, not stacking percentages.
+
+- **The Cathedral stays as it is for now** (spells, spell tiers and passives, paid with XP).
+
+**Current behaviour** - The Smith sells 9 upgrades with 17 ranks in total (`UPGRADES` in `js/data.js`): +15% damage,
++15% health, -10% damage taken, +15% attack speed, slower aging, a plague cure, thorns, lifesteal and an extra
+target per swing. They're paid with essence and lost when the host dies. With the Cathedral (10 spells × 3 tiers, 6 passives
+with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two currencies.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success
@@ -134,5 +148,7 @@ tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is n
   progression concern below.
 - **Contract tuning** - how many cards to offer (proposal: 3), stake and payout per difficulty, and whether
   rewards are essence, favour or both.
-- **Hamlet upgrades feel too complex once every ability is unlocked.** *(Not yet discussed.)*
+- **Market items** - what happens to gear when the host dies, how the Smith's special effects (anti-aging, plague
+  cure, thorns, lifesteal, cleave) map onto items or potions, and how many items are on sale at once.
+  *(Under discussion.)*
 - **Progression doesn't feel guided enough.** *(Not yet discussed.)*
