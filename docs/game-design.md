@@ -120,6 +120,18 @@ an item, not stacking percentages.
 target per swing. They're paid with essence and lost when the host dies. With the Cathedral (10 spells × 3 tiers, 6 passives
 with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two currencies.
 
+### Guiding progression
+
+**Design (agreed)** - The biggest guidance problem is the **first 1–2 missions**: players don't understand the
+tutorial. Later (around mission 4), players need to be **told when to push a harder difficulty** and **when
+they may be ready for the first boss**, instead of finding out by dying.
+
+**Current behaviour** - Missions offered: mission 1 is a single small chapel job, Easy + Medium until mission 5, then
+Easy + Medium + Hard (`makeMissions` in `js/game.js`). Difficulty is shown as skulls, an absolute number. It already rises with the
+player's power (`power()`: spells, passives, Smith ranks) and with years passed, but nothing tells the player whether *this
+host* is ready for it. A Decree boss appears once favour reaches 50 / 140 / 260. That threshold is about favour,
+not strength, so it can appear before the player is ready.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success
@@ -147,6 +159,9 @@ with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two curre
 
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
   on different enemies.
+- **Early-mission confusion** - what, besides casting spells, players fail to understand in missions 1–2.
+  *(Under discussion.)*
+- **Readiness signal** - how the game tells the player that a harder tier or the first boss is within reach.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
   progression concern below.
 - **Contract tuning** - how many cards to offer (proposal: 3), stake and payout per difficulty, and whether
