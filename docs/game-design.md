@@ -48,6 +48,10 @@ no words (`js/ui.js` `onCooldown`). The README and tutorial never mention cooldo
 - **Hurl launches foes.** A hurled body flies far, and every foe it hits is damaged and
   **knocked down**, so one good throw can bowl through a crowd.
 - *(Proposed)* The weak toss doesn't knock anyone down. That stays Hurl's job.
+- **Only a heavy can knock down a heavy.** A hurled light foe hits a Templar or Brute, deals damage and stops there.
+  A hurled heavy (one that was grounded first so it can be lifted) knocks heavies down too. Ground stays the answer to heavies, and
+  Ground + Hurl becomes an advanced combo.
+- This is taught in a **later, advanced part of the tutorial**, not in the first Hurl training.
 
 **Current behaviour** - Without Hurl, a flick-release still throws the foe at 25% of the flick
 speed (`js/combat.js` `releaseGrab`), and thrown bodies hit other foes. That release also marks the Hurl
@@ -84,8 +88,8 @@ so it can also knock foes over today.
 
 - **Training scene details** - how many successful casts count as passing (proposal: 3), and what each
   spell's scene contains.
-- **Hurl vs. heavy foes** - should a hurled body knock down Templars and Brutes, or only light foes?
-  (Today, heavies are Ground's job: "ground it before you lift it.")
+- **Advanced tutorial** - when it happens (after learning Ground? after a set number of missions?) and what
+  else belongs in it besides "only heavies drop heavies". Ties into the progression concern below.
 - **How to explain cooldowns** - for example, a cooldown lesson inside the first training scene.
 - **The wager should change the mechanics of the game**, not just the payout. Today, a won wager
   returns 10% / 25% / 50% essence profit, and the big ×1.5 / ×2.5 / ×5 multiplier applies to the Lord's
