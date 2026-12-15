@@ -67,6 +67,22 @@ the airborne collision loop, `js/combat.js`). Light foes it hits are knocked fly
 only knocked if already stunned. The weak toss can reach crash speed (up to ~12 vs. the 7 threshold),
 so it can also knock foes over today.
 
+### The wager: contracts
+
+**Design (agreed)** - A wager is a **contract**: the player bets essence on a challenge inside the
+fight, not just on winning it. Examples: a number of style kills, or an elite enemy added to the fight that must be killed.
+The bet changes how the player plays that fight.
+
+- **Challenges must be realistic.** A contract only asks for what this player can do right now. It uses
+  spells they own, and foes and objects that actually appear in this mission. (No "kill with Smite" before Smite is
+  learned, and no "throw a Templar" without Ground.)
+
+**Current behaviour** - The wager only raises difficulty and payout. Each tier (Offering ≤50, Sacrifice
+≤200, Covenant above that) adds 1–3 extra foes per wave and scales enemy stats ×1.15 / ×1.35 / ×1.6 (`js/main.js` `embark`,
+`js/combat.js`). A win returns the stake plus 10% / 25% / 50%, and multiplies the Lord's satisfaction ×1.5 / ×2.5 / ×5
+(`js/game.js` `wagerTier`, `finishMission`). A loss means the host died, and the stake is lost. Style is
+tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is no elite enemy type.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success
@@ -96,9 +112,7 @@ so it can also knock foes over today.
   on different enemies.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
   progression concern below.
-- **The wager should change the mechanics of the game**, not just the payout. Today, a won wager
-  returns 10% / 25% / 50% essence profit, and the big ×1.5 / ×2.5 / ×5 multiplier applies to the Lord's
-  satisfaction. Each tier also adds 1–3 extra foes per wave and makes enemies stronger (`js/game.js` `wagerTier`,
-  `js/main.js` `embark`). *(Not yet discussed.)*
+- **Wager contracts** - what happens when the player wins the fight but fails the contract, and how
+  the stake size relates to the contract. *(Under discussion.)*
 - **Hamlet upgrades feel too complex once every ability is unlocked.** *(Not yet discussed.)*
 - **Progression doesn't feel guided enough.** *(Not yet discussed.)*
