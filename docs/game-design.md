@@ -79,6 +79,19 @@ The bet changes how the player plays that fight.
 - **Host and worm are one.** Any kill counts toward a contract, whether the host's blade made it or a spell did.
   An **elite** contract is about danger: the elite is a much stronger foe, and the risk is that it kills
   your host. Kill it and win the mission, and the contract is won.
+- **Style contracts** are specific requests about *how* to kill, for example "kill 3 foes by flinging
+  other foes into them". If the mission is won but the request isn't met, **the stake is lost**. Surviving
+  alone doesn't win a style contract.
+- Every kill already records its cause in the code (`crash`, `impact`, `spikes`, `rend`, `sever`,
+  `vortex`, `leech`, `boil`, `smite`, `puppet`, `melee` in `js/combat.js`). Draft requests, each offered only once
+  its spell is owned:
+  - Grasp: "Slam 3 foes into the ground" (impact)
+  - Hurl: "Kill 3 foes by flinging other foes into them" (crash)
+  - Ground: "Kill 2 foes on bone spikes" (spikes)
+  - Rend: "Tear 2 foes apart" (rend)
+  - Sever: "Cut 3 foes with one slash"
+  - Vortex / Boil / Smite / Puppet: "Kill N foes with ..." in the same pattern
+  - Ground + Hurl (after the advanced tutorial): "Knock a heavy down with a hurled heavy"
 
 **Current behaviour** - The wager only raises difficulty and payout. Each tier (Offering ≤50, Sacrifice
 ≤200, Covenant above that) adds 1–3 extra foes per wave and scales enemy stats ×1.15 / ×1.35 / ×1.6 (`js/main.js` `embark`,
@@ -115,8 +128,7 @@ tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is n
   on different enemies.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
   progression concern below.
-- **Wager contracts** - for skill contracts (e.g. "5 style kills"), what happens to the stake if the
-  mission is won but the count isn't reached. Also how the stake size relates to the contract, and whether bets
-  still add extra foes. *(Under discussion.)*
+- **Wager contracts** - how the stake size relates to the contract, and whether bets still add generic
+  extra foes. *(Under discussion.)*
 - **Hamlet upgrades feel too complex once every ability is unlocked.** *(Not yet discussed.)*
 - **Progression doesn't feel guided enough.** *(Not yet discussed.)*
