@@ -22,21 +22,34 @@ export function initFX() {
   for (let i = 0; i < MAX_BLOOD; i++) { FX.bloodData[i * 8 + 6] = 0; hide(FX.blood, i); }
   R.fx.add(FX.blood);
 
-  const dg = new THREE.CircleGeometry(0.5, 10);
-  dg.rotateX(-Math.PI / 2);
-  const dm = new THREE.MeshBasicMaterial({ color: 0x5a0d10, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, transparent: true, opacity: 0.92 });
-  FX.decals = new THREE.InstancedMesh(dg, dm, MAX_DECALS);
-  FX.decals.frustumCulled = false;
-  for (let i = 0; i < MAX_DECALS; i++) hide(FX.decals, i);
-  R.fx.add(FX.decals);
+  // ground blood: 16 splat shapes (Kenney Splat Pack, CC0), one instanced mesh per shape, tinted per stain
+  FX.splatTex = new THREE.TextureLoader().load('assets/vfx/kenney-splats.png');
+  FX.splatTex.colorSpace = THREE.SRGBColorSpace;
+  const dm = new THREE.MeshBasicMaterial({ map: FX.splatTex, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, transparent: true, depthWrite: false, opacity: 0.94 });
+  FX.decalGeos = []; FX.decalMeshes = [];
+  const per = Math.ceil(MAX_DECALS / 16);
+  for (let k = 0; k < 16; k++) {
+    const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+    const uv = g.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setXY(j, ((k % 4) + uv.getX(j)) / 4, (3 - Math.floor(k / 4) + uv.getY(j)) / 4);
+    FX.decalGeos.push(g);
+    const im = new THREE.InstancedMesh(g, dm, per);
+    im.frustumCulled = false; im.userData.next = 0;
+    for (let i = 0; i < per; i++) { hide(im, i); im.setColorAt(i, FX.bloodColor); }
+    R.fx.add(im); FX.decalMeshes.push(im);
+  }
+  FX.poolMat = new THREE.MeshBasicMaterial({ map: FX.splatTex, color: 0x6a0a0e, fog: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, transparent: true, depthWrite: false, opacity: 0.9 });
+  FX.pools = [];
   initSprites();
 }
 function hide(im, i) { _m.makeScale(0, 0, 0); im.setMatrixAt(i, _m); }
 
 export function clearFX() {
   for (let i = 0; i < MAX_BLOOD; i++) { FX.bloodData[i * 8 + 6] = 0; hide(FX.blood, i); }
-  for (let i = 0; i < MAX_DECALS; i++) hide(FX.decals, i);
-  FX.blood.instanceMatrix.needsUpdate = true; FX.decals.instanceMatrix.needsUpdate = true;
+  for (const im of FX.decalMeshes) { for (let i = 0; i < im.count; i++) hide(im, i); im.instanceMatrix.needsUpdate = true; }
+  for (const p of FX.pools) p.obj.parent?.remove(p.obj);
+  FX.pools.length = 0;
+  FX.blood.instanceMatrix.needsUpdate = true;
   for (const g of FX.gibs) g.obj.parent?.remove(g.obj);
   FX.gibs.length = 0;
   for (const arr of [FX.rings, FX.lines, FX.spikes, FX.timed]) { for (const r of arr) r.obj?.parent?.remove(r.obj); arr.length = 0; }
@@ -63,16 +76,18 @@ export function blood(pos, n, dir = null, speed = 6, spread = 1) {
     d[o + 7] = 0.6 + Math.random() * 1.4;
   }
 }
+const DECAL_REDS = [0x7a0c10, 0x5e080c, 0x8e1418, 0x4a0609, 0x6a0a0e].map(c => new THREE.Color(c));
 export function decal(x, z, size = 1) {
   if (TUNE.gore <= 0) return;
-  const i = FX.decalNext; FX.decalNext = (FX.decalNext + 1) % MAX_DECALS;
+  const im = FX.decalMeshes[Math.floor(Math.random() * 16)];
+  const i = im.userData.next; im.userData.next = (i + 1) % im.count;
   _e.set(0, Math.random() * 6.28, 0); _q.setFromEuler(_e);
   const sx = size * (0.6 + Math.random() * 0.8);
-  _s.set(sx * (1 + Math.random() * 0.6), 1, sx);
+  _s.set(sx * (1 + Math.random() * 0.6), 1, sx * 1.5); // deeper front-to-back: the camera sees the ground at a low angle
   _p.set(x, 0.045 + Math.random() * 0.01, Math.max(-2.5, Math.min(2.5, z)));
   _m.compose(_p, _q, _s);
-  FX.decals.setMatrixAt(i, _m);
-  FX.decals.instanceMatrix.needsUpdate = true;
+  im.setMatrixAt(i, _m); im.setColorAt(i, DECAL_REDS[Math.floor(Math.random() * DECAL_REDS.length)]);
+  im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
 }
 
 function updateBlood(dt) {
@@ -235,6 +250,7 @@ const _sc = { x: 0, y: 0 };
 export function updateFX(dt) {
   updateBlood(dt);
   updateSprites(dt);
+  for (const p of FX.pools) if (p.t < p.dur) { p.t = Math.min(p.dur, p.t + dt); const g = Math.sqrt(0.08 + 0.92 * p.t / p.dur); p.obj.scale.set(p.sx * g, 1, p.sz * g); }
   updateGibs(dt);
   for (let i = FX.rings.length - 1; i >= 0; i--) {
     const r = FX.rings[i]; r.t += dt;
@@ -285,14 +301,15 @@ export function activeSpikesNear(x, z, r) {
 // Damage upgrades show here: the stronger the host's hits, the bigger, hotter and more sparky each blow.
 // two atlases: 0 = Particle Pack (white, tinted), 1 = fire and smoke (Smoke Particles pack in colour, plus white flames)
 const CELL = { slash: 0, slashWide: 1, scratch: 2, star: 3, starRing: 4, bolt: 5, boltB: 6, web: 7, smoke: 8, puff: 9, twirl: 10, magic: 11, ringT: 12, glow: 13, streak: 14, burst: 15,
-  boom: 16, boomB: 17, boomC: 18, boomD: 19, flash: 20, flashB: 21, flashC: 22, flashD: 23, soot: 24, sootB: 25, sootC: 26, sootD: 27, flame: 28, flameB: 29, fire: 30, fireB: 31 };
-const SPRITE_POOL = [[], []], MAX_SPRITES = 360;
+  splat: 32, boom: 16, boomB: 17, boomC: 18, boomD: 19, flash: 20, flashB: 21, flashC: 22, flashD: 23, soot: 24, sootB: 25, sootC: 26, sootD: 27, flame: 28, flameB: 29, fire: 30, fireB: 31 };
+const SPRITE_POOL = [[], [], []], MAX_SPRITES = 420;
 const atlases = [];
 let atlas = null;
 function initSprites() {
   for (const f of ['kenney-particles.png', 'kenney-fire-smoke.png']) {
     const t = new THREE.TextureLoader().load('assets/vfx/' + f); t.colorSpace = THREE.SRGBColorSpace; atlases.push(t);
   }
+  atlases.push(FX.splatTex); // 2 = the blood splats
   atlas = atlases[0];
 }
 function makeSprite(a) {
@@ -304,7 +321,7 @@ function makeSprite(a) {
 // cell: a CELL name. o: size (or w/h), color, add (additive glow, default true), opacity, life, grow, rot, spin, vel, drag, gravity
 export function sprite(cell, pos, o = {}) {
   if (!atlas || FX.sprites.length >= MAX_SPRITES) return null;
-  const ci = CELL[cell] ?? 0, a = ci >> 4, i = ci & 15;
+  const ci = cell === 'splat' ? 32 + Math.floor(Math.random() * 16) : CELL[cell] ?? 0, a = ci >> 4, i = ci & 15;
   const obj = SPRITE_POOL[a].pop() || makeSprite(a);
   const m = obj.material;
   m.map.offset.set((i % 4) * 0.25, 0.75 - Math.floor(i / 4) * 0.25);
@@ -410,6 +427,40 @@ export function fuseFx(pos) {
   sprite(pick('flame', 'fire'), new THREE.Vector3(pos.x, pos.y + 0.5, pos.z + 0.5), { w: 0.6, h: 0.9, color: 0xffa040, life: 0.14, grow: -0.3, flicker: 1, fadeIn: 0.01 });
   sprite('star', new THREE.Vector3(pos.x, pos.y + 0.55, pos.z + 0.55), { size: 0.6, color: 0xffd080, life: 0.08, grow: 0, flicker: 1, fadeIn: 0.01 });
   if (Math.random() < 0.5) { const v = new THREE.Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 3, 0); sprite('streak', new THREE.Vector3(pos.x, pos.y + 0.5, pos.z + 0.5), { w: 0.1, h: 0.35, color: 0xfff0a0, life: 0.25, grow: -0.6, vel: v, gravity: 12, rot: Math.atan2(v.y, v.x) - Math.PI / 2, fadeIn: 0.01 }); }
+}
+
+// ---------- More blood (Kenney Splat Pack, CC0) ----------
+const REDS = [0x8e1418, 0x6e0c10, 0xa01a1e, 0x58080c];
+// a spray of blood in the air where a blow lands, thrown the way the blow went. k: 0..1 by damage
+export function bloodSpray(pos, dir, k = 0.5) {
+  if (TUNE.gore <= 0) return;
+  const n = Math.round((1 + 3 * k) * Math.min(2, TUNE.gore));
+  for (let j = 0; j < n; j++) {
+    const v = new THREE.Vector3((dir?.x || 0) * (4 + 7 * k) + (Math.random() - 0.5) * 3, (dir?.y || 0.3) * 3 + Math.random() * 3, (Math.random() - 0.5) * 1.5);
+    sprite('splat', new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.3, pos.y + (Math.random() - 0.5) * 0.4, pos.z + 0.5), { size: 0.35 + 0.75 * k * (0.6 + Math.random() * 0.6), color: pick(...REDS), add: false, opacity: 0.9, life: 0.2 + 0.15 * k, grow: 1.1, vel: v, drag: 5, gravity: 10, rot: Math.random() * 6, fadeIn: 0.01 });
+  }
+}
+// a body bursts: a red cloud hangs a moment, with big splats thrown wide
+export function bloodMist(pos, k = 1) {
+  if (TUNE.gore <= 0) return;
+  for (let j = 0; j < 5; j++) {
+    const v = new THREE.Vector3((Math.random() - 0.5) * 3, 0.6 + Math.random() * 1.4, 0);
+    sprite(j % 2 ? 'smoke' : 'puff', new THREE.Vector3(pos.x + (Math.random() - 0.5) * 1, pos.y + (Math.random() - 0.5) * 0.8, pos.z + 0.6), { size: (1.8 + Math.random() * 1.4) * k, color: pick(0x7a0a0e, 0x5a070a, 0x8e1216), add: false, opacity: 0.7, life: 0.9 + Math.random() * 0.6, grow: 1.4, vel: v, drag: 2, rot: Math.random() * 6, spin: (Math.random() - 0.5), fadeIn: 0.02 });
+  }
+  for (let j = 0; j < 6; j++) {
+    const a = Math.random() * Math.PI * 2, sp = 6 + Math.random() * 6;
+    sprite('splat', new THREE.Vector3(pos.x, pos.y, pos.z + 0.6), { size: (0.8 + Math.random() * 0.9) * k, color: pick(...REDS), add: false, opacity: 0.9, life: 0.35, grow: 1.4, vel: new THREE.Vector3(Math.cos(a) * sp, Math.sin(a) * sp + 2, 0), drag: 4, gravity: 12, rot: Math.random() * 6, fadeIn: 0.01 });
+  }
+}
+// a pool of blood that slowly spreads under a corpse
+export function bloodPool(x, z, size = 1.6) {
+  if (TUNE.gore <= 0) return;
+  const obj = new THREE.Mesh(FX.decalGeos[Math.floor(Math.random() * 16)], FX.poolMat);
+  obj.position.set(x, 0.05, Math.max(-2.5, Math.min(2.5, z)));
+  obj.rotation.y = Math.random() * 6.28; obj.scale.set(0.01, 1, 0.01);
+  R.fx.add(obj);
+  FX.pools.push({ obj, t: 0, dur: 3 + Math.random() * 2, sx: size * (1 + Math.random() * 0.5), sz: size * (1.4 + Math.random() * 0.4) });
+  while (FX.pools.length > 24) { const o = FX.pools.shift(); o.obj.parent?.remove(o.obj); }
 }
 
 export { addShake };

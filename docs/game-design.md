@@ -330,6 +330,12 @@ Playtesters asked for hit upgrades to show. Sprite effects from Kenney's free Pa
   four fireballs that tumble outward, 14 embers, 8 flames that keep burning on the ground for 2-3 seconds, and a column
   of 11 black smoke puffs that rises, leans and spreads for about 3 seconds. Second atlas `assets/vfx/kenney-fire-smoke.png`
   (Kenney Smoke Particles, CC0, colour; plus white flames from the Particle Pack), quantized to 74 KB.
+- **Blood (Kenney Splat Pack, CC0, `assets/vfx/kenney-splats.png`):** ground stains are now 16 splat shapes in five
+  reds instead of plain circles, stretched front-to-back because the camera sees the ground at a low angle. Every hit
+  throws a spray of splats the way the blow went, sized by damage (`bloodSpray`). Bodies that burst (Vortex, Boil, big
+  impacts, Smite, a torso split by a throw) leave a red mist cloud with big splats (`bloodMist`). A corpse that stays on
+  the ground bleeds a pool that spreads over 3-5 seconds (`bloodPool`, 24 at most). A host under 35% health drips blood
+  as it fights, faster the lower it gets.
 - **Vortex:** two counter-spinning swirls for the spell's duration. **Every cast:** a green glint where the gift lands.
 
 Sources checked (December 15): FXElements sells stock video footage (a few free categories need an account). Video

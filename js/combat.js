@@ -2,7 +2,7 @@
 import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
-import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx } from './fx.js';
+import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
@@ -290,6 +290,10 @@ export class Battle {
     // low health: a heartbeat and a red pulse at the edges of sight
     if (!this.result && this.host && !this.host.dead) {
       const k = this.host.hp / this.host.hpMax;
+      if (k < 0.35 && (this.dripT = (this.dripT || 0) - dt) <= 0) { // a badly hurt body drips as it fights
+        this.dripT = 0.12 + k * 0.8 + Math.random() * 0.2;
+        blood(this.host.center.clone().add(V((Math.random() - 0.5) * 0.5, (Math.random() - 0.3) * 0.8, 0)), 2, V(0, -0.5, 0), 1.2, 0.3);
+      }
       if (k < 0.3) {
         this.beatT = (this.beatT || 0) - rawDt;
         if (this.beatT <= 0) { this.beatT = 0.55 + k * 2; SFX.heartbeat(1 - k); this.game.ui.hurtFlash(0.25 + (0.3 - k) * 1.2); }
@@ -643,6 +647,7 @@ export class Battle {
     e.body.setFlash(o.crit ? 1 : 0.7, o.source === 'spell' || o.cause === 'impact' ? 0xc8ffd0 : 0xffffff);
     const dir = o.dir || V(0, 1, 0);
     blood(e.center, Math.min(40, 4 + dmg * 0.25), dir, 4 + Math.min(8, dmg * 0.05), 0.8);
+    if (!e.def?.bloodless) bloodSpray(e.center, dir, Math.min(1, dmg / 45));
     if (dmg >= 6) floatText(e.center.add(V(0, 0.7 * e.scale, 0)), Math.round(dmg).toString(), o.crit ? 'crit' : (o.source === 'spell' || o.cause === 'impact' ? 'green' : ''));
     if (o.cause === 'melee' && e.light && !e.airborne && dmg > e.hpMax * 0.25) { e.pos.x += dir.x * 0.4; }
     if (e.boss) this.game.ui.bossBar(null, null, Math.max(0, e.hp / e.hpMax));
@@ -668,17 +673,19 @@ export class Battle {
       corpse = false;
     } else if (cause === 'vortex' || cause === 'boil' || (cause === 'impact' && dmg > 70)) {
       b.explode(dir, cause === 'boil' ? 11 : 9);
+      bloodMist(e.center, 1.1);
       corpse = false;
       SFX.splatter(1);
     } else if (cause === 'smite') {
       b.explode(V(dir.x * 0.5, 1, 0), 15);
+      bloodMist(e.center, 1.2);
       organs(e.center, 3, V(dir.x * 0.3, 1, 0), 13);
       blood(e.center, 32, V(0, 1, 0), 14, 2);
       corpse = false;
       SFX.splatter(1);
     } else if (cause === 'impact' || cause === 'crash') {
       if (goreRoll) { const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { const l = b.nextLimb(); if (l) b.sever(l, dir.clone().multiplyScalar(6).add(V(0, 5, 0))); } }
-      if (dmg > 45) { b.splitTorso(dir.clone().multiplyScalar(5).add(V(0, 6, 0))); corpse = false; }
+      if (dmg > 45) { b.splitTorso(dir.clone().multiplyScalar(5).add(V(0, 6, 0))); bloodMist(e.center, 0.8); corpse = false; }
       SFX.splatter(0.7);
     } else if (cause === 'melee') {
       if (goreRoll) {
@@ -693,6 +700,7 @@ export class Battle {
       guts(e.center, V(0, 1, 0), 5);
     }
     e.corpse = corpse && b.attached.torso;
+    if (e.corpse && !e.def?.bloodless) setTimeout(() => { if (this.corpses.includes(e) && !e.airborne && !e.grabbed) bloodPool(e.pos.x, e.pos.z, 1.2 + (e.scale || 1) * 0.6); }, 700); // it bleeds out where it lies
     e.mode = 'dead';
     e.grabbed = false;
     if (e.corpse) { this.corpses.push(e); e.corpseT = 0; }
