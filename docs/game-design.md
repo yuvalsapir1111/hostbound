@@ -15,6 +15,10 @@ age or wounds, find a new one. See the [README](../README.md) for controls and h
   the player should feel that piece matter.
 - **Impressing the Lord earns boons.** Doing well is rewarded with gifts from the Lord.
 
+**Boons (agreed)** - When favour crosses a threshold, the Lord appears and offers a **choice of gifts**
+(proposal: 3). The player picks one. This replaces the silent tithe as the main reward for favour. Candidate gifts: a relic
+(the existing `RELICS` in `js/data.js`), an essence windfall, years taken off the host's age.
+
 The opening cutscene and the Lord's lines should make all three clear and exciting. Today they're a few
 shouted lines ("I AM HUNGRY.", "YOU ARE MY MOUTH.") and the Decree's opening speech.
 
@@ -188,9 +192,8 @@ not strength, so it can appear before the player is ready.
 
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
   on different enemies.
-- **Boons** - what a boon from the Lord is in play. Today the only reward for favour is an automatic **tithe**: every
-  40 favour gives +70 essence, listed as one line on the payout screen (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
-  *(Under discussion.)*
+- **Boon list and thresholds** - which gifts are offered and how often. The tithe it replaces fires every 40 favour
+  for +70 essence (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
 - **The grand plan** - what the Lord is building, and how each Decree hints at it.
 - **Aimless dragging and payout meaning** - how to teach these (not yet discussed).
 - **Readiness signal** - how the game tells the player that a harder tier or the first boss is within reach.
