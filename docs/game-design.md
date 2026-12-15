@@ -1,7 +1,7 @@
 # HOSTBOUND — Game Design Document
 
 **Phase:** Prototype
-**Last meaningful update:** 2026-12-15 (design interview, session 1)
+**Last meaningful update:** 2026-12-15 (design interview, session 1 complete)
 
 A dark-ages roguelike for the browser. You are a parasitic worm: possess a host, take missions for
 an eldritch Lord, wager your life essence on hunts, and learn gesture spells. When your host dies of
@@ -141,6 +141,11 @@ with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two curre
 tutorial. Later (around mission 4), players need to be **told when to push a harder difficulty** and **when
 they may be ready for the first boss**, instead of finding out by dying.
 
+**Readiness (agreed)** - Mission posters show danger **relative to the current host**, not as an absolute number:
+for example green (you'll manage), amber (a real fight), red (this will likely kill you). The same applies to the Decree boss poster,
+so a player can see when they're ready to push a harder tier or take on the first boss. The estimate has to account for
+this host's stats, owned spells and gear. Today's `power()` counts only spells, passives and Smith ranks.
+
 **What new players miss in missions 1–2 (observed):**
 - That spells have **cooldowns** (see Cooldowns above).
 - That **dragging the mouse aimlessly does nothing**. Spells only happen on a foe or as a drawn gesture.
@@ -196,7 +201,8 @@ not strength, so it can appear before the player is ready.
   for +70 essence (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
 - **The grand plan** - what the Lord is building, and how each Decree hints at it.
 - **Aimless dragging and payout meaning** - how to teach these (not yet discussed).
-- **Readiness signal** - how the game tells the player that a harder tier or the first boss is within reach.
+- **Playtest: readiness colours** - watch whether players around mission 4 still pick red missions and die, and
+  whether the colour matches how hard the fight felt.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
   progression concern below.
 - **Contract tuning** - how many cards to offer (proposal: 3), stake and payout per difficulty, and whether
