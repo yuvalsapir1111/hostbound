@@ -437,3 +437,55 @@ export const TRAINING = {
   smite:  { goal: 3, foes: ['grunt', 'ghoul', 'archer', 'knight'], say: 'DRAW A ZIGZAG OVER THEM.' },
   puppet: { goal: 3, foes: ['grunt', 'knight', 'ghoul', 'grunt'], say: 'DRAW A SPIRAL ON ONE. MAKE IT FIGHT FOR YOU.' },
 };
+
+// ---------- The market (replaces the Smith's ranks): gear is worn by the host and rots with it ----------
+// Numbers stay hidden from the player: a stall shows the piece, a line of words and up/down marks.
+// stats: dmg / hp / atk / move are fractions added to the host's multiplier (0.2 = +20%), guard cuts damage taken,
+// thorns returns damage, lifesteal heals from hits, cleave adds foes per swing, crit adds crit chance, reach adds range,
+// ageSlow eases the decline of old age, cure ends a plague. look: how the piece is drawn on the host.
+export const GEAR_SLOTS = [
+  ['weapon', 'Weapons'], ['head', 'Helmets'], ['shoulders', 'Pauldrons'], ['chest', 'Chestplates'], ['legs', 'Leggings'], ['feet', 'Footwear'], ['potion', 'Potions'],
+];
+export const GEAR = {
+  // weapons: kind is what the host swings in battle
+  rustSword:  { slot: 'weapon', kind: 'sword', name: 'Rusted Sword', cost: 0, starter: true, desc: 'Whatever the body was holding.', stats: {}, look: { blade: '#8a8478', hilt: '#5a4632' } },
+  woodAxe:    { slot: 'weapon', kind: 'axe', name: 'Woodsman\'s Axe', cost: 0, starter: true, desc: 'Notched from honest work.', stats: {}, look: { blade: '#7d7a72', hilt: '#6b4a2a' } },
+  oldSpear:   { slot: 'weapon', kind: 'spear', name: 'Old Spear', cost: 0, starter: true, desc: 'A long stick with a point.', stats: { reach: 0.4 }, look: { blade: '#8a8478', hilt: '#6b4a2a' } },
+  cleaver:    { slot: 'weapon', kind: 'axe', name: 'Butcher\'s Cleaver', cost: 60, desc: 'Heavy and square. Bites deep.', stats: { dmg: 0.2 }, look: { blade: '#a9a59a', hilt: '#3e2a1c', wide: true } },
+  pike:       { slot: 'weapon', kind: 'spear', name: 'Pilgrim\'s Pike', cost: 85, desc: 'Keeps them at a distance.', stats: { dmg: 0.12, reach: 0.7 }, look: { blade: '#b8b4aa', hilt: '#4b3520', tassel: '#7a1e1e' } },
+  longsword:  { slot: 'weapon', kind: 'sword', name: 'Templar Longsword', cost: 150, desc: 'Fine steel. Finds the gaps in armour.', stats: { dmg: 0.3, crit: 0.05 }, look: { blade: '#d6d4cc', hilt: '#b89a52', long: true } },
+  bloodDrinker: { slot: 'weapon', kind: 'sword', name: 'The Blood-Drinker', cost: 175, desc: 'Every cut it makes feeds the one who holds it.', stats: { dmg: 0.2, lifesteal: 0.06 }, look: { blade: '#5a0d10', hilt: '#2a1a14', veins: '#c43a3a' } },
+  maul:       { slot: 'weapon', kind: 'maul', name: 'Gravel Maul', cost: 210, desc: 'Slow. Hits everyone standing near.', stats: { dmg: 0.45, atk: -0.15, cleave: 1 }, look: { blade: '#5e5a52', hilt: '#4b3520' } },
+  // helmets
+  leatherCap: { slot: 'head', name: 'Leather Cap', cost: 35, desc: 'Better than nothing. Barely.', stats: { guard: 0.05 }, look: { kind: 'cap', c: '#6b4a2a', c2: '#4a3020' } },
+  sallet:     { slot: 'head', name: 'Sallet', cost: 80, desc: 'A swept steel helm with a narrow eye-slit.', stats: { guard: 0.1 }, look: { kind: 'sallet', c: '#8f969c', c2: '#5d6368' } },
+  greatHelm:  { slot: 'head', name: 'Great Helm', cost: 140, desc: 'A bucket of iron. Blows ring off it; so does sight.', stats: { guard: 0.15, move: -0.05 }, look: { kind: 'great', c: '#7d848a', c2: '#b89a52' } },
+  thornCrown: { slot: 'head', name: 'Crown of Thorns', cost: 120, desc: 'Whoever strikes the wearer bleeds too.', stats: { guard: 0.05, thorns: 0.15 }, look: { kind: 'thorns', c: '#3a2a1a', c2: '#7a1e1e' } },
+  // pauldrons
+  paddedPauldrons: { slot: 'shoulders', name: 'Padded Pauldrons', cost: 40, desc: 'Quilted wool. Soaks a little.', stats: { hp: 0.08 }, look: { kind: 'padded', c: '#7a6a52', c2: '#5a4a38' } },
+  ironPauldrons:   { slot: 'shoulders', name: 'Iron Pauldrons', cost: 95, desc: 'Layered plates over each shoulder.', stats: { hp: 0.1, guard: 0.05 }, look: { kind: 'plates', c: '#8a9198', c2: '#5d6368' } },
+  spikedPauldrons: { slot: 'shoulders', name: 'Spiked Pauldrons', cost: 110, desc: 'Grab this body and regret it.', stats: { thorns: 0.25 }, look: { kind: 'spiked', c: '#4e5358', c2: '#c9c4b8' } },
+  bannerPauldron:  { slot: 'shoulders', name: 'War-Banner Pauldron', cost: 130, desc: 'A rag of a banner on a pole. The swing carries further.', stats: { cleave: 1 }, look: { kind: 'banner', c: '#7d848a', c2: '#7a1e1e' } },
+  // chestplates
+  gambeson:   { slot: 'chest', name: 'Gambeson', cost: 50, desc: 'Thick quilted coat.', stats: { hp: 0.12 }, look: { kind: 'quilt', c: '#8a7a5e', c2: '#6a5a42' } },
+  hauberk:    { slot: 'chest', name: 'Chain Hauberk', cost: 110, desc: 'Rings of iron to the thigh.', stats: { hp: 0.25 }, look: { kind: 'chain', c: '#8a9198', c2: '#4e5358' } },
+  barbedMail: { slot: 'chest', name: 'Barbed Mail', cost: 150, desc: 'Chain woven with hooks. Attackers tear themselves.', stats: { hp: 0.15, thorns: 0.25 }, look: { kind: 'barbed', c: '#6e757b', c2: '#7a1e1e' } },
+  templarPlate: { slot: 'chest', name: 'Templar Plate', cost: 190, desc: 'A breastplate with a red cross. Heavy; the arms tire.', stats: { hp: 0.35, guard: 0.1, atk: -0.1 }, look: { kind: 'plate', c: '#b4b9bd', c2: '#8e1b1b' } },
+  // leggings
+  breeches:   { slot: 'legs', name: 'Wool Breeches', cost: 25, desc: 'Warm, at least.', stats: { hp: 0.05 }, look: { kind: 'cloth', c: '#4a4f4c', c2: '#343a37' } },
+  chausses:   { slot: 'legs', name: 'Chain Chausses', cost: 85, desc: 'Mail for the legs.', stats: { hp: 0.1, guard: 0.05 }, look: { kind: 'chain', c: '#8a9198', c2: '#4e5358' } },
+  splintGreaves: { slot: 'legs', name: 'Bone-Splint Greaves', cost: 100, desc: 'Splints of bone hold up old knees. Age weighs less.', stats: { ageSlow: 0.5 }, look: { kind: 'splint', c: '#d8cdb4', c2: '#4a3020' } },
+  // footwear
+  sandals:    { slot: 'feet', name: 'Gladiator Sandals', cost: 25, desc: 'Light on the feet.', stats: { move: 0.1 }, look: { kind: 'sandals', c: '#7a5232', c2: '#4a3020' } },
+  hobnails:   { slot: 'feet', name: 'Hobnail Boots', cost: 50, desc: 'Sure footing.', stats: { move: 0.05, hp: 0.05 }, look: { kind: 'boots', c: '#4a3020', c2: '#2a1a10' } },
+  runners:    { slot: 'feet', name: 'Courier\'s Boots', cost: 110, desc: 'Soft soles. The whole body moves quicker.', stats: { move: 0.15, atk: 0.1 }, look: { kind: 'tall', c: '#5a3a22', c2: '#b89a52' } },
+  sabatons:   { slot: 'feet', name: 'Iron Sabatons', cost: 90, desc: 'Plated feet. Planted, and slow.', stats: { guard: 0.08, move: -0.05 }, look: { kind: 'sabatons', c: '#8a9198', c2: '#5d6368' } },
+  // potions: drunk before the next mission, used up by it (the Tonic cures at once)
+  blackDraught: { slot: 'potion', name: 'Black Draught', cost: 30, desc: 'The body swings faster for one mission.', stats: { atk: 0.2 }, look: { c: '#1a1a1a' } },
+  ironTincture: { slot: 'potion', name: 'Tincture of Iron', cost: 30, desc: 'The skin hardens for one mission.', stats: { guard: 0.15 }, look: { c: '#5d6368' } },
+  bloodCup:     { slot: 'potion', name: 'Blood Cup', cost: 35, desc: 'Hits heal the body, for one mission.', stats: { lifesteal: 0.08 }, look: { c: '#8e1b1b' } },
+  leechTonic:   { slot: 'potion', name: 'Leech-Doctor\'s Tonic', cost: 110, desc: 'Draws out any sickness for good.', stats: { cure: 1 }, look: { c: '#3e6b3a' } },
+};
+// the plain-word marks a stall shows instead of numbers
+export const GEAR_WORDS = { dmg: 'Damage', hp: 'Health', guard: 'Armour', atk: 'Swing speed', move: 'Speed', thorns: 'Hurts attackers', lifesteal: 'Heals on hit', cleave: 'Hits more foes', crit: 'Critical hits', reach: 'Reach', ageSlow: 'Ages well', cure: 'Cures sickness' };
+export const STARTER_WEAPON = { sword: 'rustSword', axe: 'woodAxe', spear: 'oldSpear' };

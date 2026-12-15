@@ -950,3 +950,43 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 @keyframes pp-in { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.92); } 25% { opacity: 1; } 36% { transform: translate(-50%, -50%) scale(1); }
   38% { transform: translate(-50%, -50%) scale(1.04) rotate(-1.5deg); } 42% { transform: translate(-50%, -50%) scale(1) rotate(1deg); } 46% { transform: translate(-50%, -50%) scale(1); } 100% { opacity: 1; } }
 @keyframes pp-glow { 0%, 34% { opacity: 0; } 38% { opacity: 1; } 55% { opacity: 0.35; } 100% { opacity: 0.2; } }
+
+/* ---------- the market ---------- */
+.market { display: grid; grid-template-columns: 1fr 300px; grid-template-rows: auto 1fr; gap: 12px 18px; margin-top: 10px; min-height: 470px; }
+.mk-tabs { grid-column: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.mk-tab { background: rgba(20, 14, 10, 0.7); color: var(--bone2); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px;
+  font-family: inherit; letter-spacing: 0.06em; cursor: pointer; }
+.mk-tab.on { color: var(--bone); border-color: var(--gold); background: rgba(80, 60, 30, 0.45); }
+.mk-goods { grid-column: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; align-content: start; }
+.mk-card { background: linear-gradient(#2a2118, #1a140f); border: 1px solid var(--line); border-radius: 6px; padding: 8px; text-align: center; cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s; }
+.mk-card:hover { transform: translateY(-2px); border-color: var(--gold2); }
+.mk-card.sel { border-color: var(--glow); box-shadow: 0 0 12px rgba(157, 255, 176, 0.25); }
+.mk-card.own { opacity: 0.85; }
+.mk-card .gear-pic { width: 100%; height: 96px; }
+.mk-n { color: var(--bone); font-size: 0.86em; margin-top: 4px; min-height: 2.3em; }
+.mk-c { color: var(--gold2); font-size: 0.85em; }
+.mk-counter { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(90, 70, 40, 0.35), rgba(10, 8, 6, 0.6)); }
+.mk-doll { position: relative; width: 100%; height: 340px; display: flex; justify-content: center; }
+.mk-doll .doll { height: 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.mk-bottle { position: absolute; right: 10px; bottom: 10px; width: 64px; height: 64px; }
+.mk-bottle .gear-pic { width: 100%; height: 100%; }
+.mk-name { font-weight: 700; color: var(--bone); font-size: 1.1em; letter-spacing: 0.04em; }
+.mk-desc { color: var(--bone2); font-style: italic; text-align: center; font-size: 0.92em; }
+.mk-marks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0; }
+.mk-mark { font-size: 0.8em; padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: var(--bone2); }
+.mk-mark.up { color: var(--glow); background: rgba(127, 191, 138, 0.14); }
+.mk-mark.down { color: #e07a6a; background: rgba(181, 42, 42, 0.16); }
+.mk-own { color: var(--glow); letter-spacing: 0.08em; padding: 8px; }
+.mk-buy { font-size: 1.05em; padding: 10px 18px; white-space: nowrap; }
+/* payout: a reward shown for the first time says where it is used */
+.rcell.new { box-shadow: 0 0 0 2px var(--glow), 0 0 18px rgba(157, 255, 176, 0.35); border-radius: 8px; }
+.rnew { margin-top: 6px; font-size: 0.72em; color: var(--glow); letter-spacing: 0.04em; max-width: 170px; line-height: 1.25; }
+.payout .rnew { color: #2c5a33; font-weight: 600; }
+.payout .rcell.new { box-shadow: 0 0 0 2px #3e7a48, 0 0 14px rgba(62, 122, 72, 0.45); }
+.payout .rgrid { display: flex; justify-content: center; gap: 12px; }
+.payout .rgrid .rcell { flex: 0 0 146px; }
+.payout .rgrid { align-items: stretch; }
+.payout .acts:has(.nudge) { margin-top: 72px; } /* room for the coaching arrow */
+.payout .rcell.new { height: auto; overflow: visible; padding-bottom: 8px; }

@@ -556,7 +556,7 @@ export function makeHostBody(host, world, parasite) {
   const b = new Body({
     skin: [0xc4ad94, 0xa88b72, 0xd2bfa8, 0x8c705c][host.look % 4],
     cloth: 0x4a4f4c, cloth2: 0x343a37, metal: 0x87909a,
-    head: ['hood', 'hood', 'hood', 'helm'][(host.look >> 2) % 4],
+    head: host.gear?.head ? 'helm' : ['hood', 'hood', 'hood', 'helm'][(host.look >> 2) % 4], // a bought helmet shows
     weapon: host.weapon, armor: true, bulk: Math.max(0.85, Math.min(1.35, bulk)),
     cape: ['#7a1e1e', '#6b1c22', '#7a1e1e', '#3e2a22'][(host.look >> 4) % 4], capeLen: 1.2,
     parasite,

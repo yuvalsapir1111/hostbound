@@ -1,6 +1,6 @@
 // HOSTBOUND — run logic: worlds and whispers, hosts, missions, wagers, aging, the Decree, unlocks, saves.
 import { MISSION_TIERS, TUNE, RULES, WORLDS, ATTRS, STAT_KEYS, NAMES_FIRST, NAMES_LAST, OMENS, TRAITS, ENEMIES, MISSION_TYPES, MISSION_TEXTS,
-  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS } from './data.js';
+  BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS, GEAR, STARTER_WEAPON } from './data.js';
 
 const R = Math.random;
 const pick = (a) => a[Math.floor(R() * a.length)];
@@ -220,7 +220,7 @@ export class Game {
     const r = h.age / h.lifespan;
     if (r < 0.22) return 0.85 + r * 0.68;
     if (r < 0.62) return 1;
-    const decline = (r - 0.62) * 1.25 * (h.upgrades.splint ? 0.5 : 1);
+    const decline = (r - 0.62) * 1.25 * (h.upgrades.splint ? 0.5 : 1) * (1 - Math.min(0.5, this.gearStat('ageSlow', h)));
     return Math.max(0.45, 1 - decline);
   }
   agePhase() {
@@ -232,22 +232,23 @@ export class Game {
     const am = this.ageMul();
     const hs = mods.hostStats || 1;
     const might = s.might * am * hs, vigor = s.vigor * am * hs, grace = s.grace * (0.5 + am * 0.5) * hs, wits = s.wits * hs;
-    let dmg = (7 + might * 1.25) * (1 + 0.15 * (up.blade || 0)) * (mods.melee || 1);
+    const gs = (k) => this.gearStat(k, h); // what the host is wearing (and drank), see GEAR in data.js
+    let dmg = (7 + might * 1.25) * (1 + 0.15 * (up.blade || 0) + gs('dmg')) * (mods.melee || 1);
     if (tr.includes('berserker')) dmg *= 1.25;
     if (tr.includes('drunkard')) dmg *= 0.85;
-    let hpMax = (55 + vigor * 8.5) * (1 + 0.15 * (up.mail || 0)) * (1 + 0.1 * (this.run.passives.fleshward || 0)) * (mods.hostHp || 1);
+    let hpMax = (55 + vigor * 8.5) * (1 + 0.15 * (up.mail || 0) + gs('hp')) * (1 + 0.1 * (this.run.passives.fleshward || 0)) * (mods.hostHp || 1);
     if (tr.includes('drunkard')) hpMax *= 1.1;
     if (this.run.relics?.includes("ashHeart")) hpMax *= 1.15;
-    let atkSpeed = (0.75 + grace * 0.035) * (1 + 0.15 * (up.draught || 0)) * (mods.haste || 1);
+    let atkSpeed = (0.75 + grace * 0.035) * Math.max(0.3, 1 + 0.15 * (up.draught || 0) + gs('atk')) * (mods.haste || 1);
     if (tr.includes('quick')) atkSpeed *= 1.25;
-    const move = (2.6 + grace * 0.12) * (mods.haste ? 1.3 : 1);
-    let dmgTaken = 1 - 0.1 * (up.scar || 0);
+    const move = (2.6 + grace * 0.12) * (mods.haste ? 1.3 : 1) * Math.max(0.5, 1 + gs('move'));
+    let dmgTaken = Math.max(0.4, 1 - 0.1 * (up.scar || 0) - gs('guard'));
     if (tr.includes('ironHide')) dmgTaken *= 0.8;
     if (tr.includes('brittle')) dmgTaken *= 1.25;
     if (tr.includes('berserker')) dmgTaken *= 1.1;
     return {
-      thorns: 0.25 * (up.thorns || 0), lifesteal: 0.05 * (up.cup || 0),
-      dmg, hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7, crit: Math.min(0.5, wits * 0.012) + (this.run.relics?.includes('rivalEye') ? 0.08 : 0), cleave: 1 + Math.floor(might / 9) + (up.banner || 0),
+      thorns: 0.25 * (up.thorns || 0) + gs('thorns'), lifesteal: 0.05 * (up.cup || 0) + gs('lifesteal'),
+      dmg, hpMax: Math.round(hpMax), atkSpeed, move, range: 1.7 + gs('reach'), crit: Math.min(0.5, wits * 0.012) + (this.run.relics?.includes('rivalEye') ? 0.08 : 0) + gs('crit'), cleave: 1 + Math.floor(might / 9) + (up.banner || 0) + gs('cleave'),
       dmgTaken, cdMul: (h.archetype === "monk" ? 0.75 : 1) * (1 - 0.12 * (this.run.passives.focusWell || 0)) * Math.min(1.2, Math.max(0.75, 1.15 - wits * 0.015)),
     };
   }
@@ -274,7 +275,7 @@ export class Game {
     const r = this.run, h = this.host;
     const spells = Object.values(r.spells).reduce((a, t) => a + (t > 0 ? 1 + (t - 1) * 0.5 : 0), 0);
     const passives = Object.values(r.passives).reduce((a, n) => a + n, 0);
-    const ups = h ? Object.values(h.upgrades).reduce((a, n) => a + n, 0) : 0;
+    const ups = h ? Object.values(h.upgrades).reduce((a, n) => a + n, 0) + this.gearValue(h) / 100 : 0; // ~100 essence of gear ≈ one old Smith rank
     return Math.max(0, spells - 1) * 0.3 + passives * 0.1 + ups * 0.15;
   }
   makeMissions() {
@@ -376,7 +377,7 @@ export class Game {
       t.hpFrac = Math.min(1, battle.host.hp / battle.host.hpMax + 0.2); // a breath between floors
       this.passYears(1);
       const fateAge = h.fate.cause === 'age' ? h.lifespan : h.fate.age;
-      if (h.age >= Math.min(fateAge, h.lifespan) && !(h.fate.cause === 'plague' && h.upgrades.leech)) { rep.hostDied = true; rep.cause = h.fate.cause; }
+      if (h.age >= Math.min(fateAge, h.lifespan) && !(h.fate.cause === 'plague' && (h.upgrades.leech || h.cured))) { rep.hostDied = true; rep.cause = h.fate.cause; }
     } else { rep.hostDied = true; rep.cause = 'battle'; }
     if (rep.hostDied) { rep.lost = { ...t }; r.tower = null; this.endHost(rep.cause); r.towerShutUntil = r.year + Game.TOWER_SHUT; rep.shut = Game.TOWER_SHUT; }
     rep.runEnd = this.checkRunEnd(rep);
@@ -414,6 +415,7 @@ export class Game {
     const rep = { won, mission, stake, lines: [], unlocks: [], tome: null, hostDied: false, cause: null, satGain: 0, leDelta: 0 };
     const tier = this.wagerTier(stake);
     r.missionsDone++;
+    if (h.potion) { rep.potion = h.potion; h.potion = null; }
     r.stats.kills += st.kills; r.stats.rends += st.rends || 0; r.stats.puppets += st.puppets || 0;
     h.kills += st.kills;
     h.missions++;
@@ -479,7 +481,7 @@ export class Game {
     // fate check
     if (won && !rep.hostDied) {
       const fateAge = h.fate.cause === 'age' ? h.lifespan : h.fate.age;
-      if (h.age >= fateAge && !(h.fate.cause === 'plague' && h.upgrades.leech)) {
+      if (h.age >= fateAge && !(h.fate.cause === 'plague' && (h.upgrades.leech || h.cured))) {
         rep.hostDied = true; rep.cause = h.fate.cause;
       } else if (h.age >= h.lifespan) { rep.hostDied = true; rep.cause = 'age'; }
       else if (h.realTime >= RULES.hostRealCapSec) { rep.hostDied = true; rep.cause = 'wither'; }
@@ -602,6 +604,33 @@ export class Game {
     this.run.xp -= c; this.run.passives[id] = (this.run.passives[id] || 0) + 1;
     this.saveRun(); return true;
   }
+  // ---------- the market: gear worn by the host ----------
+  gearOf(h = this.host) {
+    if (!h) return {};
+    if (!h.gear) h.gear = { weapon: STARTER_WEAPON[h.weapon] || 'rustSword' };
+    return h.gear;
+  }
+  // equipped pieces plus the potion waiting for the next mission
+  gearItems(h = this.host) { const g = this.gearOf(h); return [...Object.values(g), h?.potion].filter(id => id && GEAR[id]).map(id => GEAR[id]); }
+  gearStat(k, h = this.host) { return this.gearItems(h).reduce((a, it) => a + (it.stats[k] || 0), 0); }
+  gearValue(h = this.host) { return Object.values(this.gearOf(h)).reduce((a, id) => a + (GEAR[id]?.cost || 0), 0); }
+  // buy and put on at once; the piece it replaces is thrown away. Potions wait for the next mission.
+  buyGear(id) {
+    const it = GEAR[id], h = this.host;
+    if (!it || !h || this.run.le < it.cost) return false;
+    const g = this.gearOf(h);
+    if (it.slot === 'potion') {
+      if (it.stats.cure) { if (h.cured) return false; h.cured = true; if (h.fate.cause === 'plague') h.fate = { cause: 'age', age: h.lifespan }; }
+      else { if (h.potion === id) return false; h.potion = id; }
+    } else {
+      if (g[it.slot] === id) return false;
+      g[it.slot] = id;
+      if (it.kind) h.weapon = it.kind;
+    }
+    this.run.le -= it.cost;
+    this.saveRun(); return true;
+  }
+
   upgradeCost(id) {
     const rank = this.host.upgrades[id] || 0;
     const u = UPGRADES[id];

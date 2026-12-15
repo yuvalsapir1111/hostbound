@@ -125,12 +125,23 @@ tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is n
 items, and the numbers stay **hidden**: a heavier maul or a better mail coat simply is stronger. Buying means choosing
 an item, not stacking percentages.
 
+- **Slots:** weapon, helmet, pauldrons, chestplate, leggings, footwear, plus potions. Each piece is unique, carries
+  the stats the Smith used to sell (damage, health, armour, swing speed, speed, thorns, lifesteal, cleave, crit, reach,
+  slower aging, plague cure) and **appears on the host**.
+- **At the counter**, the host stands beside the stall **wearing the selected item** over what it already wears.
 - **The Cathedral stays as it is for now** (spells, spell tiers and passives, paid with XP).
 - **Gear is lost when the host dies.** Every new host starts fresh. A host late in life, with more essence and
   better gear, is the one that can take on harder missions. *(Creator's current vision. Revisit after more
   playtesting.)*
 
-**Current behaviour** - The Smith sells 9 upgrades with 17 ranks in total (`UPGRADES` in `js/data.js`): +15% damage,
+**Built** - The Smith is replaced by the Market (`panelMarket` in `js/ui.js`, `GEAR` in `js/data.js`, rules in `js/game.js`
+`buyGear`/`gearStat`, figure drawing in `js/doll.js`). 27 pieces and 4 potions across 7 stalls. Each shows a picture, a line
+of words and up/down marks, never numbers. Buying puts the piece on at once and throws away what it replaces. A potion lasts the next
+mission. The Tonic cures plague for good. The first run opens only Weapons and Chestplates before mission 5. Gear counts toward
+the host's strength when missions scale. In battle, the bought weapon shows (the puppet already draws each weapon kind) and a
+bought helmet switches the puppet to its helmed head. Other pieces don't show in battle yet (see the question about gear art).
+
+**Before (for reference)** - The Smith sold 9 upgrades with 17 ranks in total (`UPGRADES` in `js/data.js`): +15% damage,
 +15% health, -10% damage taken, +15% attack speed, slower aging, a plague cure, thorns, lifesteal and an extra
 target per swing. They're paid with essence and lost when the host dies. With the Cathedral (10 spells × 3 tiers, 6 passives
 with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two currencies.
@@ -151,6 +162,14 @@ this host's stats, owned spells and gear. Today's `power()` counts only spells, 
 - That **dragging the mouse aimlessly does nothing**. Spells only happen on a foe or as a drawn gesture.
 - What the **rewards on the payout screen** mean (XP, essence, favour, years).
 - The **plot**: why they're doing any of this. It should be more exciting and clear.
+
+### The payout screen
+
+**Design (agreed)** - Rewards are **taught one at a time**, each one **alongside where the player uses it**.
+
+**Built** - In the first run, the payout shows XP from mission 1 (when the Cathedral opens), essence from mission 2
+(the Market) and favour from mission 4 (the goal). A reward shown for the first time is outlined, with a line saying where it goes.
+The town already points at the newly opened building. Later runs show all three.
 
 ### The opening cutscene
 
@@ -241,7 +260,8 @@ but no full-body art.
 - **Boon list and thresholds** - which gifts are offered and how often. The tithe it replaces fires every 40 favour
   for +70 essence (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
 - **The grand plan** - what the Lord is building, and how each Decree hints at it.
-- **Payout meaning** - how to teach what the payout screen's rewards mean (not yet discussed).
+- **Gear in battle** - every piece is unique and should show on the host. With frame-by-frame art, that means each
+  piece needs drawing in every pose. *(Under discussion.)*
 - **Character art** - painting the sheets in [host-art-spec.md](host-art-spec.md). Until they exist, the game falls
   back to the current puppet.
 - **Playtest: readiness colours** - watch whether players around mission 4 still pick red missions and die, and
