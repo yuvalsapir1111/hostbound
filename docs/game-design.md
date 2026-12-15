@@ -21,7 +21,7 @@ age or wounds, find a new one. See the [README](../README.md) for controls and h
 
 **Built** - The tithe is gone (`addSat`, `boonOffers`, `takeBoon` in `js/game.js`; `BOONS` in `js/data.js`; `boonChoice` in
 `js/ui.js`).
-- Every 60 favour (`RULES.boonEvery`), a boon becomes pending and the payout lines say "The Lord is pleased".
+- Every 90 favour (`RULES.boonEvery`), a boon becomes pending and the payout lines say "The Lord is pleased".
 - Back in town, before any lesson cards, the eye opens: "YOU PLEASE ME, WORM. CHOOSE ONE GIFT." There are three cards and the
   player must take one. The screen repeats if more than one boon is pending.
 - The cards:
@@ -325,7 +325,7 @@ the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard fo
 | 2 | Weaponsmith | WEAPONS card. The payout introduces essence. |
 | 3 | Armourer | ARMOUR and BODIES GET OLD cards. |
 | 4 | Advisors, Goal | GREEN FIRE and THE DEAD KNOW cards. The payout introduces favour. Hurl's yard if Hurl was learned. |
-| 5 | Contracts, a Hard poster | DANGER FOR YOU (the three colours) and CONTRACTS cards. Contracts offer one simple Request only until mission 7. Boons come as favour crosses each 60. |
+| 5 | Contracts, a Hard poster | DANGER FOR YOU (the three colours) and CONTRACTS cards. Contracts offer one simple Request only until mission 7. Boons come as favour crosses each 90. |
 | 6 | Apothecary, leaving a body | POTIONS and LEAVE A BODY cards. The Ground yard, then the heavy-into-heavy yard. |
 | 8 | - | BOSS card. The board's advice line says when the host may be ready for the Great One. |
 
@@ -340,51 +340,21 @@ the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard fo
   "You have enough XP: learn a new gift" (Cathedral) when a gift is affordable, else "Ready. Pick your next fight."
   (Mission Board).
 
-### Gear prices (December 15)
+### Difficulty and prices (December 15, second pass)
 
-Stronger pieces cost much more than before, so the top armour and weapons are long-term goals:
-cheap pieces ×1.2, middle pieces ×1.8, the best pieces ×2.6 (for example the Gravel Maul is 545, Templar Plate 495,
-the Great Helm 365). The tutorial's first essence (about 160) buys one good middle piece.
+A player beat the whole decree in under 50 of the 250 years, so the run was made longer and growth dearer. The basic
+tier of everything stays cheap; everything past it costs much more.
 
-### Leech (reworked December 15)
-
-An upward swipe hooks a **blood line** into up to 3 foes on the line (5 at tier 2). Each line lasts 7 seconds (9 at
-tier 2): it drains the foe a little every half second and the host regenerates 1% of its health per second per line
-(1.4% at tier 2). A line breaks when its foe dies or is more than 16 m away; recasting on a linked foe renews its
-line. Tier 3: a foe that dies while linked gives 5 essence. Recharge 10 s. Compared with the old burst, the total heal
-is a little lower but spread out, so the host keeps fighting while it drinks.
-
-### Smite (reworked December 15)
-
-A zigzag calls the Eye's green lightning. A thin column of light marks the spot for about 0.4 s, then the strike
-lands. It comes with jagged bolts, a burst of light, a long hit-stop, a camera punch and a heavy shake. It deals 55–85
-damage, more at the centre, and 40 to bosses.
-- **Foes it kills** are blown apart upward, with limbs and organs flying.
-- **Survivors** are thrown high into the air, lose a limb (heavies half the time), and are stunned for 1.8 s (2.8 s
-  at tier 2).
-- **Green fire** licks the ground for a moment after the strike.
-- **Tiers:** tier 2 widens the strike; tier 3 adds two more strikes either side.
-
-### Vortex: a control spell (December 15)
-
-The Vortex lifts foes and holds them helpless, spinning and stunned, so the host and other spells can finish them.
-- It grinds only about 5 damage a second.
-- Bodies spinning in it don't crash-damage each other any more. That collision damage was what made it so deadly.
-  A body thrown into the whirl still crashes as normal.
-- It shreds only corpses.
-- On release, foes drop out stunned for 1.4 s (2 s at tier 2).
-- Tier 3's burst deals 20 damage and stuns everyone near for 2.5 s.
-- Its contract now asks to *catch* foes in the Vortex instead of killing them with it.
-
-### Lord's boons: at most one per win
-
-Favour can cross several boon marks in one mission. Only one boon is offered per win, and none while one is still
-waiting to be taken. The leftover favour carries over to the next win.
-
-### Cathedral layout
-
-The skill tree, the selected gift and the passives fit on one screen with no scrolling. The passives are a slim
-column on the right, each one line with its rank and price.
+- **Favour for the great ones** is about 1.75× what it was: Silence the Bells 90 / 250 / 460, Seven Crowned Skulls
+  100 / 280 / 500, Drown the Saints 110 / 310 / 550. Favour fades 1.0 a year (was 0.6). A boon comes every 90 favour
+  (was 60).
+- **Spells:** learning a gift costs the same as before. Deepening it is priced from the gift's own cost:
+  tier 2 = 250 + 2× its cost, tier 3 = 600 + 4× its cost (`tierPrice` in `js/data.js`). For example, Grasp is 280 /
+  660, Leech 530 / 1160 and Smite 890 / 1880 (the flat prices were 120 / 260).
+- **Passives and host upgrades:** the first rank keeps its price; rank 2 costs 3× and rank 3 costs 6× the first.
+- **Gear:** pieces up to 100 essence keep their price; pieces above that cost 1.6× more. The cleaver is 150, so the
+  tutorial's first essence can still buy a weapon. The top pieces are now long goals: Gravel Maul 870, Blood-Drinker
+  730, Templar Longsword 625, Great Helm 585.
 
 ### Battle props
 

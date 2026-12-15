@@ -39,9 +39,9 @@ export const RULES = {
   runYears: 250,
   hostRealCapSec: 15 * 60,     // a host withers after 15 minutes of play
   refundRate: 0.4,             // LE back when leaving a host in town
-  satDecayPerYear: 0.6,
+  satDecayPerYear: 1.0,
   titheEvery: 40,              // (old) every N satisfaction gained → tithe; replaced by boons
-  boonEvery: 60,               // every N favour gained, the Lord offers a choice of boons
+  boonEvery: 90,               // every N favour gained, the Lord offers a choice of boons
   titheLE: 70,
   lePerKill: 1,
   wagerReturnBonus: 0.2,       // LE profit on a won wager (on top of the stake)
@@ -291,7 +291,9 @@ export const SPELLS = {
 };
 export const SPELL_ORDER = ['grasp', 'hurl', 'ground', 'vortex', 'rend', 'leech', 'sever', 'boil', 'smite', 'puppet'];
 export const TOME_SPELLS = ['vortex', 'rend', 'boil', 'sever', 'puppet', 'leech', 'smite'];
-export const TIER_COST = [0, 120, 260]; // XP for tier 2 and tier 3
+export const TIER_COST = [0, 120, 260]; // (old flat prices; see tierPrice)
+// deepening a gift costs far more than learning it: tier 2 = 250 + 2× its cost, tier 3 = 600 + 4× its cost
+export const tierPrice = (learnCost, tier) => tier === 1 ? 250 + 2 * learnCost : 600 + 4 * learnCost;
 // every gift is learned with worm XP in the Cathedral; each needs the ones above it
 export const SKILL_TREE = {
   grasp:  { cost: 15,  req: [],                pos: [1, 0] },
@@ -307,24 +309,24 @@ export const SKILL_TREE = {
 };
 
 export const PASSIVES = {
-  focusWell: { name: 'Quick Mind', max: 3, cost: [40, 80, 140], desc: '-12% spell cooldowns per rank.' },
-  thrift:    { name: 'Thrift of Rot', max: 3, cost: [50, 90, 150], desc: '-15% upkeep per rank.' },
-  deepScry:  { name: 'Deep Scry', max: 3, cost: [40, 80, 120], desc: '+10% whisper accuracy and one stat revealed per rank.' },
-  embalm:    { name: 'Embalm', max: 3, cost: [60, 110, 170], desc: 'Hosts age 10% slower per rank.' },
-  cocoon:    { name: 'Cocoon', max: 2, cost: [70, 140], desc: 'Press C to save a dying host once per mission (costs LE). Rank 2 halves the cost.' },
-  fleshward: { name: 'Fleshward', max: 3, cost: [50, 90, 140], desc: 'Hosts gain +10% health per rank.' },
+  focusWell: { name: 'Quick Mind', max: 3, cost: [40, 120, 240], desc: '-12% spell cooldowns per rank.' },
+  thrift:    { name: 'Thrift of Rot', max: 3, cost: [50, 150, 300], desc: '-15% upkeep per rank.' },
+  deepScry:  { name: 'Deep Scry', max: 3, cost: [40, 120, 240], desc: '+10% whisper accuracy and one stat revealed per rank.' },
+  embalm:    { name: 'Embalm', max: 3, cost: [60, 180, 360], desc: 'Hosts age 10% slower per rank.' },
+  cocoon:    { name: 'Cocoon', max: 2, cost: [70, 210], desc: 'Press C to save a dying host once per mission (costs LE). Rank 2 halves the cost.' },
+  fleshward: { name: 'Fleshward', max: 3, cost: [50, 150, 300], desc: 'Hosts gain +10% health per rank.' },
 };
 
 // ---------- Town upgrades (paid with life essence; die with the host) ----------
 export const UPGRADES = {
-  blade:  { name: 'Whetted Steel', max: 3, cost: [40, 90, 160], desc: '+15% damage per rank.' },
-  mail:   { name: 'Chain and Plate', max: 3, cost: [40, 90, 160], desc: '+15% health per rank.' },
-  scar:   { name: 'Scar Ritual', max: 2, cost: [75, 150], desc: '-10% damage taken per rank.' },
-  draught:{ name: 'Black Draught', max: 2, cost: [60, 140], desc: '+15% attack speed per rank.' },
+  blade:  { name: 'Whetted Steel', max: 3, cost: [40, 120, 240], desc: '+15% damage per rank.' },
+  mail:   { name: 'Chain and Plate', max: 3, cost: [40, 120, 240], desc: '+15% health per rank.' },
+  scar:   { name: 'Scar Ritual', max: 2, cost: [75, 225], desc: '-10% damage taken per rank.' },
+  draught:{ name: 'Black Draught', max: 2, cost: [60, 180], desc: '+15% attack speed per rank.' },
   splint: { name: 'Bone Splint', max: 1, cost: [100], desc: 'Halves the decline of old age.' },
   leech:  { name: 'Leech-Doctor', max: 1, cost: [110], desc: 'Draws out sickness: cancels a plague death.' },
-  thorns: { name: 'Barbed Mail', max: 2, cost: [70, 140], desc: 'Attackers take 25% of the damage back per rank.' },
-  cup:    { name: 'Blood Cup', max: 2, cost: [80, 160], desc: 'The host heals 5% of the damage it deals per rank.' },
+  thorns: { name: 'Barbed Mail', max: 2, cost: [70, 210], desc: 'Attackers take 25% of the damage back per rank.' },
+  cup:    { name: 'Blood Cup', max: 2, cost: [80, 240], desc: 'The host heals 5% of the damage it deals per rank.' },
   banner: { name: 'War Banner', max: 1, cost: [120], desc: 'Each swing strikes one more enemy.' },
 };
 
@@ -375,9 +377,9 @@ export const DECREES = [
     id: 'bells', name: 'Silence the Bells',
     speech: 'THE BELLS OF THE LESSER GODS ANNOY ME. SILENCE THEM. ALL OF THEM.',
     steps: [
-      { sat: 50,  boss: 'motherHooks',   name: 'The Hook-Choir', text: 'Cut the chains that ring the marsh-bells.' },
-      { sat: 140, boss: 'choirColossus', name: 'The Singing Flesh', text: 'Silence the choir that sings for the bells.' },
-      { sat: 260, boss: 'bellAbbot',     name: 'The Last Bell', text: 'Break the great bell and its keeper.' },
+      { sat: 90,  boss: 'motherHooks',   name: 'The Hook-Choir', text: 'Cut the chains that ring the marsh-bells.' },
+      { sat: 250, boss: 'choirColossus', name: 'The Singing Flesh', text: 'Silence the choir that sings for the bells.' },
+      { sat: 460, boss: 'bellAbbot',     name: 'The Last Bell', text: 'Break the great bell and its keeper.' },
     ],
   },
   {
@@ -385,9 +387,9 @@ export const DECREES = [
     speech: 'BRING ME THE CROWNED SKULLS OF THOSE WHO THINK THEMSELVES KINGS.',
     unlock: 'Win one run.',
     steps: [
-      { sat: 60,  boss: 'bellAbbot',     name: 'The Abbot-King', text: 'Take the skull of the bell-crowned abbot.' },
-      { sat: 160, boss: 'rivalParasite', name: 'The Worm-King', text: 'Another of my children grew proud. Unmake it.' },
-      { sat: 290, boss: 'choirColossus', name: 'The Thousand Crowns', text: 'Tear the crowns from the fused choir.' },
+      { sat: 100, boss: 'bellAbbot',     name: 'The Abbot-King', text: 'Take the skull of the bell-crowned abbot.' },
+      { sat: 280, boss: 'rivalParasite', name: 'The Worm-King', text: 'Another of my children grew proud. Unmake it.' },
+      { sat: 500, boss: 'choirColossus', name: 'The Thousand Crowns', text: 'Tear the crowns from the fused choir.' },
     ],
   },
   {
@@ -395,9 +397,9 @@ export const DECREES = [
     speech: 'THEIR SAINTS LOOK UPWARD. TEACH THEM TO LOOK DOWN, INTO THE WATER.',
     unlock: 'Finish three runs.',
     steps: [
-      { sat: 70,  boss: 'rivalParasite', name: 'The False Saint', text: 'A rival wears a saint. Peel it off.' },
-      { sat: 180, boss: 'motherHooks',   name: 'Mother of the Deep', text: 'She drags the faithful under. Drag her up.' },
-      { sat: 320, boss: 'choirColossus', name: 'The Drowned Choir', text: 'End the choir that sings beneath the sea.' },
+      { sat: 110, boss: 'rivalParasite', name: 'The False Saint', text: 'A rival wears a saint. Peel it off.' },
+      { sat: 310, boss: 'motherHooks',   name: 'Mother of the Deep', text: 'She drags the faithful under. Drag her up.' },
+      { sat: 550, boss: 'choirColossus', name: 'The Drowned Choir', text: 'End the choir that sings beneath the sea.' },
     ],
   },
 ];
@@ -462,35 +464,35 @@ export const GEAR = {
   rustSword:  { slot: 'weapon', kind: 'sword', name: 'Rusted Sword', cost: 0, starter: true, desc: 'Whatever the body was holding.', stats: {}, look: { blade: '#8a8478', hilt: '#5a4632' } },
   woodAxe:    { slot: 'weapon', kind: 'axe', name: 'Woodsman\'s Axe', cost: 0, starter: true, desc: 'Notched from honest work.', stats: {}, look: { blade: '#7d7a72', hilt: '#6b4a2a' } },
   oldSpear:   { slot: 'weapon', kind: 'spear', name: 'Old Spear', cost: 0, starter: true, desc: 'A long stick with a point.', stats: { reach: 0.4 }, look: { blade: '#8a8478', hilt: '#6b4a2a' } },
-  cleaver:    { slot: 'weapon', kind: 'axe', name: 'Butcher\'s Cleaver', cost: 110, desc: 'Heavy and square. Bites deep.', stats: { dmg: 0.2 }, look: { blade: '#a9a59a', hilt: '#3e2a1c', wide: true } },
-  pike:       { slot: 'weapon', kind: 'spear', name: 'Pilgrim\'s Pike', cost: 155, desc: 'Keeps them at a distance.', stats: { dmg: 0.12, reach: 0.7 }, look: { blade: '#b8b4aa', hilt: '#4b3520', tassel: '#7a1e1e' } },
-  longsword:  { slot: 'weapon', kind: 'sword', name: 'Templar Longsword', cost: 390, desc: 'Fine steel. Finds the gaps in armour.', stats: { dmg: 0.3, crit: 0.05 }, look: { blade: '#d6d4cc', hilt: '#b89a52', long: true } },
-  bloodDrinker: { slot: 'weapon', kind: 'sword', name: 'The Blood-Drinker', cost: 455, desc: 'Every cut it makes feeds the one who holds it.', stats: { dmg: 0.2, lifesteal: 0.06 }, look: { blade: '#5a0d10', hilt: '#2a1a14', veins: '#c43a3a' } },
-  maul:       { slot: 'weapon', kind: 'maul', name: 'Gravel Maul', cost: 545, desc: 'Slow. Hits everyone standing near.', stats: { dmg: 0.45, atk: -0.15, cleave: 1 }, look: { blade: '#5e5a52', hilt: '#4b3520' } },
+  cleaver:    { slot: 'weapon', kind: 'axe', name: 'Butcher\'s Cleaver', cost: 150, desc: 'Heavy and square. Bites deep.', stats: { dmg: 0.2 }, look: { blade: '#a9a59a', hilt: '#3e2a1c', wide: true } },
+  pike:       { slot: 'weapon', kind: 'spear', name: 'Pilgrim\'s Pike', cost: 250, desc: 'Keeps them at a distance.', stats: { dmg: 0.12, reach: 0.7 }, look: { blade: '#b8b4aa', hilt: '#4b3520', tassel: '#7a1e1e' } },
+  longsword:  { slot: 'weapon', kind: 'sword', name: 'Templar Longsword', cost: 625, desc: 'Fine steel. Finds the gaps in armour.', stats: { dmg: 0.3, crit: 0.05 }, look: { blade: '#d6d4cc', hilt: '#b89a52', long: true } },
+  bloodDrinker: { slot: 'weapon', kind: 'sword', name: 'The Blood-Drinker', cost: 730, desc: 'Every cut it makes feeds the one who holds it.', stats: { dmg: 0.2, lifesteal: 0.06 }, look: { blade: '#5a0d10', hilt: '#2a1a14', veins: '#c43a3a' } },
+  maul:       { slot: 'weapon', kind: 'maul', name: 'Gravel Maul', cost: 870, desc: 'Slow. Hits everyone standing near.', stats: { dmg: 0.45, atk: -0.15, cleave: 1 }, look: { blade: '#5e5a52', hilt: '#4b3520' } },
   // helmets
   leatherCap: { slot: 'head', name: 'Leather Cap', cost: 40, desc: 'Better than nothing. Barely.', stats: { guard: 0.05 }, look: { kind: 'cap', c: '#6b4a2a', c2: '#4a3020' } },
-  sallet:     { slot: 'head', name: 'Sallet', cost: 145, desc: 'A swept steel helm with a narrow eye-slit.', stats: { guard: 0.1 }, look: { kind: 'sallet', c: '#8f969c', c2: '#5d6368' } },
-  greatHelm:  { slot: 'head', name: 'Great Helm', cost: 365, desc: 'A bucket of iron. Blows ring off it; so does sight.', stats: { guard: 0.15, move: -0.05 }, look: { kind: 'great', c: '#7d848a', c2: '#b89a52' } },
-  thornCrown: { slot: 'head', name: 'Crown of Thorns', cost: 310, desc: 'Whoever strikes the wearer bleeds too.', stats: { guard: 0.05, thorns: 0.15 }, look: { kind: 'thorns', c: '#3a2a1a', c2: '#7a1e1e' } },
+  sallet:     { slot: 'head', name: 'Sallet', cost: 230, desc: 'A swept steel helm with a narrow eye-slit.', stats: { guard: 0.1 }, look: { kind: 'sallet', c: '#8f969c', c2: '#5d6368' } },
+  greatHelm:  { slot: 'head', name: 'Great Helm', cost: 585, desc: 'A bucket of iron. Blows ring off it; so does sight.', stats: { guard: 0.15, move: -0.05 }, look: { kind: 'great', c: '#7d848a', c2: '#b89a52' } },
+  thornCrown: { slot: 'head', name: 'Crown of Thorns', cost: 495, desc: 'Whoever strikes the wearer bleeds too.', stats: { guard: 0.05, thorns: 0.15 }, look: { kind: 'thorns', c: '#3a2a1a', c2: '#7a1e1e' } },
   // pauldrons
   paddedPauldrons: { slot: 'shoulders', name: 'Padded Pauldrons', cost: 50, desc: 'Quilted wool. Soaks a little.', stats: { hp: 0.08 }, look: { kind: 'padded', c: '#7a6a52', c2: '#5a4a38' } },
-  ironPauldrons:   { slot: 'shoulders', name: 'Iron Pauldrons', cost: 170, desc: 'Layered plates over each shoulder.', stats: { hp: 0.1, guard: 0.05 }, look: { kind: 'plates', c: '#8a9198', c2: '#5d6368' } },
-  spikedPauldrons: { slot: 'shoulders', name: 'Spiked Pauldrons', cost: 200, desc: 'Grab this body and regret it.', stats: { thorns: 0.25 }, look: { kind: 'spiked', c: '#4e5358', c2: '#c9c4b8' } },
-  bannerPauldron:  { slot: 'shoulders', name: 'War-Banner Pauldron', cost: 340, desc: 'A rag of a banner on a pole. The swing carries further.', stats: { cleave: 1 }, look: { kind: 'banner', c: '#7d848a', c2: '#7a1e1e' } },
+  ironPauldrons:   { slot: 'shoulders', name: 'Iron Pauldrons', cost: 270, desc: 'Layered plates over each shoulder.', stats: { hp: 0.1, guard: 0.05 }, look: { kind: 'plates', c: '#8a9198', c2: '#5d6368' } },
+  spikedPauldrons: { slot: 'shoulders', name: 'Spiked Pauldrons', cost: 320, desc: 'Grab this body and regret it.', stats: { thorns: 0.25 }, look: { kind: 'spiked', c: '#4e5358', c2: '#c9c4b8' } },
+  bannerPauldron:  { slot: 'shoulders', name: 'War-Banner Pauldron', cost: 545, desc: 'A rag of a banner on a pole. The swing carries further.', stats: { cleave: 1 }, look: { kind: 'banner', c: '#7d848a', c2: '#7a1e1e' } },
   // chestplates
   gambeson:   { slot: 'chest', name: 'Gambeson', cost: 60, desc: 'Thick quilted coat.', stats: { hp: 0.12 }, look: { kind: 'quilt', c: '#8a7a5e', c2: '#6a5a42' } },
-  hauberk:    { slot: 'chest', name: 'Chain Hauberk', cost: 200, desc: 'Rings of iron to the thigh.', stats: { hp: 0.25 }, look: { kind: 'chain', c: '#8a9198', c2: '#4e5358' } },
-  barbedMail: { slot: 'chest', name: 'Barbed Mail', cost: 390, desc: 'Chain woven with hooks. Attackers tear themselves.', stats: { hp: 0.15, thorns: 0.25 }, look: { kind: 'barbed', c: '#6e757b', c2: '#7a1e1e' } },
-  templarPlate: { slot: 'chest', name: 'Templar Plate', cost: 495, desc: 'A breastplate with a red cross. Heavy; the arms tire.', stats: { hp: 0.35, guard: 0.1, atk: -0.1 }, look: { kind: 'plate', c: '#b4b9bd', c2: '#8e1b1b' } },
+  hauberk:    { slot: 'chest', name: 'Chain Hauberk', cost: 320, desc: 'Rings of iron to the thigh.', stats: { hp: 0.25 }, look: { kind: 'chain', c: '#8a9198', c2: '#4e5358' } },
+  barbedMail: { slot: 'chest', name: 'Barbed Mail', cost: 625, desc: 'Chain woven with hooks. Attackers tear themselves.', stats: { hp: 0.15, thorns: 0.25 }, look: { kind: 'barbed', c: '#6e757b', c2: '#7a1e1e' } },
+  templarPlate: { slot: 'chest', name: 'Templar Plate', cost: 790, desc: 'A breastplate with a red cross. Heavy; the arms tire.', stats: { hp: 0.35, guard: 0.1, atk: -0.1 }, look: { kind: 'plate', c: '#b4b9bd', c2: '#8e1b1b' } },
   // leggings
   breeches:   { slot: 'legs', name: 'Wool Breeches', cost: 30, desc: 'Warm, at least.', stats: { hp: 0.05 }, look: { kind: 'cloth', c: '#4a4f4c', c2: '#343a37' } },
-  chausses:   { slot: 'legs', name: 'Chain Chausses', cost: 155, desc: 'Mail for the legs.', stats: { hp: 0.1, guard: 0.05 }, look: { kind: 'chain', c: '#8a9198', c2: '#4e5358' } },
-  splintGreaves: { slot: 'legs', name: 'Bone-Splint Greaves', cost: 180, desc: 'Splints of bone hold up old knees. Age weighs less.', stats: { ageSlow: 0.5 }, look: { kind: 'splint', c: '#d8cdb4', c2: '#4a3020' } },
+  chausses:   { slot: 'legs', name: 'Chain Chausses', cost: 250, desc: 'Mail for the legs.', stats: { hp: 0.1, guard: 0.05 }, look: { kind: 'chain', c: '#8a9198', c2: '#4e5358' } },
+  splintGreaves: { slot: 'legs', name: 'Bone-Splint Greaves', cost: 290, desc: 'Splints of bone hold up old knees. Age weighs less.', stats: { ageSlow: 0.5 }, look: { kind: 'splint', c: '#d8cdb4', c2: '#4a3020' } },
   // footwear
   sandals:    { slot: 'feet', name: 'Gladiator Sandals', cost: 30, desc: 'Light on the feet.', stats: { move: 0.1 }, look: { kind: 'sandals', c: '#7a5232', c2: '#4a3020' } },
   hobnails:   { slot: 'feet', name: 'Hobnail Boots', cost: 60, desc: 'Sure footing.', stats: { move: 0.05, hp: 0.05 }, look: { kind: 'boots', c: '#4a3020', c2: '#2a1a10' } },
-  runners:    { slot: 'feet', name: 'Courier\'s Boots', cost: 200, desc: 'Soft soles. The whole body moves quicker.', stats: { move: 0.15, atk: 0.1 }, look: { kind: 'tall', c: '#5a3a22', c2: '#b89a52' } },
-  sabatons:   { slot: 'feet', name: 'Iron Sabatons', cost: 160, desc: 'Plated feet. Planted, and slow.', stats: { guard: 0.08, move: -0.05 }, look: { kind: 'sabatons', c: '#8a9198', c2: '#5d6368' } },
+  runners:    { slot: 'feet', name: 'Courier\'s Boots', cost: 320, desc: 'Soft soles. The whole body moves quicker.', stats: { move: 0.15, atk: 0.1 }, look: { kind: 'tall', c: '#5a3a22', c2: '#b89a52' } },
+  sabatons:   { slot: 'feet', name: 'Iron Sabatons', cost: 255, desc: 'Plated feet. Planted, and slow.', stats: { guard: 0.08, move: -0.05 }, look: { kind: 'sabatons', c: '#8a9198', c2: '#5d6368' } },
   // potions: drunk before the next mission, used up by it (the Tonic cures at once)
   blackDraught: { slot: 'potion', name: 'Black Draught', cost: 35, desc: 'The body swings faster for one mission.', stats: { atk: 0.2 }, look: { c: '#1a1a1a' } },
   ironTincture: { slot: 'potion', name: 'Tincture of Iron', cost: 35, desc: 'The skin hardens for one mission.', stats: { guard: 0.15 }, look: { c: '#5d6368' } },
