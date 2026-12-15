@@ -732,7 +732,8 @@ export class Battle {
     e.mode = 'flail';
     const sp = e.vel.length();
     // collide with other actors (bonecrash)
-    if (sp > 7) {
+    if (sp > 7 && !e.weakToss && !e.spent) {
+      const eHeavy = e.weight === 'heavy';
       for (const o of this.enemies) {
         if (o === e || o.grabbed || (o.dead && !o.corpse) || o.lastCrash === e.id && this.t - o.lastCrashT < 0.4) continue;
         const r = 0.75 * (e.scale + o.scale) * (o.weight === 'colossal' ? 0.9 : 1);
@@ -743,6 +744,7 @@ export class Battle {
           const hurlK = [1, 1, 1.5, 1.5][this.spellTier('hurl')] || 1;
           let dmg = sp * 1.5 * hurlK * this.spellMul() * (e.prop === "stone" ? 1.8 : 1);
           const dir = V(Math.sign(e.vel.x) || 1, 0.3, 0);
+          let stop = false; // a wall: the flying body ends its run here
           if (o.boss && o.boss.id === 'bellAbbot') {
             dmg *= 4; o.boss.cracks++;
             SFX.bell(0.6);
@@ -750,22 +752,32 @@ export class Battle {
             if (o.body.bellMat) o.body.bellMat.color.lerp(new THREE.Color(0x7a1a1a), 0.15);
             ring(o.center, 0xc9a24a, 6, 0.5, false);
             this.damage(o, dmg, { cause: 'impact', dir, source: 'spell' });
+            stop = true;
           } else if (o.weight === 'colossal') {
             this.damage(o, dmg, { cause: 'impact', dir, source: 'spell' });
+            stop = true;
           } else if (!o.dead) {
             this.damage(o, dmg * 0.8, { cause: 'crash', dir, source: 'spell' });
-            if (!o.dead && (o.light || o.stun > 0)) this.launch(o, V(e.vel.x * 0.6, Math.abs(e.vel.y) * 0.4 + 5, 0));
+            const oHeavy = o.weight === 'heavy';
+            if (!o.dead && (!oHeavy || eHeavy)) this.launch(o, V(e.vel.x * 0.6, Math.abs(e.vel.y) * 0.4 + 5, 0)); // knocked down
+            else if (!o.dead) { // only a heavy can drop a heavy: this one staggers and stands
+              o.pos.x += Math.sign(e.vel.x) * 0.5; o.body.setFlash?.(0.6, 0xffffff);
+              floatText(o.center.add(V(0, o.scale * 1.2, 0)), 'TOO HEAVY', 'grey');
+              stop = true;
+            }
             else if (o.dead && o.corpse) this.launch(o, V(e.vel.x * 0.6, 5, 0));
           } else this.launch(o, V(e.vel.x * 0.6, 4, 0));
           this.damage(e, sp * 1.2 * hurlK * this.spellMul(), { cause: 'crash', dir: dir.clone().negate(), source: 'spell' });
           if (e.prop === 'keg') { this.kegBlast(e); break; }
-          e.vel.multiplyScalar(0.45);
+          // a hurled body bowls on through light foes, losing a little speed each time
+          e.vel.multiplyScalar(stop ? 0.3 : 0.8);
           SFX.crunch(Math.min(1, sp / 30));
           addShake(0.25);
           blood(e.center.lerp(o.center, 0.5), 25, dir, 8, 1.2);
           this.hitstop = 0.05;
           if (this.spellTier('hurl') >= 3 && sp > 15) this.meteor(e.center);
-          break;
+          if (stop) { e.spent = true; break; } // stopped by a wall: it hits nothing more until it lands
+          if (e.vel.length() <= 7) break;
         }
       }
     }
@@ -788,7 +800,7 @@ export class Battle {
       if (imp > 9) this.impact(e, imp, V(Math.sign(e.vel.x) * 0.5, 1, 0));
       if (Math.abs(e.vel.y) > 5) { e.vel.y = -e.vel.y * 0.22; e.vel.x *= 0.5; }
       else {
-        e.airborne = false; e.vel.set(0, 0, 0); e.spin = 0;
+        e.airborne = false; e.weakToss = false; e.spent = false; e.vel.set(0, 0, 0); e.spin = 0;
         if (!e.dead && !e.prop) { e.down = 0.9; e.fall = 1; }
       }
     }
@@ -930,7 +942,7 @@ export class Battle {
       actors.push(...near);
     }
     const offsets = actors.map(a => V(a.pos.x - e.pos.x, 0, a.pos.z - e.pos.z).multiplyScalar(0.6));
-    for (const a of actors) { a.grabbed = true; a.slamArm = false; a.airborne = false; a.attackT = -1; a.down = 0; a.vel.set(0, 0, 0); a.fall = 0; }
+    for (const a of actors) { a.grabbed = true; a.weakToss = false; a.spent = false; a.slamArm = false; a.airborne = false; a.attackT = -1; a.down = 0; a.vel.set(0, 0, 0); a.fall = 0; }
     const tendrils = actors.map(() => [new Ribbon(22, 0.07), new Ribbon(22, 0.04), new Ribbon(22, 0.03)]).flat();
     this.grab = { actors, offsets, tendrils, t: 0 };
     this.spawnRocks(e.center);
@@ -1052,8 +1064,9 @@ export class Battle {
     const g = this.grab;
     if (!g) return;
     const v = drop ? V(0, 0, 0) : this.pointerVelocity();
-    // without Hurl the worm can only let go: the body tumbles out with a weak toss
-    if (!drop && !this.has('hurl')) v.multiplyScalar(0.25);
+    // without Hurl the worm can only let go: the body tumbles out with a weak toss that knocks no one down
+    const weak = !drop && !this.has('hurl');
+    if (weak) v.multiplyScalar(0.25);
     const speed = v.length();
     const maxS = 48;
     if (speed > maxS) v.multiplyScalar(maxS / speed);
@@ -1061,13 +1074,13 @@ export class Battle {
       if (!a.grabbed) continue;
       a.grabbed = false;
       this.launch(a, v.clone().add(V((Math.random() - 0.5) * 2, 0, 0)));
-      a.thrownT = this.t;
+      a.thrownT = this.t; a.weakToss = weak;
     }
     for (const t of g.tendrils) t.dispose();
     this.grab = null;
     if (drop || g.t > 0.22 || speed > 8) this.startCd('grasp'); // a bare tap costs nothing
     this.dropRocks(v);
-    if (!drop && speed > 10) { SFX.hurl(); this.game.ui.tutorialDone('hurl'); }
+    if (!drop && speed > 10 && this.has('hurl')) { SFX.hurl(); this.game.ui.tutorialDone('hurl'); }
   }
 
   pointerVelocity() {

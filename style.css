@@ -929,3 +929,13 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .tower-spot .tw-wait { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; padding: 4px 10px; background: rgba(6, 8, 7, 0.9); border: 1px solid #e06a5a; color: #e8d8c0; font-family: var(--f-head); font-size: 26px; white-space: nowrap; filter: none; }
 .tower-spot .tw-wait svg.gl { width: 22px; height: 22px; display: inline-block; color: #e06a5a; }
 .tower-spot.shake { animation: spShake 0.4s; }
+
+/* ---------- practice yard ---------- */
+#train-bar { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 16px;
+  padding: 8px 18px; background: rgba(12, 8, 6, 0.82); border: 1px solid rgba(157, 255, 176, 0.35); border-radius: 10px; color: var(--bone, #e8dcc4); pointer-events: auto; }
+#train-bar .tb-t { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.08em; }
+#train-bar .tb-t svg { width: 26px; height: 26px; }
+#train-bar .tb-p { display: flex; gap: 8px; }
+#train-bar .tb-p i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(157, 255, 176, 0.6); transition: background 0.25s, transform 0.25s; }
+#train-bar .tb-p i.on { background: #9dffb0; transform: scale(1.15); box-shadow: 0 0 10px #9dffb0; }
+#train-bar .tb-later { font-size: 0.8em; padding: 4px 10px; opacity: 0.75; }

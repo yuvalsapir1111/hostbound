@@ -45,7 +45,7 @@ export class Game {
 
   // ---------- meta (persists between runs) ----------
   loadMeta() {
-    const def = { parasites: ['vermis'], decrees: ['bells'], runs: 0, wins: 0, tutorialDone: false, bestYear: 0, lastUnlocks: [], seenTips: {}, bossesSeen: [] };
+    const def = { parasites: ['vermis'], decrees: ['bells'], runs: 0, wins: 0, tutorialDone: false, bestYear: 0, lastUnlocks: [], seenTips: {}, bossesSeen: [], trained: {}, tipCasts: {} };
     try { return Object.assign(def, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch (e) { return def; }
   }
   saveMeta() { localStorage.setItem(META_KEY, JSON.stringify(this.meta)); }

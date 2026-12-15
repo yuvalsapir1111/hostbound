@@ -421,3 +421,19 @@ export const LORD = {
     tome: 'A FORBIDDEN TOME. READ IT. LEARN.',
   },
 };
+
+// ---------- Spell training: a safe little arena right after a gift is learned ----------
+// goal: clean casts needed to pass · foes: who stands in the yard (kept topped up) · say: the Lord's one line
+// Heavy foes are there on purpose, so the player sees what the gift does (and doesn't do) to them.
+export const TRAINING = {
+  grasp:  { goal: 3, foes: ['grunt', 'ghoul', 'grunt', 'knight'], say: 'HOLD THEM WITH YOUR MIND. THE BIG ONE IS TOO HEAVY.' },
+  hurl:   { goal: 3, foes: ['ghoul', 'grunt', 'ghoul', 'grunt', 'knight'], say: 'THROW ONE INTO THE OTHERS. THE BIG ONE WILL NOT FALL.' },
+  ground: { goal: 3, foes: ['knight', 'grunt', 'brute'], say: 'SMASH THEM DOWN. EVEN THE BIG ONES.' },
+  rend:   { goal: 3, foes: ['grunt', 'ghoul', 'grunt', 'zealot'], say: 'HOLD ONE, THEN SHAKE IT APART.' },
+  vortex: { goal: 3, foes: ['grunt', 'ghoul', 'zealot', 'grunt', 'knight'], say: 'DRAW A CIRCLE WHERE THEY CROWD.' },
+  leech:  { goal: 3, foes: ['grunt', 'ghoul', 'knight'], say: 'SWIPE UP THROUGH THEM. DRINK.' },
+  sever:  { goal: 3, foes: ['grunt', 'ghoul', 'grunt', 'zealot'], say: 'SLASH THROUGH A LINE OF THEM.' },
+  boil:   { goal: 3, foes: ['grunt', 'knight', 'ghoul'], say: 'CLICK ONE FIVE TIMES, FAST.' },
+  smite:  { goal: 3, foes: ['grunt', 'ghoul', 'archer', 'knight'], say: 'DRAW A ZIGZAG OVER THEM.' },
+  puppet: { goal: 3, foes: ['grunt', 'knight', 'ghoul', 'grunt'], say: 'DRAW A SPIRAL ON ONE. MAKE IT FIGHT FOR YOU.' },
+};

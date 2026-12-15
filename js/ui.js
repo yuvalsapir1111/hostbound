@@ -7,7 +7,7 @@ import { portrait } from './portraits.js';
 import { worldToScreen } from './render.js';
 import { SFX, AUDIO, setVolumes } from './audio.js';
 import { ART } from './art.js';
-import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS } from './data.js';
+import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING } from './data.js';
 import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -708,7 +708,8 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       else act = `<div class="sneed">Mastered</div>`;
       return `<div class="sdh">${SPELL_ICON[s]} ${S.name}</div>${spellScene(s)}<div class="sdg">${S.gesture}</div><div class="sdd">${S.desc}</div>
         <div class="sdt">${S.tiers.map((x, i) => `<div class="${i < t ? 'on' : ''}">${i < t ? '◆' : '◇'} ${x}</div>`).join('')}</div>
-        ${S.cd ? `<div class="sdc">Recharge ${S.cd}s</div>` : ''}${act}`;
+        ${S.cd ? `<div class="sdc">Recharge ${S.cd}s</div>` : ''}${act}
+        ${st === 'owned' && TRAINING[s] && g.host ? `<button class="btn" data-act="practice" data-arg="${s}">${g.meta.trained?.[s] ? 'Practice' : 'Practice ✦ not yet trained'}</button>` : ''}`;
     };
     const pasHtml = () => Object.keys(PASSIVES).map(id => {
       const p = PASSIVES[id], rank = r.passives[id] || 0, cost = g.passiveCost(id);
@@ -728,7 +729,8 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     this.act('spick', (s) => { if (s === pick) return; pick = s; SFX.hover(); refresh(); });
     // hovering a gift shows it at work
     this.over.querySelector('.stree')?.addEventListener('mouseover', (e) => { const n = e.target.closest('.snode'); if (!n || n.dataset.arg === pick) return; pick = n.dataset.arg; refresh(); });
-    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); if (r.tutorial) setTimeout(() => { this.over.innerHTML = ''; this.spellDemo(s, () => this.town()); }, 600); } });
+    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; this.spellDemo(s, () => this.app.startTraining(s, () => this.app.town())); }, 600); } });
+    this.act('practice', (s) => { this.over.innerHTML = ''; this.app.startTraining(s, () => this.app.town()); });
     this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); } });
     this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); } });
   }
@@ -927,9 +929,16 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
   clearGhost() { this.ghost?.remove(); this.ghost = null; document.querySelectorAll('.spell.coach').forEach(e => e.classList.remove('coach')); }
   clearHint() { const el = $('#hint'); if (el) el.classList.remove('show'); this.hintFor = null; this.clearGhost(); document.querySelectorAll('.spell.coach').forEach(s => s.classList.remove('coach')); }
   tutorialDone(id) {
+    const meta = this.game.meta, training = !!this.app.training;
+    this.app.trainingCast?.(id);
+    // in real fights a gift's tip keeps coming back until it has worked three times (training casts don't count)
+    const need = SPELLS[id] ? 3 : 1;
+    const tc = meta.tipCasts = meta.tipCasts || {};
+    if (!training && SPELLS[id] && (tc[id] || 0) < need) { tc[id] = (tc[id] || 0) + 1; this.game.saveMeta(); }
     if (this.hintFor === id || (id === 'hurl' && this.hintFor === 'grasp' && !this.game.run.spells.hurl)) {
       const el = $('#hint'); if (el) el.classList.remove('show');
-      this.game.meta.seenTips[id] = true; this.game.saveMeta();
+      if (!training && (!SPELLS[id] || (tc[id] || 0) >= need)) meta.seenTips[id] = true;
+      this.game.saveMeta();
       this.hintFor = null;
       this.clearGhost();
     }
@@ -961,7 +970,17 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     el.innerHTML = `<div class="cdi">${SPELL_ICON[id] || ''}</div>`;
     document.body.appendChild(el); setTimeout(() => el.remove(), 900);
     const sp = $('#sp-' + id); if (sp) { sp.classList.remove('shake'); void sp.offsetWidth; sp.classList.add('shake'); }
+    this.app.trainingFizzle?.(id);
   }
+  // the practice yard's progress: the gift, one pip per clean cast, and (after a while) a quiet way out
+  trainingBar(spell, n, goal, later = false) {
+    let el = $('#train-bar');
+    if (!el) { el = document.createElement('div'); el.id = 'train-bar'; $('#ui').appendChild(el); }
+    const pips = Array.from({ length: goal }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+    el.innerHTML = `<div class="tb-t">${SPELL_ICON[spell] || ''}<span>PRACTICE · ${esc(SPELLS[spell].name.toUpperCase())}</span></div>
+      <div class="tb-p">${pips}</div>${later ? '<button class="btn tb-later" data-act="trainLater">Later ▸</button>' : ''}`;
+  }
+  trainingBarRemove() { $('#train-bar')?.remove(); }
 
   // ---------- gesture trail ----------
   resizeTrail() { this.trailCanvas.width = innerWidth * devicePixelRatio; this.trailCanvas.height = innerHeight * devicePixelRatio; }

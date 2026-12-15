@@ -179,19 +179,25 @@ not strength, so it can appear before the player is ready.
   happens mid-fight with enemies attacking.
 - **Player impact (creator's observation):** players manage a spell once, then can't
   pull it off a second time.
-- **Status:** open. The training scene above replaces this.
+- **Status:** built, awaiting playtest. Practice yards now exist (`startTraining` in `js/main.js`, `TRAINING` in
+  `js/data.js`). They open after learning a spell in the Cathedral, on the way into town for any owned spell not yet
+  practised (once per run), and from a Practice button in the Cathedral. Passing takes 3 clean casts. "Later" appears after
+  25 seconds. Cooldowns other than Grasp's are cut to 35% in the yard. In-fight tips now keep coming back until a spell has worked
+  3 times in real fights (`meta.tipCasts`).
 
 ### Throwing works before Hurl is learned
 - **Intended:** throwing belongs to Hurl.
-- **Intended:** Grasp tosses weakly. Hurl launches a foe that knocks down everyone it hits.
-- **Actual:** the weak toss can already knock foes over, a hurled body stops after one crash, and the Hurl
-  tip can be marked as seen before the player owns Hurl.
-- **Status:** open.
+- **Intended:** Grasp tosses weakly. Hurl launches a foe that knocks down everyone it hits. Only heavies drop heavies.
+- **Status:** built and checked in a headless browser. A weak toss knocked down nobody. A hurled Militia knocked down a
+  whole row of light foes. A hurled Militia hit a Templar, which staggered and stopped it. A hurled Templar knocked down a
+  Ghoul, a Templar and a Brute. The Hurl tip only counts when Hurl is owned. (`updateAirborne` / `releaseGrab` in `js/combat.js`.)
 
 ### Cooldowns are never explained
 - **Actual:** only a wordless clock icon (`js/ui.js` `onCooldown`).
 - **Player impact (observed):** a player didn't understand that spells are on a cooldown.
-- **Status:** open.
+- **Status:** partly built. In every practice yard, casting too early shows "WAIT: every gift must rest after it is
+  used", followed by "NOW!" when it's ready. The Grasp yard asks for a second grab right away so the player hits it. Real fights
+  still show only the clock icon.
 
 ## Open questions and playtests
 
