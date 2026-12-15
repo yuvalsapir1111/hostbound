@@ -2,7 +2,7 @@
 import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
-import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool } from './fx.js';
+import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool, metalSparkFx } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
@@ -447,6 +447,7 @@ export class Battle {
       // how hard this body hits shows on every blow: upgrades and weapons make the flash bigger, hotter and sparkier
       const b = eff.dmgBoost || 1;
       hitFx(e.center.clone().add(V(-h.facing * 0.2, 0.2, 0.6)), V(h.facing, 0, 0), i > 0 ? 1 : b >= 1.9 ? 4 : b >= 1.5 ? 3 : b >= 1.2 ? 2 : 1, crit);
+      if (e.armor > 0.2) metalSparkFx(e.center.clone().add(V(-h.facing * 0.35, 0.3, 0.7)), V(h.facing, 0, 0), Math.min(1.5, e.armor * 2)); // steel rings and sparks
       if (eff.lifesteal && !h.dead) h.hp = Math.min(h.hpMax, h.hp + dmg * eff.lifesteal);
     }
     if (cleave.length) { SFX.hit(cleave[0].armor > 0.2); }
@@ -641,6 +642,7 @@ export class Battle {
     if (e.boss && e.boss.vulnerable > 0) dmg *= 1.5;
     if (e.def?.shell && o.cause === 'melee' && !(e.down > 0) && !e.airborne && Math.sign(o.dir?.x || 0) === -e.facing) {
       dmg *= 0.3; // the carapace turns blows from the front
+      metalSparkFx(e.center.clone().add(V(-(o.dir?.x || 1) * 0.4, 0.2, 0.7)), o.dir, 0.7); // the blow glances off the carapace
       if (this.t - (e.shellMsg || 0) > 1.2) { floatText(e.center.add(V(0, e.scale * 0.8, 0)), 'SHELL', 'grey'); e.shellMsg = this.t; SFX.clink(); }
     }
     e.hp -= dmg;

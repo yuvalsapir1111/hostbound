@@ -368,6 +368,18 @@ export function hitFx(pos, dir, tier = 1, crit = false) {
     sprite('streak', pos, { w: 0.18, h: 0.7, color: j % 2 ? 0xfff0c0 : col, life: 0.22 + Math.random() * 0.15, grow: -0.6, vel: v, drag: 4, gravity: 14, rot: Math.atan2(v.y, v.x) - Math.PI / 2, fadeIn: 0.01 });
   }
 }
+// steel on steel: a white-hot glint and sparks that bounce back toward the striker, falling under gravity
+export function metalSparkFx(pos, dir, k = 1) {
+  const back = -Math.sign(dir?.x || 1);
+  sprite('star', pos, { size: 1.5 + 0.7 * k, color: 0xfff6d8, life: 0.11, grow: 0.2, rot: Math.random(), fadeIn: 0.01 });
+  sprite('glow', pos, { size: 2 + 0.8 * k, color: 0xffc860, life: 0.16, grow: 0.2, opacity: 0.75, fadeIn: 0.01 });
+  const n = Math.round(8 + 7 * k);
+  for (let j = 0; j < n; j++) {
+    const a = (Math.random() - 0.35) * 1.6, sp = 7 + Math.random() * 9;
+    const v = new THREE.Vector3(Math.cos(a) * sp * (Math.random() < 0.75 ? back : -back), Math.sin(a) * sp + 3, (Math.random() - 0.5) * 3);
+    sprite('streak', pos, { w: 0.14 + Math.random() * 0.08, h: 0.55 + Math.random() * 0.45, color: j % 3 ? 0xffe9a0 : 0xffffff, life: 0.3 + Math.random() * 0.3, grow: -0.7, vel: v, drag: 1.2, gravity: 22, rot: Math.atan2(v.y, v.x) - Math.PI / 2, fadeIn: 0.01 });
+  }
+}
 // a foe's blow lands on the host: a red claw mark
 export function hurtFx(pos, side = 1) {
   sprite('scratch', pos, { size: 1.3, color: 0xff2a2a, life: 0.22, grow: 0.25, rot: side > 0 ? 0 : Math.PI / 2, opacity: 0.85 });

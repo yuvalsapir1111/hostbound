@@ -336,6 +336,9 @@ Playtesters asked for hit upgrades to show. Sprite effects from Kenney's free Pa
   impacts, Smite, a torso split by a throw) leave a red mist cloud with big splats (`bloodMist`). A corpse that stays on
   the ground bleeds a pool that spreads over 3-5 seconds (`bloodPool`, 24 at most). A host under 35% health drips blood
   as it fights, faster the lower it gets.
+- **Armoured foes (`metalSparkFx`):** a melee blow on a foe with armour above 0.2 (the Templar) throws a white-hot
+  glint, a golden glow and 10-17 sparks that mostly bounce back toward the host and fall under gravity. A blow that
+  glances off a bug's carapace (SHELL) sparks too.
 - **Vortex:** two counter-spinning swirls for the spell's duration. **Every cast:** a green glint where the gift lands.
 
 Sources checked (December 15): FXElements sells stock video footage (a few free categories need an account). Video
