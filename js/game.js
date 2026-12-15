@@ -554,7 +554,7 @@ export class Game {
 
   // ---------- tutorial: the hamlet opens one place at a time ----------
   // missions finished before each part of the hamlet opens
-  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, smith: 2, advisors: 4, ledger: 4, leave: 6 };
+  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, weaponsmith: 2, armourer: 3, apothecary: 5, advisors: 4, ledger: 4, leave: 6 };
   isOpen(id) {
     const r = this.run;
     if (!r?.tutorial) return true;

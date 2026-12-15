@@ -7,7 +7,7 @@ import { portrait } from './portraits.js';
 import { worldToScreen } from './render.js';
 import { SFX, AUDIO, setVolumes } from './audio.js';
 import { ART } from './art.js';
-import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS } from './data.js';
+import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS, SELLERS } from './data.js';
 import { dollSVG, itemSVG } from './doll.js';
 import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
 
@@ -131,7 +131,7 @@ export class UI {
         <div class="k">Missions</div><div>Your host fights on its own. You fight with your mind: the mouse is telekinesis. Win, and the Lord's satisfaction grows, multiplied by your wager.</div>
         <div class="k">Aging</div><div>Every mission costs years. Hosts grow, peak and decline, then die of age. No host lasts more than about 15 minutes of play. Leave a host in town, at the Black Well, for a partial refund.</div>
         <div class="k">The Decree</div><div>Reach the Lord's satisfaction thresholds to unlock Decree missions. Fulfil all three before year 250.</div>
-        <div class="k">Growth</div><div>Gear from the Market dies with the host. Worm XP buys spell tiers and passives that last the whole run. Finished runs unlock new parasites.</div>
+        <div class="k">Growth</div><div>Gear from the Weaponsmith and Armourer dies with the host; the Apothecary's draughts last one mission. Worm XP buys spell tiers and passives that last the whole run. Finished runs unlock new parasites.</div>
       </div>
       <div class="section-h">Spells</div><div class="tree">${sp}</div>
       <p style="color:var(--dim);font-style:italic">C: Cocoon (once unlocked). Backtick (\`): developer tuning panel.</p>
@@ -201,7 +201,9 @@ export class UI {
       wager: ['BET', `<div class="tc-row"><div class="tc-i ess tc-bet">${GLYPH.stake}<span>bet</span></div>${arrowR}<div class="tc-i fav">${GLYPH.favour}<b>×2.5</b><span>more</span></div><div class="tc-plus">+</div><div class="tc-i bad">${GLYPH.skull}<b>+☠</b><span>harder</span></div></div><div class="tc-note">${GLYPH.skull} = ${GLYPH.essence}✕</div>`],
       aging: ['BODIES GET OLD', `<div class="tc-row tc-age">${face(0)}${arrowR}${face(0.5)}${arrowR}${face(1)}${arrowR}<div class="tc-i bad">${GLYPH.skull}<span>dies</span></div></div><div class="tc-note">${GLYPH.hourglass} ${GLYPH.up}</div>`],
       advisors: ['THE DEAD KNOW', `<div class="tc-row"><div class="tc-adv">${advisorFace('mourner')}</div>${arrowR}<div class="tc-i">${GLYPH.life(1.6)}<b>†63</b><span>death</span></div><div class="tc-adv">${advisorFace('boneReader')}</div>${arrowR}<div class="tc-i">${GLYPH.vigor}<b>14</b><span>stats</span></div></div><div class="tc-note">${GLYPH.essence}</div>`],
-      smith: ['MARKET', `<div class="tc-row"><div class="tc-i">${GLYPH.dmg}<b class="tc-up">${GLYPH.up}</b><span>hit</span></div><div class="tc-i">${GLYPH.vigor}<b class="tc-up">${GLYPH.up}</b><span>life</span></div></div><div class="tc-note">${GLYPH.skull} = ✕</div>`],
+      weaponsmith: ['WEAPONS', `<div class="tc-row"><div class="tc-i">${GLYPH.dmg}<b class="tc-up">${GLYPH.up}</b><span>hit</span></div><div class="tc-i">${GLYPH.vigor}<b class="tc-up">${GLYPH.up}</b><span>life</span></div></div><div class="tc-note">${GLYPH.skull} = ✕</div>`],
+      armourer: ['ARMOUR', `<div class="tc-row"><div class="tc-i">${GLYPH.shield}<b class="tc-up">${GLYPH.up}</b><span>guard</span></div><div class="tc-i">${GLYPH.vigor}<b class="tc-up">${GLYPH.up}</b><span>life</span></div></div><div class="tc-note">${GLYPH.skull} = ✕</div>`],
+      apothecary: ['POTIONS', `<div class="tc-row"><div class="tc-i ess">${GLYPH.essence}<span>drink</span></div>${arrowR}<div class="tc-i">${GLYPH.might}<b class="tc-up">${GLYPH.up}</b><span>one fight</span></div></div>`],
       leave: ['LEAVE A BODY', `<div class="tc-row">${face(0.8)}${arrowR}<div class="tc-i ess">${GLYPH.essence}<b>+40%</b><span>back</span></div>${arrowR}<div class="tc-i">${GLYPH.vigor}<span>new</span></div></div>`],
       lies: ['HINTS LIE', `<div class="tc-row"><div class="tc-i bad">${GLYPH.lie}<span>lies</span></div><div class="tc-i">${advisorFace('boneReader')}<span>truth</span></div></div>`],
       boss: ['BOSS', `<div class="tc-row"><div class="tc-i bad">${GLYPH.boss}<span>boss</span></div><div class="tc-i fav">${GLYPH.favour}<b>+favour</b><span>goal</span></div></div>`],
@@ -454,15 +456,17 @@ export class UI {
       { id: 'leave', l: 0, t: 55, w: 14, h: 25, name: 'The Black Well', verb: 'Leave this body', lx: 7, ly: 54 },
       { id: 'missions', l: 13.5, t: 41, w: 16.5, h: 34, name: 'Mission Board', verb: 'Fight', lx: 21.5, ly: 40 },
       { id: 'worm', l: 31, t: 12, w: 19, h: 50, name: 'Cathedral of the Lord', verb: 'Grow the worm: spells and passives', lx: 40, ly: 24 },
-      { id: 'smith', l: 50, t: 38, w: 23, h: 35, name: 'The Market', verb: 'Arm the host', lx: 61, ly: 37 },
+      { id: 'weaponsmith', l: 49, t: 38, w: 13.5, h: 35, name: SELLERS.weaponsmith.name, verb: SELLERS.weaponsmith.verb, lx: 55.5, ly: 37 },
+      { id: 'armourer', l: 62.5, t: 38, w: 10.5, h: 35, name: SELLERS.armourer.name, verb: SELLERS.armourer.verb, lx: 67.5, ly: 47 },
       { id: 'advisors', l: 73, t: 42, w: 11, h: 33, name: 'Advisor Shrine', verb: 'Pay the dead for truths', lx: 78.5, ly: 41 },
-      { id: 'ledger', l: 84.5, t: 2, w: 15.5, h: 73, name: 'The Scriptorium', verb: 'Your goal', lx: 91.5, ly: 22 },
+      { id: 'ledger', l: 84.5, t: 2, w: 15.5, h: 46, name: 'The Scriptorium', verb: 'Your goal', lx: 91.5, ly: 22 },
+      { id: 'apothecary', l: 84.5, t: 48, w: 15.5, h: 27, name: SELLERS.apothecary.name, verb: SELLERS.apothecary.verb, lx: 92, ly: 52 },
     ];
     // tutorial: places the worm doesn't need yet stay shut in fog; newly opened ones pulse until used
-    const TAG = { missions: 'Fight', worm: 'Learn', smith: 'Market', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
+    const TAG = { missions: 'Fight', worm: 'Learn', weaponsmith: 'Weapons', armourer: 'Armour', apothecary: 'Potions', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
     // the one place to go next, on the first run: a big bouncing arrow
     const open = (id) => g.isOpen(id), coach = (id) => g.needsCoach(id);
-    const nextId = !g.run.tutorial ? null : coach('smith') ? 'smith' : Object.keys(SKILL_TREE).some(s => g.skillState(s) === 'ready') && open('worm') ? 'worm' : 'missions';
+    const nextId = !g.run.tutorial ? null : ['weaponsmith', 'armourer', 'apothecary'].find(coach) || (Object.keys(SKILL_TREE).some(s => g.skillState(s) === 'ready') && open('worm') ? 'worm' : 'missions');
     const spots = SPOTS.map(s => open(s.id)
       ? `<div class="hspot ${coach(s.id) ? 'coach' : ''}" data-act="tab" data-arg="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%"></div>
 ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"></div>` : ""}      <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${g.run.tutorial ? TAG[s.id] : s.name}</div><div class="hv" ${g.run.tutorial ? "style=\"display:none\"" : ""}>${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
@@ -487,7 +491,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       <div class="town-nav" style="pointer-events:auto">
         ${navBtn("host", "☩ Host")}
         ${navBtn("missions", "✠ Missions")}
-        ${navBtn("smith", "⚒ Market")}
+        ${Object.keys(SELLERS).map(k => navBtn(k, `${SELLERS[k].icon} ${SELLERS[k].short}`)).join('')}
         ${navBtn("advisors", "☉ Advisors")}
         ${navBtn("worm", "〰 Cathedral")}
         ${tOpen ? `<button data-act="towerSpot">▲ Tower</button>` : ""}
@@ -538,7 +542,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     this.game.touch(t); // the tutorial stops pointing at a place once it has been visited
     document.querySelectorAll(`[data-arg="${t}"].coach, #hl-${t}.coach`).forEach(e => e.classList.remove('coach'));
     if (t === 'missions') this.panelMissions();
-    else if (t === 'smith') this.panelMarket();
+    else if (SELLERS[t]) this.panelMarket(t);
     else if (t === 'advisors') this.panelAdvisors();
     else if (t === 'host') this.panelHost();
     else if (t === 'worm') this.panelWorm();
@@ -599,14 +603,14 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     draw();
   }
 
-  // The market: a swords-and-sandals bazaar. Stalls by body part; the host stands at the counter wearing whatever is picked.
-  // Numbers stay hidden: a piece is its picture, a line of words and up/down marks.
-  panelMarket() {
-    const g = this.game, h = g.host, r = g.run, w = g.world;
+  // The market: three swords-and-sandals sellers (weapons, armour, potions). An armourer keeps a tab per body part;
+  // the host stands at the counter wearing whatever is picked. Numbers stay hidden: a picture, a line of words, up/down marks.
+  panelMarket(seller = 'weaponsmith') {
+    const g = this.game, h = g.host, r = g.run, w = g.world, S = SELLERS[seller];
     const face = portrait(h, w, r.parasite, true);
-    const early = r.tutorial && r.missionsDone < 5; // the first run opens two stalls, then the rest
-    const slots = GEAR_SLOTS.filter(([s]) => !early || s === 'weapon' || s === 'chest');
-    let slot = this.marketSlot && slots.some(([s]) => s === this.marketSlot) ? this.marketSlot : slots[0][0];
+    const slots = GEAR_SLOTS.filter(([s]) => S.slots.includes(s));
+    this.marketSlot = this.marketSlot || {};
+    let slot = slots.some(([s]) => s === this.marketSlot[seller]) ? this.marketSlot[seller] : slots[0][0];
     const goods = (s) => Object.keys(GEAR).filter(id => GEAR[id].slot === s && (!GEAR[id].starter || g.gearOf(h)[s] === id));
     let sel = null;
     const marks = (it) => Object.entries(it.stats).map(([k, v]) => `<span class="mk-mark ${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'} ${GEAR_WORDS[k] || k}</span>`).join('') || '<span class="mk-mark">Nothing special</span>';
@@ -623,15 +627,15 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       const st = it && state(sel);
       const btn = !it ? '' : st === 'worn' ? '<div class="mk-own">Worn</div>' : st === 'drunk' ? '<div class="mk-own">Drunk · lasts one mission</div>' : st === 'cured' ? '<div class="mk-own">Cured</div>'
         : `<button class="btn green mk-buy" data-act="mbuy" data-arg="${sel}" ${r.le < it.cost ? 'disabled' : ''}>${it.slot === 'potion' ? 'Buy & drink' : 'Buy & wear'} · <span class="flame"></span> ${it.cost}</button>${r.le < it.cost ? '<div class="sneed">Not enough essence</div>' : ''}`;
-      const tabs = slots.map(([s, name]) => `<button class="mk-tab ${s === slot ? 'on' : ''}" data-act="mslot" data-arg="${s}">${name}</button>`).join('');
+      const tabs = slots.length < 2 ? '' : slots.map(([s, name]) => `<button class="mk-tab ${s === slot ? 'on' : ''}" data-act="mslot" data-arg="${s}">${name}</button>`).join('');
       const cards = list.map(id => { const x = GEAR[id], s2 = state(id); return `<div class="mk-card ${id === sel ? 'sel' : ''} ${s2 ? 'own' : ''}" data-act="mpick" data-arg="${id}">${itemSVG(id)}<div class="mk-n">${esc(x.name)}</div><div class="mk-c">${s2 ? (s2 === 'worn' ? 'worn' : s2) : x.cost ? `<span class="flame"></span> ${x.cost}` : 'free'}</div></div>`; }).join('');
-      this.panel(`<h2>The Market</h2><div class="sub">Gear for <b>${esc(h.name)}</b>. It rots with this body. <span class="gcost"><span class="flame"></span> ${Math.round(r.le)}</span></div>
-        <div class="market"><div class="mk-tabs">${tabs}</div>
+      this.panel(`<h2>${S.name}</h2><div class="sub">${S.sub} <b>${esc(h.name)}</b>. ${seller === 'apothecary' ? 'One draught lasts one mission.' : 'It rots with this body.'} <span class="gcost"><span class="flame"></span> ${Math.round(r.le)}</span></div>
+        <div class="market ${tabs ? '' : 'one'}">${tabs ? `<div class="mk-tabs">${tabs}</div>` : ''}
           <div class="mk-goods">${cards}</div>
           <div class="mk-counter frame"><div class="mk-doll">${dollSVG(wear, face)}${it?.slot === 'potion' ? `<div class="mk-bottle">${itemSVG(sel)}</div>` : ''}</div>
             ${it ? `<div class="mk-name">${esc(it.name)}</div><div class="mk-desc">${esc(it.desc)}</div><div class="mk-marks">${marks(it)}</div>${btn}` : ''}</div></div>`);
     };
-    this.act('mslot', (s) => { slot = this.marketSlot = s; sel = null; SFX.hover(); draw(); });
+    this.act('mslot', (s) => { slot = this.marketSlot[seller] = s; sel = null; SFX.hover(); draw(); });
     this.act('mpick', (id) => { sel = id; SFX.hover(); draw(); });
     this.act('mbuy', (id) => { if (g.buyGear(id)) { SFX.coin(); SFX.thunk?.(); this.app.rebuildHost(); draw(); this.refreshTown(); } else SFX.deny(); });
     draw();
@@ -1079,7 +1083,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
     // the first run teaches one reward at a time, each when the place to use it opens, and says where it goes
     const r0 = this.game.run, n = r0?.missionsDone || 0, tut = !!r0?.tutorial;
     const INTRO = { xp: 1, ess: 2, fav: 4 };
-    const WHERE = { xp: 'Spend it in the Cathedral: learn a new gift', ess: 'Your life, and your money: spend it at the Market', fav: 'Please the Lord: fill this to face the next Great One' };
+    const WHERE = { xp: 'Spend it in the Cathedral: learn a new gift', ess: 'Your life, and your money: spend it at the sellers', fav: 'Please the Lord: fill this to face the next Great One' };
     const shows = (k) => !tut || n >= INTRO[k];
     const cell = (k, html) => !shows(k) ? '' : tut && n === INTRO[k] ? html.replace('class="rcell', 'class="rcell new') + `<div class="rnew">NEW · ${WHERE[k]}</div></div>` : html + '</div>';
     this.act('cont', () => { stop(); cont(); });

@@ -990,3 +990,5 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .payout .rgrid { align-items: stretch; }
 .payout .acts:has(.nudge) { margin-top: 72px; } /* room for the coaching arrow */
 .payout .rcell.new { height: auto; overflow: visible; padding-bottom: 8px; }
+.market.one { grid-template-rows: 1fr; }
+.market.one .mk-goods { grid-row: 1; }

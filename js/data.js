@@ -446,6 +446,12 @@ export const TRAINING = {
 export const GEAR_SLOTS = [
   ['weapon', 'Weapons'], ['head', 'Helmets'], ['shoulders', 'Pauldrons'], ['chest', 'Chestplates'], ['legs', 'Leggings'], ['feet', 'Footwear'], ['potion', 'Potions'],
 ];
+// the town has three sellers; each one keeps some of the slots above as tabs inside its shop
+export const SELLERS = {
+  weaponsmith: { name: 'The Weaponsmith', short: 'Weapons', icon: '⚔', verb: 'Arm the host', sub: 'Steel for', slots: ['weapon'] },
+  armourer:    { name: 'The Armourer', short: 'Armour', icon: '⛨', verb: 'Armour the host', sub: 'Iron and leather for', slots: ['head', 'shoulders', 'chest', 'legs', 'feet'] },
+  apothecary:  { name: 'The Apothecary', short: 'Potions', icon: '⚗', verb: 'Drink for one mission', sub: 'Draughts for', slots: ['potion'] },
+};
 export const GEAR = {
   // weapons: kind is what the host swings in battle
   rustSword:  { slot: 'weapon', kind: 'sword', name: 'Rusted Sword', cost: 0, starter: true, desc: 'Whatever the body was holding.', stats: {}, look: { blade: '#8a8478', hilt: '#5a4632' } },

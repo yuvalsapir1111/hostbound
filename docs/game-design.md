@@ -137,7 +137,14 @@ an item, not stacking percentages.
 **Built** - The Smith is replaced by the Market (`panelMarket` in `js/ui.js`, `GEAR` in `js/data.js`, rules in `js/game.js`
 `buyGear`/`gearStat`, figure drawing in `js/doll.js`). 27 pieces and 4 potions across 7 stalls. Each shows a picture, a line
 of words and up/down marks, never numbers. Buying puts the piece on at once and throws away what it replaces. A potion lasts the next
-mission. The Tonic cures plague for good. The first run opens only Weapons and Chestplates before mission 5. Gear counts toward
+mission. The Tonic cures plague for good.
+
+**Three sellers, not seven stalls (creator's call)** - The town has three shops (`SELLERS` in `js/data.js`):
+- **The Weaponsmith** (the forge, left half of the smithy) sells weapons. It opens after mission 2.
+- **The Armourer** (the right half of the smithy) sells all armour, with tabs: Helmets, Pauldrons, Chestplates, Leggings, Footwear.
+  It opens after mission 3.
+- **The Apothecary** (the shop under the Scriptorium tower) sells potions. It opens after mission 5.
+Each one shows a picture card the first time it opens on the first run. Gear counts toward
 the host's strength when missions scale. In battle, the bought weapon shows (the puppet already draws each weapon kind) and a
 bought helmet switches the puppet to its helmed head. Other pieces don't show in battle yet (see the question about gear art).
 
