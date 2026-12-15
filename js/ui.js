@@ -8,7 +8,8 @@ import { worldToScreen } from './render.js';
 import { SFX, AUDIO, setVolumes } from './audio.js';
 import { ART } from './art.js';
 import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS, SELLERS, BOONS } from './data.js';
-import { dollSVG, itemSVG } from './doll.js';
+import { itemSVG } from './doll.js';
+import { showHost } from './shopview.js';
 import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -663,7 +664,6 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
   // the host stands at the counter wearing whatever is picked. Numbers stay hidden: a picture, a line of words, up/down marks.
   panelMarket(seller = 'weaponsmith') {
     const g = this.game, h = g.host, r = g.run, w = g.world, S = SELLERS[seller];
-    const face = portrait(h, w, r.parasite, true);
     const slots = GEAR_SLOTS.filter(([s]) => S.slots.includes(s));
     this.marketSlot = this.marketSlot || {};
     let slot = slots.some(([s]) => s === this.marketSlot[seller]) ? this.marketSlot[seller] : slots[0][0];
@@ -688,8 +688,10 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       this.panel(`<h2>${S.name}</h2><div class="sub">${S.sub} <b>${esc(h.name)}</b>. ${seller === 'apothecary' ? 'One draught lasts one mission.' : 'It rots with this body.'} <span class="gcost"><span class="flame"></span> ${Math.round(r.le)}</span></div>
         <div class="market ${tabs ? '' : 'one'}">${tabs ? `<div class="mk-tabs">${tabs}</div>` : ''}
           <div class="mk-goods">${cards}</div>
-          <div class="mk-counter frame"><div class="mk-doll">${dollSVG(wear, face)}${it?.slot === 'potion' ? `<div class="mk-bottle">${itemSVG(sel)}</div>` : ''}</div>
+          <div class="mk-counter frame"><div class="mk-doll">${it?.slot === 'potion' ? `<div class="mk-bottle">${itemSVG(sel)}</div>` : ''}</div>
             ${it ? `<div class="mk-name">${esc(it.name)}</div><div class="mk-desc">${esc(it.desc)}</div><div class="mk-marks">${marks(it)}</div>${btn}` : ''}</div></div>`);
+      // the host itself, alive at the counter, in the picked piece (the same body as in battle)
+      showHost(document.querySelector('.mk-doll'), h, w, r.parasite, wear, { slot: it?.slot });
     };
     this.act('mslot', (s) => { slot = this.marketSlot[seller] = s; sel = null; SFX.hover(); draw(); });
     this.act('mpick', (id) => { sel = id; SFX.hover(); draw(); });

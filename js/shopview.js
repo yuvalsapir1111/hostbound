@@ -1,0 +1,84 @@
+// HOSTBOUND — the market counter: the actual in-game host body, alive and moving, wearing what is picked.
+// Built with the same makeHostBody the battle uses, so it shows painted frames when the art exists
+// (docs/host-art-spec.md) and the cut-out puppet with drawn-on gear (js/gearlook.js) until then.
+import * as THREE from 'three';
+import { makeHostBody } from './actors.js';
+import { GEAR } from './data.js';
+
+const W = 300, H = 420;
+let V = null; // { renderer, scene, cam, canvas }
+let cur = null; // { key, body, el, t, swing }
+let raf = 0;   // one animation loop at a time
+
+function setup() {
+  if (V) return V;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'mk-host';
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(W, H, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xb8c8bc, 0x1a1014, 1.5));
+  const key = new THREE.DirectionalLight(0xe8efe8, 2.4); key.position.set(-2, 3, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9dffb0, 1.8); rim.position.set(3, 2, -2); scene.add(rim);
+  // a worn patch of ground to stand on
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 }));
+  ground.rotation.x = -Math.PI / 2; ground.scale.set(1, 0.35, 1); ground.position.y = 0.01; scene.add(ground);
+  const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 60);
+  V = { renderer, scene, cam, canvas };
+  return V;
+}
+
+function dropBody() {
+  if (!cur?.body) return;
+  V.scene.remove(cur.body.root);
+  (cur.body.mats || []).forEach(m => m.dispose?.());
+  cur.body = null;
+}
+
+// mount the live host into `el`, wearing `wear` (slot → gear id). Rebuilds only when the outfit changes.
+export function showHost(el, host, world, parasite, wear, opts = {}) {
+  if (!el) return;
+  setup();
+  const key = JSON.stringify(wear) + host.name + host.look + (parasite || '');
+  if (!cur || cur.key !== key) {
+    const prevKey = cur?.key;
+    dropBody();
+    const weaponId = wear.weapon, kind = GEAR[weaponId]?.kind || host.weapon;
+    // a stand-in of the host with the picked outfit; the real host is untouched
+    const dummy = { ...host, gear: { ...wear }, weapon: kind };
+    const body = makeHostBody(dummy, world, parasite);
+    const r = host.age / host.lifespan; // old bodies pale, as in the portrait
+    if (r > 0.6 && body.skin?.color) body.skin.color.lerp(new THREE.Color(0xd8d4cc), r - 0.6);
+    V.scene.add(body.root);
+    const s = body.scale || 1;
+    V.cam.position.set(0.15, 1.1 * s, 6.1 * s);
+    V.cam.lookAt(0, 1.05 * s, 0);
+    // a fresh weapon gets a swing to show it off; armour gets a proud pause
+    const changed = prevKey && opts.slot;
+    cur = { key, body, el, t: 0, swing: changed && opts.slot === 'weapon' ? 0 : -1, last: performance.now() };
+  }
+  cur.el = el;
+  el.prepend(V.canvas);
+  if (!raf) loop();
+}
+
+function loop() {
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    if (!cur?.body || !V.canvas.isConnected) { dropBody(); cur = null; return; } // the panel closed
+    const now = performance.now(), dt = Math.min(0.05, (now - cur.last) / 1000); cur.last = now;
+    cur.t += dt;
+    let st = { mode: 'idle', facing: 1, speed: 0.5 };
+    if (cur.swing >= 0) {
+      cur.swing += dt * 1.6;
+      if (cur.swing < 1) st = { mode: 'attack', t: cur.swing, facing: 1 };
+      else cur.swing = -1;
+    } else if (cur.t % 9 > 7.6) st = { mode: 'attack', t: ((cur.t % 9) - 7.6) / 1.4, facing: 1 }; // now and then, a practice swing
+    cur.body.animate(dt, st);
+    V.renderer.render(V.scene, V.cam);
+    loop();
+  });
+}

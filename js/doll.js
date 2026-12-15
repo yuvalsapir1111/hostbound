@@ -1,26 +1,11 @@
-// HOSTBOUND — the host as a dress-up figure for the market stall: a plain body with the host's own painted face,
-// and every piece of gear drawn on top in its own shape. Used for the big figure beside the counter and,
-// cropped, for each item's picture on the stall.
+// HOSTBOUND — pictures of each piece of gear for the market stall cards: the piece drawn in its own shape,
+// cropped to its part of a ghost body. (The figure at the counter is the real host body: js/shopview.js.)
 import { GEAR } from './data.js';
 
-const VB = '0 0 240 440';
 // crop boxes for item pictures, per slot
 const CROP = { head: '62 14 116 116', shoulders: '30 96 180 90', chest: '58 100 124 210', legs: '66 236 108 180', feet: '66 330 108 100', potion: '0 0 100 100' };
 
 let uid = 0;
-
-// full figure. gear: { slot: itemId } (what to draw), face: portrait image url or null
-export function dollSVG(gear, face, opts = {}) {
-  const id = 'd' + (++uid);
-  const parts = [defs(id, face), base(id, face)];
-  const order = ['legs', 'feet', 'chest', 'shoulders', 'head'];
-  // the banner pole stands behind the body
-  const sh = GEAR[gear.shoulders];
-  if (sh?.look.kind === 'banner') parts.unshift(bannerPole(sh.look));
-  for (const slot of order) { const it = GEAR[gear[slot]]; if (it) parts.push(draw(slot, it.look, id)); }
-  const w = GEAR[gear.weapon]; if (w) parts.push(weapon(w));
-  return `<svg class="doll ${opts.cls || ''}" viewBox="${VB}" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
-}
 
 // one item on its own, cropped to its part of the body (potions get a bottle)
 export function itemSVG(itemId) {
@@ -118,10 +103,6 @@ function weapon(it) {
   }
   if (it.kind === 'maul') return `<g ${INK}><rect x="${x - 4}" y="170" width="8" height="${y + 34 - 170}" rx="3" fill="${L.hilt}"/><rect x="${x - 22}" y="140" width="44" height="40" rx="5" fill="${L.blade}"/><path d="M${x - 22} 152 H${x + 22} M${x - 22} 168 H${x + 22}" stroke="rgba(0,0,0,0.4)"/></g>`;
   return '';
-}
-
-function bannerPole(L) {
-  return `<g ${INK}><rect x="186" y="40" width="6" height="110" fill="#4b3520"/><path d="M192 44 H230 L222 60 L232 76 L200 80 L192 82 Z" fill="${L.c2}"/><path d="M204 52 V72 M196 62 H214" stroke="#b89a52" stroke-width="2"/></g>`;
 }
 
 function bottle(c) {

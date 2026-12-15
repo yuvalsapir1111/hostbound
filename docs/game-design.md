@@ -164,13 +164,18 @@ an item, not stacking percentages.
   the stats the Smith used to sell (damage, health, armour, swing speed, speed, thorns, lifesteal, cleave, crit, reach,
   slower aging, plague cure) and **appears on the host**.
 - **At the counter**, the host stands beside the stall **wearing the selected item** over what it already wears.
+  **Built:** this is the actual in-game body, not a portrait (`js/shopview.js`, a small live 3D view built with the
+  same `makeHostBody` as battle).
+  - It breathes in its idle pose, and now and then swings its weapon. Picking a new weapon plays a swing at once.
+  - It shows the painted frames once that art exists, and until then the puppet with drawn-on gear.
+  - Potions show as a bottle at its feet.
 - **The Cathedral stays as it is for now** (spells, spell tiers and passives, paid with XP).
 - **Gear is lost when the host dies.** Every new host starts fresh. A host late in life, with more essence and
   better gear, is the one that can take on harder missions. *(Creator's current vision. Revisit after more
   playtesting.)*
 
 **Built** - The Smith is replaced by the Market (`panelMarket` in `js/ui.js`, `GEAR` in `js/data.js`, rules in `js/game.js`
-`buyGear`/`gearStat`, figure drawing in `js/doll.js`). 27 pieces and 4 potions across 7 stalls. Each shows a picture, a line
+`buyGear`/`gearStat`, item pictures in `js/doll.js`). 27 pieces and 4 potions across 7 stalls. Each shows a picture, a line
 of words and up/down marks, never numbers. Buying puts the piece on at once and throws away what it replaces. A potion lasts the next
 mission. The Tonic cures plague for good.
 
