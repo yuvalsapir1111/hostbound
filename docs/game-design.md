@@ -126,7 +126,25 @@ with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two curre
 tutorial. Later (around mission 4), players need to be **told when to push a harder difficulty** and **when
 they may be ready for the first boss**, instead of finding out by dying.
 
-**Current behaviour** - Missions offered: mission 1 is a single small chapel job, Easy + Medium until mission 5, then
+**What new players miss in missions 1–2 (observed):**
+- That spells have **cooldowns** (see Cooldowns above).
+- That **dragging the mouse aimlessly does nothing**. Spells only happen on a foe or as a drawn gesture.
+- What the **rewards on the payout screen** mean (XP, essence, favour, years).
+- The **plot**: why they're doing any of this. It should be more exciting and clear.
+
+### The opening cutscene
+
+**Design (agreed)** - The opening is a mission that gets **completely overrun**. When all seems lost, a
+**high-level caster** arrives and saves the player. The **Lord's eye floats above him**, marking him as another of
+the Lord's casters and not an enemy.
+
+**Current behaviour** - `rescueIntro` in `js/main.js`: a weak, already-bleeding host faces 6 foes. The rescuer
+arrives when the host drops below 20% health **or after 4.5 seconds**, so there's barely time to feel overrun. The rescuer is a
+spawned **Templar** (an enemy model) with green eyes, labelled "A STRONG WORM". He casts Vortex, Sever, Boil,
+Puppet and Ground, and the scene ends on "YOU, ONE DAY". Then the Lord says "I AM HUNGRY." and two picture cards
+explain the loop and the goal. A player can easily read the rescuer as one more enemy.
+
+**Current behaviour (missions)** - Missions offered: mission 1 is a single small chapel job, Easy + Medium until mission 5, then
 Easy + Medium + Hard (`makeMissions` in `js/game.js`). Difficulty is shown as skulls, an absolute number. It already rises with the
 player's power (`power()`: spells, passives, Smith ranks) and with years passed, but nothing tells the player whether *this
 host* is ready for it. A Decree boss appears once favour reaches 50 / 140 / 260. That threshold is about favour,
@@ -159,8 +177,8 @@ not strength, so it can appear before the player is ready.
 
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
   on different enemies.
-- **Early-mission confusion** - what, besides casting spells, players fail to understand in missions 1–2.
-  *(Under discussion.)*
+- **The plot** - what the story is, and how the opening and the Lord tell it. *(Under discussion.)*
+- **Aimless dragging and payout meaning** - how to teach these (not yet discussed).
 - **Readiness signal** - how the game tells the player that a harder tier or the first boss is within reach.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
   progression concern below.
