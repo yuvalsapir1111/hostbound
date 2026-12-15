@@ -52,14 +52,17 @@ export class UI {
       const el = e.target.closest('[data-act]');
       if (!el || el.disabled) return;
       const fn = this.actions[el.dataset.act];
-      if (fn) { SFX.ui(); fn(el.dataset.arg, el, e); }
+      if (fn) { SFX.ui(); this.clickT = performance.now(); fn(el.dataset.arg, el, e); }
     });
-    // a soft tick when the cursor finds something clickable
+    // a soft tick when the cursor finds something clickable. Keyed by what the thing is (action + arg), not the element:
+    // a panel that redraws under a still cursor makes new elements, and that must not tick again
     let lastHover = null;
     document.addEventListener('pointerover', (e) => {
       const el = e.target.closest?.('[data-act]:not(:disabled), .btn:not(:disabled)');
-      if (el && el !== lastHover && performance.now() - (this.hoverT || 0) > 60) { this.hoverT = performance.now(); SFX.hover(); }
-      lastHover = el;
+      const key = el ? (el.dataset.act || '') + '|' + (el.dataset.arg || '') + '|' + (el.dataset.act ? '' : el.textContent) : null;
+      const t = performance.now();
+      if (key && key !== lastHover && t - (this.hoverT || 0) > 60 && t - (this.clickT || 0) > 250) { this.hoverT = t; SFX.hover(); }
+      lastHover = key;
     });
   }
   fit() {
@@ -258,12 +261,22 @@ export class UI {
       this.over.innerHTML = `<div class="lord tcard-wrap" data-act="tcNext"><div class="lord-eye small">${eyeSVG(1)}</div><div class="tcard"><div class="tc-t">${t}</div>${body}</div><div class="lord-hint">${TAP}</div></div>`;
       clearTimeout(this.autoT); const n0 = i; this.autoT = setTimeout(() => { if (i === n0 && this.over.querySelector('[data-act=tcNext]')) this.actions.tcNext(); }, 7000);
     };
-    this.act('tcNext', () => { clearTimeout(this.autoT); i++; SFX.ui(); if (i >= kinds.length) { this.over.innerHTML = ''; done && done(); } else show(); });
+    this.act('tcNext', () => { clearTimeout(this.autoT); i++; if (i >= kinds.length) { this.over.innerHTML = ''; done && done(); } else show(); });
     SFX.lord();
     show();
   }
 
   // the story is over: a full-screen beat so no one mistakes the opening for their own fight
+  // asked at the start of every run: the tutorial plays unless the player skips it
+  tutorialChoice(done) {
+    this.clear();
+    SFX.lord();
+    this.over.innerHTML = `<div class="lord tut-choice"><div class="yt-k">A new run</div><div class="yt-t">THE TUTORIAL</div>
+      <div class="yt-s">The story, the first fight and the lessons, from the start.</div>
+      <div class="tc-btns"><button class="btn big green" data-act="tutPlay">▶ Play the tutorial</button><button class="btn" data-act="tutSkip">Skip tutorial</button></div></div>`;
+    this.act('tutPlay', () => { this.over.innerHTML = ''; done(true); });
+    this.act('tutSkip', () => { this.over.innerHTML = ''; done(false); });
+  }
   yourTurn(done) {
     SFX.lord();
     this.over.innerHTML = `<div class="lord your-turn" data-act="ytNext"><div class="yt-k">That was a story</div><div class="yt-t">NOW IT'S YOUR TURN</div><div class="yt-s">You start as a small worm in a weak body. Grow into that.</div><div class="lord-hint">${TAP}</div></div>`;
@@ -281,7 +294,7 @@ export class UI {
         <div class="pp-ic">${p.icon || ''}</div><div class="pp-t">${esc(p.title)}</div>
         ${(p.lines || []).map(l => `<div class="pp-l">${l}</div>`).join('')}<div class="lord-hint">${TAP}</div></div>`;
     };
-    this.act('ppNext', () => { i++; SFX.ui(); if (i >= list.length) { this.over.innerHTML = ''; done && done(); } else show(); });
+    this.act('ppNext', () => { i++; if (i >= list.length) { this.over.innerHTML = ''; done && done(); } else show(); });
     show();
   }
 
@@ -333,8 +346,8 @@ export class UI {
         <button class="btn red big" data-act="tClimb">${GLYPH.up} Floor ${next} <small>${GLYPH.hourglass}+1 · ${GLYPH.essence}+${p.le}${p.relic ? ' · ' + GLYPH.relic : ''}</small></button>
       </div>
     </div></div>`;
-    this.act('tClimb', () => { this.over.innerHTML = ''; SFX.ui(); onClimb(); });
-    this.act('tCash', () => { this.over.innerHTML = ''; SFX.ui(); onCash(); });
+    this.act('tClimb', () => { this.over.innerHTML = ''; onClimb(); });
+    this.act('tCash', () => { this.over.innerHTML = ''; onCash(); });
   }
   towerEnd(won, t, done) {
     this.over.innerHTML = `<div class="lord tcard-wrap" data-act="tEnd"><div class="tcard">
@@ -405,7 +418,7 @@ export class UI {
       this.root.querySelectorAll('.vcard').forEach((c, k) => c.classList.toggle('sel', k === sel));
       const pb = this.root.querySelector('[data-act=possess] .pn'); if (pb) pb.textContent = cands[sel].title;
     };
-    this.act('selc', (i) => { if (+i !== sel) { SFX.hover(); select(+i); } });
+    this.act('selc', (i) => { if (+i !== sel) { select(+i); } });
     this.act('consult', (arg) => {
       const [ci, id] = arg.split(':');
       const text = g.consult(cands[+ci], id);
@@ -701,8 +714,8 @@ export class UI {
           <button class="btn red big go-btn ${g.run.tutorial ? "nudge" : ""}" data-act="embark">⚔ Fight</button>
         </div>`);
     };
-    this.act('cpick', (i) => { i = +i; const c = offers[sel]?.[i]; if (c && g.run.le < c.stake) { SFX.deny(); return; } g.touch('wager'); this.over.querySelector('.wager')?.classList.remove('coach'); pick = i; SFX.hover(); refreshContracts(); });
-    this.act('msel', (i) => { g.touch('tier'); this.over.querySelector('.posters')?.classList.remove('coach'); if (+i === sel) return; sel = +i; SFX.hover(); this.over.querySelectorAll('.poster').forEach((p, k) => p.classList.toggle('sel', k === sel)); pick = -1; refreshContracts(); });
+    this.act('cpick', (i) => { i = +i; const c = offers[sel]?.[i]; if (c && g.run.le < c.stake) { SFX.deny(); return; } g.touch('wager'); this.over.querySelector('.wager')?.classList.remove('coach'); pick = i; refreshContracts(); });
+    this.act('msel', (i) => { g.touch('tier'); this.over.querySelector('.posters')?.classList.remove('coach'); if (+i === sel) return; sel = +i; this.over.querySelectorAll('.poster').forEach((p, k) => p.classList.toggle('sel', k === sel)); pick = -1; refreshContracts(); });
     this.act('embark', () => { this.over.innerHTML = ''; this.app.embark(ms[sel], offers[sel]?.[pick] || null); });
     this.act('tower', () => { this.over.innerHTML = ''; this.app.startTower(); });
     draw();
@@ -754,8 +767,8 @@ export class UI {
       // the host itself, alive at the counter, in the picked piece (the same body as in battle)
       showHost(document.querySelector('.mk-doll'), h, w, r.parasite, wear, { slot: it?.slot });
     };
-    this.act('mslot', (s) => { slot = this.marketSlot[seller] = s; sel = null; SFX.hover(); draw(); });
-    this.act('mpick', (id) => { sel = id; SFX.hover(); draw(); });
+    this.act('mslot', (s) => { slot = this.marketSlot[seller] = s; sel = null; draw(); });
+    this.act('mpick', (id) => { sel = id; draw(); });
     this.act('mbuy', (id) => { if (g.buyGear(id)) { SFX.coin(); SFX.thunk?.(); g.touch(seller); bought = true; this.app.rebuildHost(); draw(); this.refreshTown(); } else SFX.deny(); });
     draw();
   }
@@ -890,7 +903,7 @@ export class UI {
     this.panel(`<h2>The Cathedral</h2><div class="sub">${GLYPH.xp} <b class="wxp" style="color:var(--glow)">${r.xp}</b></div>
       <div class="skillwrap ${r.tutorial && r.missionsDone < 4 ? '' : 'with-pas'}"><div class="stree">${treeHtml()}</div><div class="sdetail frame">${detailHtml()}</div>
       ${r.tutorial && r.missionsDone < 4 ? '' : `<div class="pas-col frame"><div class="pas-h">Passives <small>last the whole run</small></div><div class="pas-list">${pasHtml()}</div></div>`}</div>`);
-    this.act('spick', (s) => { if (s === pick) return; pick = s; SFX.hover(); refresh(); });
+    this.act('spick', (s) => { if (s === pick) return; pick = s; refresh(); });
     // (a gift is chosen by clicking it, never by passing the mouse over it)
     this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => this.app.startTraining(s, () => this.app.town())); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
     this.act('practice', (s) => { this.over.innerHTML = ''; this.app.startTraining(s, () => this.app.town()); });

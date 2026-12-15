@@ -315,6 +315,15 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
   - The helmet replaces the head.
 - The possession close-up shows the host type's portrait instead of zooming into the cut-out pieces.
 
+### The tutorial choice (built, December 15)
+
+Every new run starts with a popup, "THE TUTORIAL", with **Play the tutorial** (the big button) and **Skip tutorial**
+(`tutorialChoice` in `js/ui.js`, `startRun` in `js/main.js`). Playing clears everything the tutorial remembers
+(`Game.resetTutorial`: the story, picture cards, yards, gesture counts), so the whole tutorial plays again from the
+start: the story at the first mission, the scripted first fight, the lessons and the step-by-step hamlet. Skipping
+starts a normal run with 15 XP and turns off the slowed lessons in fights (`meta.skipLessons`). Before this, the
+tutorial played only until the first run was won or reached 6 missions, and could not be replayed.
+
 ### The first run, step by step (built)
 
 The first run opens one new thing per return to the hamlet. It shows a picture card for each, and points one big arrow at
@@ -423,7 +432,8 @@ walk behind them instead of through them.
 
 | Feedback | What changed |
 |---|---|
-| Dying early in the first run unlocked every building at once | The first run only counts as done once it was won or reached 6 missions (`endRun` in `js/game.js`). Until then the next run is the guided one again, without replaying the story. |
+| Dying early in the first run unlocked every building at once | The first run only counts as done once it was won or reached 6 missions (`endRun` in `js/game.js`). Until then the next run is the guided one again, without replaying the story. Since the tutorial choice, every run asks instead. |
+| Sounds repeated when opening a menu like the Weaponsmith | Each click played its sound twice (the global click sound plus the button's own), and the shop redrawing under a still cursor played the hover tick again. Clicks now play one sound; the hover tick follows what is under the cursor, not the page element, and waits 250 ms after a click. |
 | Stones mostly could not be lifted | Stones and kegs are drawn a step toward the camera, but the click was tested against where they stand. Clicks now aim at the drawn prop, a click on a prop beats a foe walking behind it, and a lifted prop moves into the fighters' plane so what it seems to hit is what it hits. |
 | Passing the mouse over the Cathedral tree changed the chosen gift | A gift is chosen by clicking only. |
 | Players thought they controlled the attacks, not that they must copy gestures | Before the first fight, three cards, one idea each: 1 THE BODY FIGHTS BY ITSELF, 2 YOU ARE THE WORM INSIDE (your mouse draws spells), 3 COPY THE GREEN SHAPE (`howHost`, `howWorm`, `howCopy`). |

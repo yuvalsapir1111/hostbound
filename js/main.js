@@ -44,9 +44,13 @@ class App {
     this.ui.title();
   }
 
-  startRun(parasite, decree) {
+  // every run starts with the tutorial; a popup offers to skip it
+  startRun(parasite, decree, tutorial) {
+    if (tutorial === undefined) return this.ui.tutorialChoice((play) => this.startRun(parasite, decree, play));
+    const g = this.game;
+    if (tutorial) g.resetTutorial(); else { g.meta.skipLessons = true; g.saveMeta(); }
     this.game.clearRun();
-    this.game.newRun(parasite, decree);
+    this.game.newRun(parasite, decree, tutorial);
     this.ui.missions = null;
     this.ui.clear();
     if (this.game.run.tutorial) {

@@ -1099,10 +1099,10 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 .tc-i .sscene { width: 320px !important; height: 160px !important; border: 1px solid var(--line); }
 .tc-gest > svg { width: 170px !important; height: 132px !important; filter: drop-shadow(0 0 8px rgba(157, 255, 176, 0.7)); }
 .tcard .tc-row + .tc-row { margin-top: 4px; }
-.your-turn { gap: 18px; background: radial-gradient(ellipse at center, rgba(10, 30, 16, 0.85), rgba(0, 0, 0, 0.97)); }
-.your-turn .yt-k { font-family: var(--f-head); font-size: 20px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--dim); }
-.your-turn .yt-t { font-family: var(--f-head); font-size: 76px; letter-spacing: 0.16em; color: #fff; text-shadow: 0 0 30px rgba(157, 255, 176, 0.6); animation: rise 0.5s; }
-.your-turn .yt-s { font-size: 22px; color: var(--bone2); }
+.tut-choice, .your-turn { gap: 18px; background: radial-gradient(ellipse at center, rgba(10, 30, 16, 0.85), rgba(0, 0, 0, 0.97)); }
+.tut-choice .yt-k, .your-turn .yt-k { font-family: var(--f-head); font-size: 20px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--dim); }
+.tut-choice .yt-t, .your-turn .yt-t { font-family: var(--f-head); font-size: 76px; letter-spacing: 0.16em; color: #fff; text-shadow: 0 0 30px rgba(157, 255, 176, 0.6); animation: rise 0.5s; }
+.tut-choice .yt-s, .your-turn .yt-s { font-size: 22px; color: var(--bone2); }
 .power-pop { gap: 14px; background: radial-gradient(ellipse at center, rgba(30, 40, 20, 0.9), rgba(0, 0, 0, 0.97)); }
 .power-pop .pp-k { font-family: var(--f-head); font-size: 22px; letter-spacing: 0.32em; color: var(--gold2); animation: rise 0.4s; }
 .power-pop .pp-ic { width: 150px; height: 150px; color: var(--glow); filter: drop-shadow(0 0 18px rgba(157, 255, 176, 0.7)); animation: tcPop 0.6s both; display: flex; align-items: center; justify-content: center; }
@@ -1135,3 +1135,7 @@ body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cu
 .hint .trace-words small { display: block; font-size: 16px; letter-spacing: 0.04em; color: var(--bone2); margin-top: 4px; text-transform: none; }
 .near-miss { position: fixed; z-index: 7; pointer-events: none; transform: translate(-50%, -150%); font-family: var(--f-head); font-size: 18px; letter-spacing: 0.14em; color: #f0d27a; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: nmUp 1.4s ease-out forwards; }
 @keyframes nmUp { from { opacity: 0; transform: translate(-50%, -110%); } 15% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -230%); } }
+
+.tut-choice { background: radial-gradient(ellipse at center, rgba(10, 30, 16, 0.85), rgba(0, 0, 0, 0.97)); cursor: default; }
+.tut-choice .tc-btns { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 12px; }
+.tut-choice .tc-btns .btn:not(.big) { opacity: 0.75; font-size: 16px; }

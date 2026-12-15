@@ -68,8 +68,15 @@ export class Game {
   clearRun() { this.run = null; this.host = null; localStorage.removeItem(RUN_KEY); }
 
   // ---------- run ----------
-  newRun(parasite = 'vermis', decreeId = 'bells') {
-    const first = !this.meta.tutorialDone;
+  // forget what the tutorial has already shown, so a new tutorial run plays all of it again (story, lessons, yards, cards)
+  resetTutorial() {
+    const m = this.meta;
+    m.introSeen = false; m.seenTips = {}; m.trained = {}; m.tipCasts = {}; m.gestures = {}; m.skipLessons = false;
+    this.saveMeta();
+  }
+  // tutorial: every new run plays the tutorial unless the player chose to skip it
+  newRun(parasite = 'vermis', decreeId = 'bells', tutorial = true) {
+    const first = !!tutorial;
     this.run = {
       parasite, decreeId, decreeStep: 0,
       year: 0, le: TUNE.startLE, sat: 0, satPeak: 0, titheMark: 0, boonMark: 0, boonsPending: 0, boonsTaken: 0,
