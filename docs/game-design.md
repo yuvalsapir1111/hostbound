@@ -92,6 +92,10 @@ The bet changes how the player plays that fight.
   - Sever: "Cut 3 foes with one slash"
   - Vortex / Boil / Smite / Puppet: "Kill N foes with ..." in the same pattern
   - Ground + Hurl (after the advanced tutorial): "Knock a heavy down with a hurled heavy"
+- **Contract cards.** Before a mission, the Lord offers a few contracts of varying difficulty. A harder
+  contract costs a bigger stake and pays more. The player picks one (or none). There's no separate amount to choose.
+- *(Proposed)* Bets no longer add generic extra foes or scale enemy stats. The contract supplies the
+  difficulty (an elite, or a demanding request).
 
 **Current behaviour** - The wager only raises difficulty and payout. Each tier (Offering ≤50, Sacrifice
 ≤200, Covenant above that) adds 1–3 extra foes per wave and scales enemy stats ×1.15 / ×1.35 / ×1.6 (`js/main.js` `embark`,
@@ -128,7 +132,7 @@ tracked (`stats.style`, from "creative" kills in `js/combat.js`), but there is n
   on different enemies.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies". Ties into the
   progression concern below.
-- **Wager contracts** - how the stake size relates to the contract, and whether bets still add generic
-  extra foes. *(Under discussion.)*
+- **Contract tuning** - how many cards to offer (proposal: 3), stake and payout per difficulty, and whether
+  rewards are essence, favour or both.
 - **Hamlet upgrades feel too complex once every ability is unlocked.** *(Not yet discussed.)*
 - **Progression doesn't feel guided enough.** *(Not yet discussed.)*
