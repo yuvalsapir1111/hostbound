@@ -54,8 +54,10 @@ export function showHost(el, host, world, parasite, wear, opts = {}) {
     if (r > 0.6 && body.skin?.color) body.skin.color.lerp(new THREE.Color(0xd8d4cc), r - 0.6);
     V.scene.add(body.root);
     const s = body.scale || 1;
-    V.cam.position.set(0.15, 1.05 * s, 6.7 * s);
-    V.cam.lookAt(0, 0.98 * s, 0);
+    // painted frames stand taller and carry their weapon high: frame them a little wider than the puppet
+    const far = body.frames ? 8.6 : 6.7, mid = body.frames ? 1.25 : 0.98;
+    V.cam.position.set(0.15, (mid + 0.07) * s, far * s);
+    V.cam.lookAt(0, mid * s, 0);
     // a fresh weapon gets a swing to show it off; armour gets a proud pause
     const changed = prevKey && opts.slot;
     cur = { key, body, el, t: 0, swing: changed && opts.slot === 'weapon' ? 0 : -1, last: performance.now() };

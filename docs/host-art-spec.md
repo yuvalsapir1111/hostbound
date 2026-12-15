@@ -9,6 +9,38 @@ while art is missing:
 
 Code: `js/hostart.js` (painted sheets), `js/gearlook.js` (the puppet fallback). Tool: `tools/host-sheet-tool.html`.
 
+## Status: painted art is in the game
+
+The sheets generated with Gemini are converted and live in `assets/hosts/` (webp, listed in `manifest.json`).
+`tools/art/import_sheets.py` converted them:
+- the black background is made transparent;
+- they are scaled to the 1536 × 2304 grid;
+- each build is lined up on the feet row.
+
+`tools/art/clean_cells.py` removed bits of the frame above or below that leaked into a cell.
+
+| | broad | lean | robed |
+|---|---|---|---|
+| body (both arms painted in) | ✔ | ✔ | ✔ |
+| head: leatherCap, sallet, greatHelm, thornCrown | ✔ all | ✔ all | ✔ all |
+| shoulders: padded, iron, spiked, banner | ✔ all | ✔ all | iron, banner (others borrow lean's) |
+| chest: gambeson, hauberk, barbedMail, templarPlate | ✔ all | ✔ all | hauberk, templarPlate (others borrow lean's) |
+| legs: breeches, chausses, splintGreaves | ✔ all | ✔ all | none: borrows lean's (mostly hidden by the robe) |
+| feet: sandals, hobnails, runners, sabatons | sabatons borrows lean's | ✔ all | runners, sabatons (others borrow lean's) |
+
+**Weapons are painted per frame** rather than as one image at a hand point. There is one `wsheet_{weaponId}` per
+weapon on the same 23-frame grid, painted for the broad build and used by all three. A weapon is drawn behind the body
+in idle, walk, hurt and death, and in front when it swings or casts.
+
+The **`_arm` sheets are not used**, because the bodies already have both arms painted in.
+
+The **hand-point files are not needed** while weapon sheets exist.
+
+**Still worth painting:**
+- the robed pieces listed above as borrowed;
+- `broad_sabatons`;
+- weapon sheets fitted to the lean and robed hands, where the borrowed broad sheet sits slightly off.
+
 ## Start here: what I need from you
 
 I can't paint finished art. **I write the code, the specs and the guides; the paintings come from you or your image

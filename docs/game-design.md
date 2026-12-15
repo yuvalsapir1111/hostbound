@@ -293,6 +293,11 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
   can each be seen. **Weapons** are one picture each, held at a per-frame hand point. The exact list of sheets,
   colours and poses is in [host-art-spec.md](host-art-spec.md).
 
+**Painted art is in (Gemini sheets, December 2026).**
+- All three builds play painted frame-by-frame bodies, with nearly every armour piece and all 8 weapons painted in.
+- The cut-out puppet is now only the fallback.
+- What is still borrowed or missing is listed in [host-art-spec.md](host-art-spec.md).
+
 **Built (engine side)**
 - `js/hostart.js` plays layered frame sheets from `assets/hosts/`: body, then feet, legs, chest, shoulders, head,
   then the near arm, the pieces' front parts, and the weapon.

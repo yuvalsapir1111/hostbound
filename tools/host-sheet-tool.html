@@ -75,7 +75,8 @@ const loadImg = (src) => new Promise(res => { const i = new Image(); i.onload = 
 async function loadManifest() {
   try {
     const m = await (await fetch('../assets/hosts/manifest.json', { cache: 'no-store' })).json();
-    for (const n of [...(m.layers || []), ...(m.sheets || [])]) { const i = await loadImg(`../assets/hosts/${n}.png`); if (i) imgs[n] = i; }
+    const ext = m.ext || 'png';
+    for (const n of [...(m.layers || []), ...(m.sheets || []), ...(m.weaponSheets || []).map(id => 'wsheet_' + id)]) { const i = await loadImg(`../assets/hosts/${n}.${ext}`); if (i) imgs[n] = i; }
     for (const [k, w] of Object.entries(m.weapons || {})) { const i = await loadImg(`../assets/hosts/${w.file}`); if (i) weapons[k] = { img: i, grip: w.grip || [i.width / 2, i.height - 10] }; }
     for (const b of m.anchors || []) { try { anchors[b] = await (await fetch(`../assets/hosts/${b}.json`, { cache: 'no-store' })).json(); } catch (e) {} }
   } catch (e) { $('status').textContent = 'No assets/hosts/manifest.json found: drop files onto the page.'; }

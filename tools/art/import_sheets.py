@@ -1,0 +1,82 @@
+# Turns generated host sheets (black background, any size with the 6x6 grid) into game-ready layers:
+# black background -> transparent, scaled to 1536x2304, and shifted per build so the feet sit on row 372 and the
+# body is centred on x=128 in every cell (all sheets of one build move together, so the pieces stay on the body).
+# Usage: python3 tools/art/import_sheets.py MAPPING.json SRC_DIR OUT_DIR
+#   MAPPING.json: { "broad_body": "g01.png", "broad_hauberk": "g03.png", ..., "wsheet_maul": "g64.png" }
+#   wsheet_* (weapon animation sheets) are aligned with the broad build.
+import json, sys, os
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+W, H, CW, CH, FEET, CX = 1536, 2304, 256, 384, 372, 128
+
+def key(path):
+    im = Image.open(path).convert('RGB').resize((W, H), Image.LANCZOS)
+    a = np.asarray(im).astype(np.int16)
+    m = a.max(axis=2)
+    dark = m < 20
+    lab, _ = ndimage.label(dark)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+    # every cell border too: each frame's background touches its own cell edges
+    for r in range(1, 6): edge |= set(np.unique(lab[r * CH])); 
+    for c in range(1, 6): edge |= set(np.unique(lab[:, c * CW]))
+    edge.discard(0)
+    bg = np.isin(lab, list(edge))
+    # soft edge: pixels next to the background fade by brightness, the rest stay solid
+    near = ndimage.binary_dilation(bg, iterations=2) & ~bg
+    alpha = np.full(m.shape, 255, np.float32)
+    alpha[bg] = 0
+    alpha[near] = np.clip((m[near] - 14) * 10, 0, 255)
+    # drop specks: small islands far from any figure
+    solid = alpha > 40
+    lab2, n = ndimage.label(solid)
+    if n:
+        sizes = ndimage.sum(solid, lab2, range(1, n + 1))
+        tiny = np.isin(lab2, np.where(sizes < 30)[0] + 1)
+        alpha[tiny] = 0
+    rgba = np.dstack([a.astype(np.uint8), alpha.astype(np.uint8)])
+    return Image.fromarray(rgba, 'RGBA')
+
+def feet_and_centre(img):
+    a = np.asarray(img)[:, :, 3] > 60
+    feet, xs = [], []
+    for r, n in ((0, 4), (1, 6)):  # idle and walk rows
+        for c in range(n):
+            cell = a[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW]
+            rows = np.where(cell.any(axis=1))[0]
+            if len(rows): feet.append(rows.max())
+            cols = np.where(cell.any(axis=0))[0]
+            if len(cols): xs.append((cols.min() + cols.max()) / 2)
+    return float(np.median(feet)), float(np.median(xs))
+
+def shift(img, dx, dy):
+    out = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    # move every cell's contents inside its own cell
+    for r in range(6):
+        for c in range(6):
+            box = (c * CW, r * CH, (c + 1) * CW, (r + 1) * CH)
+            cell = img.crop(box)
+            moved = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); moved.alpha_composite(cell, (0, 0)) if False else moved.paste(cell, (int(round(dx)), int(round(dy))), cell)
+            out.paste(moved, box[:2])
+    return out
+
+def main(mapping, src, out):
+    M = json.load(open(mapping))
+    os.makedirs(out, exist_ok=True)
+    offs = {}
+    for build in ('broad', 'lean', 'robed'):
+        if f'{build}_body' in M:
+            body = key(os.path.join(src, M[f'{build}_body']))
+            f, x = feet_and_centre(body)
+            offs[build] = (CX - x, FEET - f)
+            print(build, 'feet', f, 'centre', x, '-> shift', offs[build])
+    for name, file in M.items():
+        build = name.split('_')[0]
+        dx, dy = offs.get(build, offs.get('broad', (0, 0)))
+        img = shift(key(os.path.join(src, file)), dx, dy)
+        img.save(os.path.join(out, name + '.webp'), 'WEBP', quality=88, method=6)
+        print('wrote', name)
+
+if __name__ == '__main__':
+    main(*sys.argv[1:4])

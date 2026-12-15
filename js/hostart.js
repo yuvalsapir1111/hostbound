@@ -27,19 +27,23 @@ const BODY_H = 2.25;    // ...and this many world units tall in the arena
 
 // painted layers, bottom to top: the body, then each worn piece by slot, the near arm, then pieces' "_front" parts
 export const LAYER_ORDER = ['feet', 'legs', 'chest', 'shoulders', 'head'];
+const BUILD_FALLBACK = { broad: ['lean', 'robed'], lean: ['broad', 'robed'], robed: ['lean', 'broad'] };
 
 export const HOSTART = {
   layers: {},   // `${build}_body`, `${build}_arm`, `${build}_${gearId}`, `${build}_${gearId}_front` → { tex }
   sheets: {},   // (older, simpler art) `${build}_${look}` → { tex }
   weapons: {},  // kind → { tex, w, h, grip: [x, y] }
   anchors: {},  // build → { hand: [[x, y, deg], ...] } one per frame, row by row
+  wsheets: {},  // gearId → { tex }: a weapon painted frame by frame, in the hand, on the same grid (drawn on top)
   async load() {
     let man;
     try { const r = await fetch('assets/hosts/manifest.json', { cache: 'no-store' }); if (!r.ok) return; man = await r.json(); } catch (e) { return; }
     const loader = new THREE.TextureLoader();
     const tex = (src) => new Promise((res) => loader.load(src, (t) => { t.colorSpace = THREE.SRGBColorSpace; res(t); }, undefined, () => res(null)));
+    const ext = man.ext || 'png';
     await Promise.all([
-      ...(man.layers || []).map(async (n) => { const t = await tex(`assets/hosts/${n}.png`); if (t) this.layers[n] = { tex: t }; }),
+      ...(man.layers || []).map(async (n) => { const t = await tex(`assets/hosts/${n}.${ext}`); if (t) this.layers[n] = { tex: t }; }),
+      ...(man.weaponSheets || []).map(async (id) => { const t = await tex(`assets/hosts/wsheet_${id}.${ext}`); if (t) this.wsheets[id] = { tex: t }; }),
       ...(man.sheets || []).map(async (n) => { const t = await tex(`assets/hosts/${n}.png`); if (t) this.sheets[n] = { tex: t }; }),
       ...Object.entries(man.weapons || {}).map(async ([k, w]) => { const t = await tex(`assets/hosts/${w.file}`); if (t) this.weapons[k] = { tex: t, w: t.image.width, h: t.image.height, grip: w.grip || [t.image.width / 2, t.image.height / 2] }; }),
       ...(man.anchors || []).map(async (b) => { try { const r = await fetch(`assets/hosts/${b}.json`); if (r.ok) this.anchors[b] = await r.json(); } catch (e) { /* no hand points: no weapon layer */ } }),
@@ -50,12 +54,16 @@ export const HOSTART = {
     const build = HOST_BUILDS[host.archetype];
     if (!build || !this.layers[`${build}_body`]) return null;
     const gear = host.gear || {}, L = (n) => this.layers[n];
+    // a piece not yet painted for this build borrows the nearest build's sheet
+    const piece = (id, suffix = '') => [build, ...BUILD_FALLBACK[build]].map(b => L(`${b}_${id}${suffix}`)).find(Boolean);
     const worn = LAYER_ORDER.map(slot => gear[slot]).filter(Boolean);
     const out = [L(`${build}_body`)];
-    for (const id of worn) if (L(`${build}_${id}`)) out.push(L(`${build}_${id}`));
+    for (const id of worn) { const x = piece(id); if (x) out.push(x); }
     if (L(`${build}_arm`)) out.push(L(`${build}_arm`));
-    for (const id of worn) if (L(`${build}_${id}_front`)) out.push(L(`${build}_${id}_front`));
-    return { build, look: 'layered', list: out };
+    for (const id of worn) { const x = piece(id, '_front'); if (x) out.push(x); }
+    const ws = this.wsheets[gear.weapon]; // the weapon, painted in the hand frame by frame
+    if (ws) out.push(ws);
+    return { build, look: 'layered', list: out, weaponSheet: !!ws };
   },
   // the sheet a host wears, or null to keep the puppet
   sheetFor(host) {
@@ -88,11 +96,11 @@ export function dressHostFrames(body, host) {
   body.root.add(group);
   body.inner.visible = false; // the joints keep moving (for hit points, blood), only the painting shows
   body.sprite = true; body.dressed = true;
-  const F = body.frames = { mesh: group, texs, tex: texs[0], cols, rows, build: pick.build, look: pick.look, anim: 'idle', t: 0, scale: w / CELL.w };
+  const F = body.frames = { wsheet: layered?.weaponSheet ? group.children[group.children.length - 1] : null, mesh: group, texs, tex: texs[0], cols, rows, build: pick.build, look: pick.look, anim: 'idle', t: 0, scale: w / CELL.w };
   const mesh = group;
   // the weapon: one painting, held at the hand point of each frame
   const W = HOSTART.weapons[host.gear?.weapon] || HOSTART.weapons[host.weapon], A = HOSTART.anchors[pick.build]; // a painting of this very weapon, else of its kind
-  if (W && A?.hand) {
+  if (W && A?.hand && !layered?.weaponSheet) {
     const wh = W.h * F.scale, ww = W.w * F.scale;
     const wg = new THREE.PlaneGeometry(ww, wh);
     wg.translate(ww / 2 - W.grip[0] * F.scale, -(wh / 2 - W.grip[1] * F.scale), 0);
@@ -125,6 +133,8 @@ export function animateFrames(body, dt, st) {
   if (anim === 'attack' && st.t != null && st.t >= 0) i = Math.min(n - 1, Math.floor(st.t * n)); // follow the swing's own clock
   for (const t of F.texs) t.offset.set(i / F.cols, 1 - (ROW[anim] + 1) / F.rows);
   F.mesh.scale.x = (st.facing ?? 1) >= 0 ? 1 : -1;
+  // a painted weapon is carried behind the body, and comes in front when it is swung or raised to cast
+  if (F.wsheet) { const front = anim === 'attack' || anim === 'cast'; F.wsheet.position.z = front ? 0.06 : -0.01; F.wsheet.renderOrder = front ? 50 : 0; }
   if (F.weapon) {
     const a = F.hand[FIRST[anim] + i];
     if (a) {
