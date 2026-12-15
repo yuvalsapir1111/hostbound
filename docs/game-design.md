@@ -111,6 +111,9 @@ items, and the numbers stay **hidden**: a heavier maul or a better mail coat sim
 an item, not stacking percentages.
 
 - **The Cathedral stays as it is for now** (spells, spell tiers and passives, paid with XP).
+- **Gear is lost when the host dies.** Every new host starts fresh. A host late in life, with more essence and
+  better gear, is the one that can take on harder missions. *(Creator's current vision. Revisit after more
+  playtesting.)*
 
 **Current behaviour** - The Smith sells 9 upgrades with 17 ranks in total (`UPGRADES` in `js/data.js`): +15% damage,
 +15% health, -10% damage taken, +15% attack speed, slower aging, a plague cure, thorns, lifesteal and an extra
@@ -148,7 +151,8 @@ with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two curre
   progression concern below.
 - **Contract tuning** - how many cards to offer (proposal: 3), stake and payout per difficulty, and whether
   rewards are essence, favour or both.
-- **Market items** - what happens to gear when the host dies, how the Smith's special effects (anti-aging, plague
+- **Market items** - how the Smith's special effects (anti-aging, plague
   cure, thorns, lifesteal, cleave) map onto items or potions, and how many items are on sale at once.
-  *(Under discussion.)*
+- **Playtest: gear lost on host death** - watch whether players stop buying gear late in a host's life, or
+  whether they use a well-equipped host to take Hard missions as intended.
 - **Progression doesn't feel guided enough.** *(Not yet discussed.)*
