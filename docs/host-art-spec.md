@@ -9,6 +9,46 @@ while art is missing:
 
 Code: `js/hostart.js` (painted sheets), `js/gearlook.js` (the puppet fallback). Tool: `tools/host-sheet-tool.html`.
 
+## Start here: what I need from you
+
+I can't paint finished art. **I write the code, the specs and the guides; the paintings come from you or your image
+tool.** The figure you may have seen in the sheet tool (round head, grey box, brown legs) was only my test sheet for the
+tool's code. It is not meant for the game.
+
+**Files to paint over** (in `assets/hosts/templates/`):
+- **`pose_guide.png`**: the full 1536 × 2304 sheet with a stick figure in the exact pose for each of the 23 frames.
+  - Orange is the **near** arm and leg, blue the **far** ones, grey the spine and head. The green dot is the eye and
+    the side the host faces.
+  - Red is the weapon.
+  - Green lines: the feet row and the centre line. Orange line: the top of the head.
+  - Put it on a layer under your painting and paint the body over each stick figure. Hide it when exporting.
+- **`grid_guides.png`**: the same grid with only the guide lines.
+- **Style reference**: `assets/puppets/host_helm.png` and `host_hood.png`. This is the look already in the game:
+  - thick black ink outlines;
+  - gritty painted metal;
+  - torn blood-red cloth;
+  - grey-green skin and glowing green eyes.
+
+  Painted frames should match it so the host fits with the enemies.
+
+To redraw the guide after changing the poses: `python3 tools/art/make_pose_guide.py`.
+
+**The smallest useful first delivery.** With these three files the cut-out host is replaced by a real, frame-by-frame
+painted one (it starts in plain clothes, and the armour pieces come later):
+1. `broad_body.png`: the body without the near arm, all 23 frames.
+2. `broad_arm.png`: the near arm, all 23 frames, on its own sheet.
+3. `weapon_sword.png`: one sword, pointing up.
+
+Send them, or drop them in `assets/hosts/`, and I'll list them in the manifest, set the hand points and check them in
+the game. If your image tool can be connected to this session, I can write the exact prompt for each frame and check
+the results myself.
+
+**Tips for an image tool.** Consistency between frames is the hard part.
+- Generate **one** strong idle frame first and use it as the reference image for every other frame.
+- Give the tool the stick pose from `pose_guide.png` (a pose / ControlNet input, if it has one).
+- Ask for one frame at a time, with the same lighting, size and framing.
+- Then line each frame up on the grid in the sheet tool. Onion skin shows if a frame jumps.
+
 ## How it fits together
 
 The host is drawn as a **stack of transparent sheets** that all share one grid, so frame 3 of the walk is in the same

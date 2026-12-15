@@ -178,6 +178,7 @@ export function dressBody(body, kind) {
   const robe = LONG_ROBE[name] || 0;
   const tH = dims.torsoH + 0.42 + robe * dims.legLen;
   const torso = plane(S, 1, tH, { mat, ay: 0, y: -0.32 - robe * dims.legLen, x: robe ? -0.09 : 0, wMul: Math.min(1.25, Math.max(0.85, bulk)) });
+  if (torso && kind === 'host') { torso.scale.z = 0.84; torso.position.z = -0.07 * Math.min(1.25, Math.max(0.85, bulk)); } // the host's chest art bulges forward: slim it and pull it back over the hips
   if (torso) body.torso.add(torso);
   // robes and back-props: a robe plane on each side, so from either side the near one covers the legs and the bell
   if (torso && (robe || name === 'bellAbbot')) { torso.position.x = -0.09; const t2 = torso.clone(); t2.position.x = 0.09; body.torso.add(t2); }

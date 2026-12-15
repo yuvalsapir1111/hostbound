@@ -85,12 +85,12 @@ function recolor(mesh, look, mats) {
         float lum = dot(src, vec3(0.3, 0.59, 0.11));
         bool red = src.r > src.g * 1.6 && src.r > src.b * 1.6 && src.r > 0.12; // capes and sashes stay red
         bool line = lum < 0.025; // ink outlines stay
-        vec3 col = uA * (0.45 + lum * 2.2);
-        vec2 q = vMapUv * vec2(260.0, 260.0);
+        vec3 col = uA * (0.5 + lum * 1.4);
+        vec2 q = vMapUv * vec2(110.0, 110.0);
         if (uK == 1.0) { float g = step(0.86, fract(q.y * 0.5)) + step(0.86, fract(q.x * 0.5)); col = mix(col, uB * (0.4 + lum), clamp(g, 0.0, 1.0) * 0.8); }
         if (uK == 2.0 || uK == 4.0) { vec2 f = fract(q * 1.4 + vec2(0.5 * step(0.5, fract(q.y * 0.7)), 0.0)) - 0.5; float r = abs(length(f) - 0.32); col = mix(col, uB * (0.3 + lum), smoothstep(0.12, 0.0, r) * 0.75); }
         if (uK == 4.0) { float b = step(0.93, fract(q.x * 0.25 + q.y * 0.25)); col = mix(col, vec3(0.55, 0.1, 0.1), b); }
-        if (uK == 3.0) { col = uA * (0.7 + lum * 1.8); float band = step(0.9, fract(q.y * 0.22)); col = mix(col, uB * 0.6, band * 0.7); }
+        if (uK == 3.0) { col = uA * (0.62 + lum * 1.1); float band = step(0.9, fract(q.y * 0.22)); col = mix(col, uB * 0.6, band * 0.7); }
         if (uK == 5.0) { float bar = step(0.55, fract(q.x * 0.35)); col = mix(col, uB * (0.5 + lum), (1.0 - bar) * 0.65); }
         if (!red && !line) diffuseColor.rgb = col;
       }`);
