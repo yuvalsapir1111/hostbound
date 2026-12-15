@@ -281,18 +281,26 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
   puppet in battle). Each host type is drawn in a set of poses (idle, walk, attack, hurt, …) and played as a
   sprite sheet. This looks best and costs the most art: every gear look has to exist in every pose.
 - **Shared bodies.** Host types share **3 body builds** (lean, broad, robed) and differ by head, colours and
-  portrait. **Armour shows as 3 looks per build** (rags, mail, plate), so buying armour moves the host up a look.
-  **Weapons are a separate layer** drawn per frame, from a small set of weapon kinds. That's about 3 builds × 3 looks ×
-  ~23 frames ≈ 200 body frames, plus the weapon frames. The exact list is in [host-art-spec.md](host-art-spec.md).
+  portrait.
+- **Every armour piece shows on its own (updated with the market rework).** It replaces the old "3 looks per build"
+  plan. Each of the 19 pieces (head, shoulders, chest, legs, feet) is painted as its own transparent sheet over the
+  body, in every frame. The game stacks the worn pieces, and so the market's helm, pauldrons, chest, legs and boots
+  can each be seen. **Weapons** are one picture each, held at a per-frame hand point. The exact list of sheets,
+  colours and poses is in [host-art-spec.md](host-art-spec.md).
 
-**Built (engine side)** - `js/hostart.js` plays frame sheets from `assets/hosts/` and holds the weapon at a
-per-frame hand point. It was checked in a headless browser with a placeholder sheet. Until sheets exist, hosts fall back to the
-puppet, and the **possession close-up shows the host type's portrait** instead of zooming into the cut-out pieces.
-
-**Current behaviour (before the art exists)** - Every host is the same cut-out puppet, drawn from one of two part sheets (`assets/puppets/host_hood.png`,
-`host_helm.png`: head, torso, two arms, two legs, a pouch), with a skin tint per host (`makeHostBody` in
-`js/actors.js`, `dressBody` in `js/puppet.js`). Each type already has its own painted **portrait** (`assets/portraits/*.png`),
-but no full-body art.
+**Built (engine side)**
+- `js/hostart.js` plays layered frame sheets from `assets/hosts/`: body, then feet, legs, chest, shoulders, head,
+  then the near arm, the pieces' front parts, and the weapon.
+- The older whole-body sheets (rags, mail, plate) still work as a fallback.
+- It was checked in a headless browser with placeholder sheets.
+- `tools/host-sheet-tool.html` is the artist's checker. It shows layer toggles, plays the animations, draws feet and
+  head guides, shows onion skin, sets hand points by clicking, and checks each sheet.
+- Until sheets exist, the **puppet wears the gear** (`js/gearlook.js`):
+  - The chestpiece and leggings repaint the puppet's own body with a pattern for each kind: quilt, chain, plate,
+    barbs or splints.
+  - Pauldrons and boots are drawn on.
+  - The helmet replaces the head.
+- The possession close-up shows the host type's portrait instead of zooming into the cut-out pieces.
 
 ### The first run, step by step (built)
 

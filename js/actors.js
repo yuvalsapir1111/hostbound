@@ -5,6 +5,7 @@ import { addGib, blood, organs, guts, decal } from './fx.js';
 import { TUNE } from './data.js';
 import { emblem, rag } from './textures.js';
 import { dressBody } from './puppet.js';
+import { dressPuppetGear } from './gearlook.js';
 import { dressHostFrames, animateFrames } from './hostart.js';
 
 const G = {};
@@ -563,7 +564,7 @@ export function makeHostBody(host, world, parasite) {
   });
   // frame-by-frame painting when the art exists (docs/host-art-spec.md), otherwise the cut-out puppet
   if (dressHostFrames(b, host)) { const an = b.animate.bind(b); b.animate = (dt, st) => { an(dt, st); animateFrames(b, dt, st); }; }
-  else dressBody(b, 'host');
+  else { dressBody(b, 'host'); dressPuppetGear(b, host); }
   return b;
 }
 

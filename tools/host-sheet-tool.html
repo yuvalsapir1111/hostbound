@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HOSTBOUND · host sheet tool</title>
+<style>
+  body { margin: 0; background: #14110e; color: #e8e0cc; font: 14px/1.4 system-ui, sans-serif; display: grid; grid-template-columns: 320px 1fr; height: 100vh; }
+  aside { padding: 14px; overflow: auto; border-right: 1px solid #3a3026; }
+  h1 { font-size: 16px; letter-spacing: 0.1em; margin: 0 0 10px; }
+  h2 { font-size: 13px; letter-spacing: 0.08em; color: #c9a24a; margin: 16px 0 6px; text-transform: uppercase; }
+  label { display: block; margin: 3px 0; }
+  select, input[type=number], button { background: #241d16; color: #e8e0cc; border: 1px solid #5a4632; border-radius: 4px; padding: 4px 8px; }
+  button { cursor: pointer; } button:hover { border-color: #c9a24a; }
+  main { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  canvas { background: repeating-conic-gradient(#2a2420 0 25%, #221c18 0 50%) 0 0 / 24px 24px; image-rendering: pixelated; cursor: crosshair; }
+  #report { white-space: pre-wrap; font: 12px/1.45 ui-monospace, monospace; color: #cfc4ad; }
+  .ok { color: #9dffb0; } .bad { color: #ff8a7a; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #frames { display: flex; gap: 4px; flex-wrap: wrap; max-width: 820px; }
+  #frames button { min-width: 34px; } #frames button.on { border-color: #9dffb0; color: #9dffb0; }
+  #frames button.has { background: #20321f; }
+  .hint { color: #a3967e; font-size: 12px; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>HOST SHEET TOOL</h1>
+  <div class="hint">For checking painted host sheets (docs/host-art-spec.md) before they go into the game.
+    Serve the game folder (for example <code>python3 -m http.server</code>) and open <code>/tools/host-sheet-tool.html</code>:
+    it reads <code>assets/hosts/manifest.json</code>. Or drop PNG and JSON files anywhere on this page to try them unsaved.</div>
+
+  <h2>Build</h2>
+  <select id="build"><option>broad</option><option>lean</option><option>robed</option></select>
+
+  <h2>Layers</h2>
+  <div id="layers" class="hint">none loaded</div>
+
+  <h2>Animation</h2>
+  <div class="row"><select id="anim"></select> <button id="play">▶ Play</button> <label><input type="checkbox" id="mirror"> face left</label></div>
+  <div class="row" style="margin-top:6px"><label><input type="checkbox" id="grid" checked> cell, feet line, centre</label></div>
+  <div class="row"><label><input type="checkbox" id="onion"> onion skin (previous frame)</label></div>
+  <div class="row"><label>zoom <input type="number" id="zoom" value="2" min="1" max="4" step="0.5" style="width:60px"></label></div>
+
+  <h2>Weapon hand</h2>
+  <div class="hint">Click the picture to put the weapon's grip in the hand for this frame. Scroll (or the box) sets the tilt:
+    degrees clockwise from straight up. Shift-click clears the frame (no weapon shown).</div>
+  <div class="row" style="margin-top:6px"><label>tilt <input type="number" id="deg" value="0" step="5" style="width:70px"></label>
+    <select id="weapon"><option value="">(weapon image)</option></select></div>
+  <div class="row" style="margin-top:6px"><button id="export">⬇ Save {build}.json</button></div>
+
+  <h2>Checks</h2>
+  <div id="report">-</div>
+</aside>
+<main>
+  <canvas id="cv"></canvas>
+  <div id="frames"></div>
+  <div class="hint" id="status"></div>
+</main>
+<script type="module">
+// The same numbers as js/hostart.js
+const CELL = { w: 256, h: 384, feet: 372 }, COLS = 6, ROWS = 6, BODY_PX = 300;
+const ANIMS = [['idle', 4, 6, true], ['walk', 6, 10, true], ['attack', 4, 12, false], ['cast', 3, 8, true], ['hurt', 2, 6, true], ['death', 4, 8, false]];
+const FIRST = []; { let n = 0; for (const a of ANIMS) { FIRST.push(n); n += a[1]; } }
+const ORDER = ['feet', 'legs', 'chest', 'shoulders', 'head'];
+let GEAR = {};
+try { ({ GEAR } = await import('../js/data.js')); } catch (e) { /* opened without the game: piece order is by name */ }
+
+const $ = (id) => document.getElementById(id);
+const imgs = {};      // name → HTMLImageElement
+const anchors = {};   // build → { hand: [...] }
+const weapons = {};   // id → { img, grip }
+let anim = 0, frame = 0, playing = false, t0 = 0;
+
+const loadImg = (src) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+async function loadManifest() {
+  try {
+    const m = await (await fetch('../assets/hosts/manifest.json', { cache: 'no-store' })).json();
+    for (const n of [...(m.layers || []), ...(m.sheets || [])]) { const i = await loadImg(`../assets/hosts/${n}.png`); if (i) imgs[n] = i; }
+    for (const [k, w] of Object.entries(m.weapons || {})) { const i = await loadImg(`../assets/hosts/${w.file}`); if (i) weapons[k] = { img: i, grip: w.grip || [i.width / 2, i.height - 10] }; }
+    for (const b of m.anchors || []) { try { anchors[b] = await (await fetch(`../assets/hosts/${b}.json`, { cache: 'no-store' })).json(); } catch (e) {} }
+  } catch (e) { $('status').textContent = 'No assets/hosts/manifest.json found: drop files onto the page.'; }
+  refresh();
+}
+
+// drop files in: NAME.png becomes a layer (or a weapon if it starts with weapon_), BUILD.json becomes hand points
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  for (const f of e.dataTransfer.files) {
+    const name = f.name.replace(/\.[^.]+$/, '');
+    if (f.name.endsWith('.json')) { try { anchors[name] = JSON.parse(await f.text()); } catch (err) { alert('Bad JSON: ' + f.name); } continue; }
+    const i = await loadImg(URL.createObjectURL(f)); if (!i) continue;
+    if (name.startsWith('weapon_')) weapons[name.slice(7)] = { img: i, grip: [i.width / 2, i.height - 10] };
+    else imgs[name] = i;
+  }
+  refresh();
+});
+
+const build = () => $('build').value;
+const on = {}; // layer name → shown
+function layerList() {
+  const b = build(), names = Object.keys(imgs).filter(n => n.startsWith(b + '_'));
+  const body = names.filter(n => n === `${b}_body` || /_(rags|mail|plate)$/.test(n));
+  const pieces = names.filter(n => !body.includes(n) && n !== `${b}_arm` && !n.endsWith('_front'))
+    .sort((x, y) => ORDER.indexOf(GEAR[x.slice(b.length + 1)]?.slot) - ORDER.indexOf(GEAR[y.slice(b.length + 1)]?.slot));
+  const arm = names.filter(n => n === `${b}_arm`), fronts = names.filter(n => n.endsWith('_front'));
+  return [...body, ...pieces, ...arm, ...fronts];
+}
+function refresh() {
+  const L = layerList();
+  $('layers').innerHTML = L.length ? L.map(n => `<label><input type="checkbox" data-n="${n}" ${on[n] !== false ? 'checked' : ''}> ${n}${GEAR[n.split('_')[1]] ? ` <span class="hint">(${GEAR[n.split('_')[1]].slot})</span>` : ''}</label>`).join('') : 'none loaded for this build';
+  $('layers').querySelectorAll('input').forEach(i => i.onchange = () => { on[i.dataset.n] = i.checked; draw(); });
+  $('anim').innerHTML = ANIMS.map((a, k) => `<option value="${k}" ${k === anim ? 'selected' : ''}>${a[0]} (${a[1]} frames, ${a[2]} fps)</option>`).join('');
+  $('weapon').innerHTML = '<option value="">(weapon image)</option>' + Object.keys(weapons).map(k => `<option>${k}</option>`).join('');
+  if (Object.keys(weapons).length && !$('weapon').value) $('weapon').value = Object.keys(weapons)[0];
+  frameButtons(); check(); draw();
+}
+function frameButtons() {
+  const n = ANIMS[anim][1], hand = anchors[build()]?.hand || [];
+  $('frames').innerHTML = Array.from({ length: n }, (_, i) => `<button class="${i === frame ? 'on' : ''} ${hand[FIRST[anim] + i] ? 'has' : ''}" data-i="${i}">${i + 1}</button>`).join('');
+  $('frames').querySelectorAll('button').forEach(b => b.onclick = () => { playing = false; $('play').textContent = '▶ Play'; frame = +b.dataset.i; frameButtons(); draw(); });
+}
+
+const cv = $('cv'), g = cv.getContext('2d');
+function draw() {
+  const z = +$('zoom').value; cv.width = CELL.w * z; cv.height = CELL.h * z;
+  g.imageSmoothingEnabled = false; g.save();
+  if ($('mirror').checked) { g.translate(cv.width, 0); g.scale(-1, 1); }
+  const cell = (img, f, alpha = 1) => { g.globalAlpha = alpha; g.drawImage(img, f * CELL.w, anim * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w * z, CELL.h * z); g.globalAlpha = 1; };
+  const L = layerList().filter(n => on[n] !== false);
+  if ($('onion').checked && frame > 0) for (const n of L) cell(imgs[n], frame - 1, 0.25);
+  for (const n of L) cell(imgs[n], frame);
+  // the weapon at this frame's hand point
+  const a = anchors[build()]?.hand?.[FIRST[anim] + frame], W = weapons[$('weapon').value];
+  if (a) {
+    if (W) { g.save(); g.translate(a[0] * z, a[1] * z); g.rotate((a[2] || 0) * Math.PI / 180); g.drawImage(W.img, -W.grip[0] * z, -W.grip[1] * z, W.img.width * z, W.img.height * z); g.restore(); }
+    g.fillStyle = '#ff3df0'; g.beginPath(); g.arc(a[0] * z, a[1] * z, 5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#ff3df0'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0] * z, a[1] * z); const r = (a[2] || 0) * Math.PI / 180; g.lineTo((a[0] + Math.sin(r) * 60) * z, (a[1] - Math.cos(r) * 60) * z); g.stroke();
+  }
+  g.restore();
+  if ($('grid').checked) {
+    g.strokeStyle = 'rgba(157,255,176,0.6)'; g.lineWidth = 1; g.setLineDash([6, 4]);
+    g.strokeRect(0.5, 0.5, cv.width - 1, cv.height - 1);
+    g.beginPath(); g.moveTo(0, CELL.feet * z); g.lineTo(cv.width, CELL.feet * z); g.stroke(); // feet line
+    g.beginPath(); g.moveTo(CELL.w / 2 * z, 0); g.lineTo(CELL.w / 2 * z, cv.height); g.stroke(); // centre
+    g.strokeStyle = 'rgba(255,200,80,0.6)'; g.beginPath(); g.moveTo(0, (CELL.feet - BODY_PX) * z); g.lineTo(cv.width, (CELL.feet - BODY_PX) * z); g.stroke(); // head height
+    g.setLineDash([]);
+  }
+  $('status').textContent = `${ANIMS[anim][0]} · frame ${frame + 1}/${ANIMS[anim][1]} · sheet cell column ${frame + 1}, row ${anim + 1} · green dashes: feet row ${CELL.feet} and centre x ${CELL.w / 2}; orange: head height (${BODY_PX} px)`;
+}
+
+// click to set the hand point; shift-click clears; scroll tilts
+cv.addEventListener('click', (e) => {
+  const z = +$('zoom').value, r = cv.getBoundingClientRect();
+  let x = Math.round((e.clientX - r.left) / z), y = Math.round((e.clientY - r.top) / z);
+  if ($('mirror').checked) x = CELL.w - x;
+  const A = anchors[build()] = anchors[build()] || { hand: [] };
+  const k = FIRST[anim] + frame; while (A.hand.length < 23) A.hand.push(null);
+  A.hand[k] = e.shiftKey ? null : [x, y, +$('deg').value];
+  frameButtons(); draw(); check();
+});
+cv.addEventListener('wheel', (e) => {
+  e.preventDefault(); const d = +$('deg').value + (e.deltaY > 0 ? 5 : -5); $('deg').value = d;
+  const a = anchors[build()]?.hand?.[FIRST[anim] + frame]; if (a) a[2] = d; draw();
+}, { passive: false });
+$('deg').oninput = () => { const a = anchors[build()]?.hand?.[FIRST[anim] + frame]; if (a) a[2] = +$('deg').value; draw(); };
+$('export').onclick = () => {
+  const A = anchors[build()] || { hand: [] }; while (A.hand.length < 23) A.hand.push(null);
+  const blob = new Blob(['{ "hand": [\n  ' + A.hand.map(h => JSON.stringify(h)).join(',\n  ') + '\n] }\n'], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${build()}.json`; a.click();
+};
+
+// checks: sheet size, feet on the line, figure height, frames that are empty or shouldn't be, layer pixels outside the body
+function check() {
+  const out = [], b = build(), L = layerList();
+  if (!L.length) { $('report').textContent = 'Nothing loaded for ' + b; return; }
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  for (const n of L) {
+    const i = imgs[n];
+    if (i.width !== CELL.w * COLS || i.height !== CELL.h * ROWS) { out.push(`<span class="bad">✕ ${n}: ${i.width}×${i.height}, should be ${CELL.w * COLS}×${CELL.h * ROWS}</span>`); continue; }
+    c.width = i.width; c.height = i.height; x.clearRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0);
+    const probs = [];
+    ANIMS.forEach(([name, nF], r) => {
+      for (let f = 0; f < COLS; f++) {
+        const d = x.getImageData(f * CELL.w, r * CELL.h, CELL.w, CELL.h).data;
+        let top = -1, bottom = -1, any = false;
+        for (let y = 0; y < CELL.h; y++) for (let xx = 0; xx < CELL.w; xx++) if (d[(y * CELL.w + xx) * 4 + 3] > 40) { any = true; if (top < 0) top = y; bottom = y; }
+        if (f >= nF) { if (any) probs.push(`${name} has paint in unused cell ${f + 1}`); continue; }
+        if (!any) { if (n.endsWith('_body')) probs.push(`${name} ${f + 1} is empty`); continue; }
+        if (n.endsWith('_body') && name !== 'death' && Math.abs(bottom - CELL.feet) > 6) probs.push(`${name} ${f + 1}: feet at row ${bottom}, not ${CELL.feet}`);
+        if (n.endsWith('_body') && name === 'idle' && f === 0 && Math.abs((bottom - top) - BODY_PX) > 25) probs.push(`idle 1: figure is ${bottom - top} px tall, aim for about ${BODY_PX}`);
+      }
+    });
+    out.push(probs.length ? `<span class="bad">✕ ${n}</span>\n  ` + probs.slice(0, 8).join('\n  ') + (probs.length > 8 ? `\n  …and ${probs.length - 8} more` : '') : `<span class="ok">✓ ${n}</span>`);
+  }
+  const hand = anchors[b]?.hand; out.push(hand ? `hand points: ${hand.filter(Boolean).length} of 23 frames` : '<span class="bad">no hand points yet (the weapon will not show)</span>');
+  $('report').innerHTML = out.join('\n');
+}
+
+$('build').onchange = () => { frame = 0; refresh(); };
+$('anim').onchange = () => { anim = +$('anim').value; frame = 0; frameButtons(); draw(); };
+['grid', 'onion', 'mirror', 'zoom', 'weapon'].forEach(id => $(id).onchange = draw);
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '❚❚ Pause' : '▶ Play'; t0 = performance.now(); };
+(function loop(now) {
+  if (playing) { const [, n, fps, loopIt] = ANIMS[anim]; const i = Math.floor((now - t0) / 1000 * fps); const f = loopIt ? i % n : Math.min(n - 1, i); if (f !== frame) { frame = f; frameButtons(); draw(); } }
+  requestAnimationFrame(loop);
+})(0);
+loadManifest();
+</script>
+</body>
+</html>
