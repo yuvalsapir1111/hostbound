@@ -1881,6 +1881,12 @@ export class Battle {
     P.mode = 'none';
     if (stroke.length < 4) { if (P.graspDenied) this.ready('grasp'); P.graspDenied = false; return; }
     P.graspDenied = false;
+    const ui = this.game.ui, castBefore = ui.castN || 0, fizzBefore = this._fizzleT || 0;
+    this.castStroke(stroke);
+    // dragging that does nothing must look like it did nothing (a cooldown already shows its own clock)
+    if ((ui.castN || 0) === castBefore && (this._fizzleT || 0) === fizzBefore) ui.trailFizzle();
+  }
+  castStroke(stroke) {
     const g = classifyStroke(stroke);
     if (!g) return;
     if (g.type === 'swipeDown') {

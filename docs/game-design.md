@@ -170,6 +170,30 @@ player's power (`power()`: spells, passives, Smith ranks) and with years passed,
 host* is ready for it. A Decree boss appears once favour reaches 50 / 140 / 260. That threshold is about favour,
 not strength, so it can appear before the player is ready.
 
+### Feedback for strokes that do nothing
+
+**Design (agreed)** - A mouse stroke that casts nothing gives a **visible fizzle**: the trail turns grey,
+breaks up and hisses. Players can see that aimless dragging does nothing.
+
+**Built** - `trailFizzle` in `js/ui.js`, checked after every stroke in `pointerUp` (`js/combat.js`). A cast
+blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (Ground, Leech, Sever) only count if drawn in under
+0.52 s (`classifyStroke`). A slow swipe now fizzles visibly, which may show whether that limit is too strict for young players.
+
+### The player character's look
+
+**Design (agreed)**
+- The host must **not** be built from separate limbs like the enemies. It should be **one solid painted figure**.
+  The possession cutscene, which zooms in 2.4× on the host, currently shows the cut-out pieces falling apart
+  (green and red fragments on an empty field).
+- **Each host type should look different** (Guard, Pilgrim, Bell-Ringer, Butcher, Monk, Hunter, Widow, Squire,
+  Gravedigger, Hedge-Witch).
+- **Armour and weapons bought in the market appear on the character** and change how it looks.
+
+**Current behaviour** - Every host is the same cut-out puppet, drawn from one of two part sheets (`assets/puppets/host_hood.png`,
+`host_helm.png`: head, torso, two arms, two legs, a pouch), with a skin tint per host (`makeHostBody` in
+`js/actors.js`, `dressBody` in `js/puppet.js`). Each type already has its own painted **portrait** (`assets/portraits/*.png`),
+but no full-body art.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success
@@ -206,7 +230,9 @@ not strength, so it can appear before the player is ready.
 - **Boon list and thresholds** - which gifts are offered and how often. The tithe it replaces fires every 40 favour
   for +70 essence (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
 - **The grand plan** - what the Lord is building, and how each Decree hints at it.
-- **Aimless dragging and payout meaning** - how to teach these (not yet discussed).
+- **Payout meaning** - how to teach what the payout screen's rewards mean (not yet discussed).
+- **Character art pipeline** - how a solid figure animates (walk, swing, get thrown), and how gear shows on it.
+  *(Under discussion.)*
 - **Playtest: readiness colours** - watch whether players around mission 4 still pick red missions and die, and
   whether the colour matches how hard the fight felt.
 - **Advanced tutorial** - what else belongs in it besides "only heavies drop heavies" (it plays

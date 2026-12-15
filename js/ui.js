@@ -930,6 +930,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
   clearHint() { const el = $('#hint'); if (el) el.classList.remove('show'); this.hintFor = null; this.clearGhost(); document.querySelectorAll('.spell.coach').forEach(s => s.classList.remove('coach')); }
   tutorialDone(id) {
     const meta = this.game.meta, training = !!this.app.training;
+    if (SPELLS[id]) this.castN = (this.castN || 0) + 1; // lets a stroke know whether it did anything
     this.app.trainingCast?.(id);
     // in real fights a gift's tip keeps coming back until it has worked three times (training casts don't count)
     const need = SPELLS[id] ? 3 : 1;
@@ -986,24 +987,32 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
   resizeTrail() { this.trailCanvas.width = innerWidth * devicePixelRatio; this.trailCanvas.height = innerHeight * devicePixelRatio; }
   trail(stroke) { this.liveStroke = stroke; }
   trailEnd(stroke) { this.liveStroke = null; this.trails.push({ pts: stroke.slice(), t: 0 }); }
+  // the last stroke cast nothing: it fizzles grey, with a dry hiss
+  trailFizzle() { const t = this.trails[this.trails.length - 1]; if (t) { t.grey = true; t.t = 0; } SFX.fizzle(); }
   drawTrails(dt) {
     const c = this.tctx, d = devicePixelRatio;
     c.clearRect(0, 0, this.trailCanvas.width, this.trailCanvas.height);
-    const drawPts = (pts, alpha) => {
+    const drawPts = (pts, alpha, grey = false) => {
       if (pts.length < 2) return;
       c.lineCap = 'round'; c.lineJoin = 'round';
-      for (const [w, col] of [[14, `rgba(80,255,130,${0.12 * alpha})`], [6, `rgba(150,255,170,${0.5 * alpha})`], [2, `rgba(230,255,235,${0.9 * alpha})`]]) {
+      const cols = grey // a stroke that did nothing: grey, thin, and breaking up as it fades
+        ? [[8, `rgba(120,120,120,${0.12 * alpha})`], [3, `rgba(150,150,150,${0.45 * alpha})`], [1.5, `rgba(190,190,190,${0.7 * alpha})`]]
+        : [[14, `rgba(80,255,130,${0.12 * alpha})`], [6, `rgba(150,255,170,${0.5 * alpha})`], [2, `rgba(230,255,235,${0.9 * alpha})`]];
+      c.setLineDash(grey ? [10 * d * alpha + 2 * d, (1 - alpha) * 14 * d + 4 * d] : []);
+      for (const [w, col] of cols) {
         c.strokeStyle = col; c.lineWidth = w * d;
         c.beginPath(); c.moveTo(pts[0].x * d, pts[0].y * d);
         for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x * d, pts[i].y * d);
         c.stroke();
       }
+      c.setLineDash([]);
     };
     if (this.liveStroke) drawPts(this.liveStroke, 1);
     for (let i = this.trails.length - 1; i >= 0; i--) {
       const t = this.trails[i]; t.t += dt;
-      drawPts(t.pts, Math.max(0, 1 - t.t / 0.4));
-      if (t.t > 0.4) this.trails.splice(i, 1);
+      const life = t.grey ? 0.7 : 0.4;
+      drawPts(t.pts, Math.max(0, 1 - t.t / life), t.grey);
+      if (t.t > life) this.trails.splice(i, 1);
     }
   }
 
