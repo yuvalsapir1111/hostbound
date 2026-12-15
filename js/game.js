@@ -3,6 +3,8 @@ import { MISSION_TIERS, TUNE, RULES, WORLDS, ATTRS, STAT_KEYS, NAMES_FIRST, NAME
   BOSS_MISSION_TEXTS, BOSSES, SPELLS, TOME_SPELLS, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, TIER_COST, SKILL_TREE, TOWER, RELICS, GEAR, STARTER_WEAPON, CONTRACT_STYLES, CONTRACT_KINDS, BOONS } from './data.js';
 
 const R = Math.random;
+// readiness thresholds on Game.readiness().ratio: green at or above safe, amber at or above fight, else red
+export const READY = { safe: 1.4, fight: 0.65 };
 const pick = (a) => a[Math.floor(R() * a.length)];
 const randi = (a, b) => a + Math.floor(R() * (b - a + 1));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -277,6 +279,37 @@ export class Game {
     const passives = Object.values(r.passives).reduce((a, n) => a + n, 0);
     const ups = h ? Object.values(h.upgrades).reduce((a, n) => a + n, 0) + this.gearValue(h) / 100 : 0; // ~100 essence of gear ≈ one old Smith rank
     return Math.max(0, spells - 1) * 0.3 + passives * 0.1 + ups * 0.15;
+  }
+  // ---------- readiness: how dangerous a mission is for THIS host ----------
+  // A rough duel on paper: how long the host lasts against the worst wave versus how long it takes to clear it.
+  // Counts the host's stats and age, gear, the worm's spells and tiers, passives and relics. ratio > 1 means the host
+  // should outlast the wave. Enemy numbers mirror Battle.enemyStats / spawnBoss in js/combat.js.
+  readiness(m) {
+    const r = this.run, e = this.hostEffective();
+    const spells = Object.entries(r.spells).filter(([, t]) => t > 0);
+    const spellK = 1 + spells.reduce((a, [, t]) => a + 0.4 + (t - 1) * 0.15, 0) + Object.values(r.passives || {}).reduce((a, n) => a + n * 0.05, 0);
+    const dps = e.dmg * e.atkSpeed * (1 + (e.cleave - 1) * 0.5) * (1 + e.crit) * spellK;
+    const yearF = 1 + r.year / RULES.runYears * 1.3, diffF = 0.9 + m.difficulty * 0.15;
+    const k = TUNE.difficulty * TUNE.enemyStats * yearF * diffF;
+    const foe = (t) => { const d = ENEMIES[t]; return { hp: d.hp * k * (m.hpMul || 1), dps: d.dmg * (0.8 + 0.35 * k) / d.cd }; };
+    const waves = m.waves.map(w => w.map(foe));
+    if (m.boss && BOSSES[m.boss]) {
+      const d = BOSSES[m.boss], kb = TUNE.difficulty * TUNE.enemyStats * (1 + r.year / RULES.runYears * 0.9) * (0.85 + m.difficulty * 0.08);
+      waves.push([{ hp: d.hp * kb * 0.8, dps: d.dmg * (0.6 + 0.4 * kb) / d.cd }]); // bosses have a weak point: count 80% of the health
+    }
+    if (m.elite) { const d = ENEMIES[m.elite]; const f = foe(m.elite); waves[Math.max(0, m.waves.length - 1)]?.push({ hp: f.hp * CONTRACT_KINDS.elite.hpMul, dps: f.dps * CONTRACT_KINDS.elite.dmgMul }); }
+    let worst = Infinity;
+    for (const w of waves) {
+      if (!w.length) continue;
+      const hp = w.reduce((a, f) => a + f.hp, 0);
+      const byDps = [...w].sort((a, b) => b.dps - a.dps), engaged = Math.min(3, w.length);
+      const incoming = byDps.slice(0, engaged).reduce((a, f) => a + f.dps, 0) * e.dmgTaken * (1 - Math.min(0.5, e.lifesteal * 3)) - e.thorns * 0;
+      const last = e.hpMax / Math.max(0.1, incoming), clear = hp / Math.max(0.1, dps);
+      worst = Math.min(worst, last / clear);
+    }
+    const ratio = worst === Infinity ? 9 : worst;
+    const level = ratio >= READY.safe ? 'safe' : ratio >= READY.fight ? 'fight' : 'deadly';
+    return { ratio, level };
   }
   makeMissions() {
     const r = this.run, w = this.world;

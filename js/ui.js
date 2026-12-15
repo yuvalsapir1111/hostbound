@@ -607,14 +607,27 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
           ${poor ? '<div class="sneed">Not enough essence</div>' : ''}</div>`;
       }).join('');
     };
-    const refreshContracts = () => { const el = this.over.querySelector('.contracts'); if (el) el.innerHTML = contracts(); };
+    // danger for THIS host: green / amber / red, recomputed when an elite contract adds a foe
+    const RD = { safe: ['You\'ll manage', 'rd-safe'], fight: ['A real fight', 'rd-fight'], deadly: ['Likely death', 'rd-deadly'] };
+    const ready = (i) => { const c = i === sel ? offers[i]?.[pick] : null; return g.readiness(c?.elite ? { ...ms[i], elite: c.elite } : ms[i]); };
+    const rdHtml = (i) => { const k = ready(i); return `<div class="pready ${RD[k.level][1]}" title="Danger for ${esc(g.host.name)}: gear, spells and body counted">${RD[k.level][0]}</div>`; };
+    const advice = () => {
+      const lv = ms.map((m, i) => ({ m, l: ready(i).level }));
+      const dec = lv.find(x => x.m.decree), hard = lv.find(x => x.m.tier === 'hard');
+      if (dec) return dec.l === 'deadly' ? `<b>Not ready for the Great One.</b> Buy better gear and learn spells, then come back.` : `<b>You may be ready for the Great One.</b>`;
+      if (hard && hard.l !== 'deadly') return `<b>${esc(g.host.name)} is strong enough for harder work.</b> Hard jobs pay far more.`;
+      if (hard) return `Hard jobs would likely kill ${esc(g.host.name)}. Grow stronger first: gear, spells.`;
+      return '';
+    };
+    const refreshReady = () => this.over.querySelectorAll('.poster').forEach((p, k) => { const el = p.querySelector('.pready'); if (el) el.outerHTML = rdHtml(k); });
+    const refreshContracts = () => { const el = this.over.querySelector('.contracts'); if (el) el.innerHTML = contracts(); refreshReady(); };
     const draw = () => {
       const posters = ms.map((m, i) => `<div class="poster parchment tier-${m.tier || 'medium'} ${sel === i ? 'sel' : ''}" data-act="msel" data-arg="${i}" title="${esc(m.text)}">
         ${m.decree ? '<div class="seal gold top">✠</div>' : ''}
         <div class="ptier">${m.tierLabel || 'Medium'} ${fit(m)}</div>
         <div class="pt">${esc(m.title)}</div>
         <div class="pic">${this.posterArt(m)}${m.boss ? `<div class="pboss">${GLYPH.boss}${m.decree ? esc(BOSSES[m.boss].name) : '?'}</div>` : ''}</div>
-        <div class="pskulls" title="Danger">${skulls(m)}</div>
+        <div class="pskulls" title="Danger">${skulls(m)}</div>${rdHtml(i)}
         <div class="picons">
           <div title="Years the host ages"><span class="ic age">${GLYPH.hourglass}</span><b>${m.years}</b><small>years</small></div>
           <div title="Life essence reward"><span class="ic ess">${GLYPH.essence}</span><b>${Math.round(m.reward ?? m.plunder * 1.5)}</b><small>essence</small></div>
@@ -625,6 +638,7 @@ ${nextId === s.id ? `<div class="nudge-arrow" style="left:${s.lx}%;top:${s.ly}%"
       </div>`).join('');
       this.panel(`<h2>The Mission Board</h2>
         <div class="posters ${g.needsCoach('tier') && ms.length > 1 ? 'coach' : ''}" data-tag="Pick one">${posters}</div>
+        ${advice() ? `<div class="ready-advice">${advice()}</div>` : ''}
         <div class="wager frame ${g.needsCoach('wager') && wagerOpen ? 'coach' : ''}" data-tag="Bet = more">
           ${wagerOpen ? `<div><div class="wt"><span class="ic">${GLYPH.stake}</span>The Lord's contracts <small>Bet on how you win. Break it, lose the stake.</small></div><div class="contracts">${contracts()}</div></div>` : '<div class="wt"></div>'}
           <button class="btn red big go-btn ${g.run.tutorial ? "nudge" : ""}" data-act="embark">⚔ Fight</button>

@@ -187,6 +187,20 @@ for example green (you'll manage), amber (a real fight), red (this will likely k
 so a player can see when they're ready to push a harder tier or take on the first boss. The estimate has to account for
 this host's stats, owned spells and gear. Today's `power()` counts only spells, passives and Smith ranks.
 
+**Built** - `Game.readiness(m)` in `js/game.js` runs a rough duel on paper. For each wave it compares how long the host
+lasts (health, armour, lifesteal against the three hardest-hitting foes) with how long the host takes to clear the wave.
+Clearing speed counts damage, swing speed, cleave and crit, times a spell factor: +0.4 per owned spell, +0.15 per tier and
+a little per passive. The worst wave decides the result. Bosses count at 80% health, and an elite contract adds its elite.
+- Thresholds (`READY` in `js/game.js`): a ratio of 1.4 or more shows green "You'll manage". 0.65 or more shows amber
+  "A real fight". Below that shows red "Likely death".
+- A line under the posters gives advice:
+  - When the Decree is up: "Not ready for the Great One" or "You may be ready".
+  - Otherwise, whether this host is strong enough for Hard jobs.
+- Checked on paper: at mission 5 with a fresh host, Easy is green, Medium amber and Hard red. After buying about 400
+  essence of gear by mission 8, Hard and boss jobs move into amber.
+- *Playtest:* the thresholds are guesses. Note whether players who take an amber job survive it, and whether a green job
+  ever kills them.
+
 **What new players miss in missions 1–2 (observed):**
 - That spells have **cooldowns** (see Cooldowns above).
 - That **dragging the mouse aimlessly does nothing**. Spells only happen on a foe or as a drawn gesture.
