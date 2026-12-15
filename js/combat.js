@@ -6,7 +6,7 @@ import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
 import { SFX } from './audio.js';
-import { glow } from './textures.js';
+import { glow, lordEye } from './textures.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -206,6 +206,25 @@ export class Battle {
       halo.scale.set(3.2, 3.6, 1); halo.position.set(0, 1.2, -0.2); body.root.add(halo); a.eliteHalo = halo;
       this.game.ui.waveText('ELITE ' + (d.name || type).toUpperCase());
     }
+    this.enemies.push(a);
+    return a;
+  }
+
+  // the opening's rescuer: a robed human caster (not an enemy model), with the Lord's eye floating over his head.
+  // Fights as an ally of the worm.
+  spawnChampion(x = -13) {
+    const d = ENEMIES.knight;
+    const look = { stats: { might: 13, vigor: 12, wits: 12, grace: 12, will: 16 }, look: 2, weapon: 'staff', gear: {}, upgrades: {} };
+    const body = makeHostBody(look, this.world, this.run.parasite);
+    body.inner.scale.multiplyScalar(1.3); body.scale = 1.3;
+    const a = new Actor(body, { x, z: 0, facing: 1, team: 'enemy', kind: 'knight', def: d, hp: 5000, dmg: d.dmg * 3, speed: d.speed * 1.8, range: d.range, cd: d.cd, weight: 'heavy', armor: 0.4 });
+    a.ally = 999; a.champion = true;
+    body.setEyes?.('green');
+    const eye = new THREE.Sprite(new THREE.SpriteMaterial({ map: lordEye(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+    eye.scale.set(2.5, 1.56, 1); eye.position.set(0, 4.1, 0.2); eye.renderOrder = 20;
+    const beam = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: 0x6aff8a, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    beam.scale.set(0.5, 2.6, 1); beam.position.set(0, 2.7, 0.1);
+    body.root.add(beam); body.root.add(eye); a.lordEye = eye;
     this.enemies.push(a);
     return a;
   }

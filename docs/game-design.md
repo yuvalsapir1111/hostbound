@@ -221,11 +221,19 @@ The town already points at the newly opened building. Later runs show all three.
 **high-level caster** arrives and saves the player. The **Lord's eye floats above him**, marking him as another of
 the Lord's casters and not an enemy.
 
-**Current behaviour** - `rescueIntro` in `js/main.js`: a weak, already-bleeding host faces 6 foes. The rescuer
-arrives when the host drops below 20% health **or after 4.5 seconds**, so there's barely time to feel overrun. The rescuer is a
-spawned **Templar** (an enemy model) with green eyes, labelled "A STRONG WORM". He casts Vortex, Sever, Boil,
-Puppet and Ground, and the scene ends on "YOU, ONE DAY". Then the Lord says "I AM HUNGRY." and two picture cards
-explain the loop and the goal. A player can easily read the rescuer as one more enemy.
+**Built** - `rescueIntro` / `updateIntro` in `js/main.js`, `spawnChampion` in `js/combat.js`, `lordEye` in `js/textures.js`.
+- **Overrun (10 seconds):** the weak, bleeding host holds a ditch. Foes pour in from both sides, up to 13 at once. The
+  captions read "HOLD THE DITCH", "MORE OF THEM", "THEY KEEP COMING", then "YOUR HOST IS FALLING", and health is pinned at 14%.
+  The host can't die. The player can already try Grasp.
+- **The rescue:** a big, hooded **human caster** with a staff, glowing green, steps out beside the host. **The Lord's eye
+  floats over his head**, with a beam of light. The caption reads "ONE OF THE LORD'S OWN". He casts Vortex, Sever, Boil,
+  Puppet and Ground. The scene ends on "YOU, ONE DAY". It can still be skipped.
+- **The story, straight after, in the Lord's voice:**
+  - "HE IS MINE, AS YOU ARE MINE. A WORM, GROWN GREAT." (the rescuer was a worm too)
+  - "I AM BUILDING SOMETHING VAST. EACH GREAT ONE YOU KILL IS A STONE IN IT." (the grand plan)
+  - "SERVE ME WELL, AND I GIVE GIFTS." (boons)
+  - "FAIL ME, AND YOUR GREEN FIRE GOES OUT. FOREVER." (the doom)
+  - Then come the picture cards for the loop and the goal.
 
 **Current behaviour (missions)** - Missions offered: mission 1 is a single small chapel job, Easy + Medium until mission 5, then
 Easy + Medium + Hard (`makeMissions` in `js/game.js`). Difficulty is shown as skulls, an absolute number. It already rises with the

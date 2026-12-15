@@ -46,8 +46,15 @@ class App {
     this.ui.missions = null;
     this.ui.clear();
     if (this.game.run.tutorial) {
-      // first run: a weak body almost dies, a great worm saves it and shows what you could become, then the rules in pictures
-      const lessons = () => this.ui.lordSpeech(['I AM HUNGRY.'], () => this.ui.teachCards(['loop', 'goal'], () => this.chart()));
+      // first run: a weak body is overrun, one of the Lord's great casters saves it and shows what you could become.
+      // Then the Lord says why: the doom, the grand plan, the gifts. Then the rules in pictures.
+      const story = [
+        'HE IS MINE, AS YOU ARE MINE. A WORM, GROWN GREAT.',
+        'I AM BUILDING SOMETHING VAST. EACH GREAT ONE YOU KILL IS A STONE IN IT.',
+        'SERVE ME WELL, AND I GIVE GIFTS.',
+        'FAIL ME, AND YOUR GREEN FIRE GOES OUT. FOREVER.',
+      ];
+      const lessons = () => this.ui.lordSpeech(story, () => this.ui.teachCards(['loop', 'goal'], () => this.chart()));
       this.rescueIntro(lessons);
     } else this.ui.lordSpeech(['AGAIN, WORM.', 'TWO HUNDRED AND FIFTY YEARS. NOT ONE MORE.'], () => this.chart());
   }
@@ -62,7 +69,7 @@ class App {
     weak.stats = { might: 7, vigor: 7, wits: 8, grace: 8, will: 8 }; weak.traits = []; weak.upgrades = {};
     g.host = weak; g.world = WORLDS.find(w => w.id === 'gallow');
     const mission = g.makeMission({ type: 'purge', tier: 'easy', difficulty: 2 });
-    mission.waves = [['grunt', 'ghoul', 'grunt', 'grunt', 'ghoul', 'grunt']];
+    mission.waves = [['grunt', 'ghoul', 'grunt', 'ghoul']];
     mission.title = 'A nameless ditch';
     const prevAll = g.devAllSpells, prevCd = g.devNoCd;
     g.devAllSpells = true; g.devNoCd = true;
@@ -109,24 +116,31 @@ class App {
     I.t += dt;
     const alive = () => b.enemies.filter(e => !e.dead && !(e.ally > 0));
     const at = (e) => e.center.clone();
-    // the champion arrives when the body is nearly gone
-    if (!I.saved && (b.host.hp < b.host.hpMax * 0.2 || I.t > 4.5)) {
+    // the ditch is overrun: foes pour in from both sides for ten long seconds while the body sinks
+    const OVERRUN = 10;
+    if (!I.saved) {
+      if (!I.hinted && I.t > 0.8) { I.hinted = true; this.ui.tutorialHint('grasp'); }
+      if (I.t < OVERRUN - 0.6 && alive().length < 13 && (I.pourT = (I.pourT ?? 1.2) - dt) <= 0) {
+        I.pourT = 0.55 + Math.random() * 0.4; I.side = -(I.side || 1);
+        b.spawnEnemy(['grunt', 'ghoul', 'zealot', 'grunt'][Math.floor(Math.random() * 4)], I.side);
+      }
+      const say = [[0.3, 'HOLD THE DITCH'], [3.6, 'MORE OF THEM'], [6.4, 'THEY KEEP COMING'], [8.6, 'YOUR HOST IS FALLING']];
+      for (const [t, w] of say) if (I.t >= t && !(I.said ||= {})[w]) { I.said[w] = true; this.ui.waveText(w); }
+      if (I.t > 8.6) b.host.hp = Math.min(b.host.hp, b.host.hpMax * 0.14);
+      if (I.t < OVERRUN) return;
+      // the rescue: one of the Lord's great casters, the eye of the Lord floating over him so no one takes him for a foe
       I.saved = true; I.ts = I.t; this.ui.clearHint?.();
       b.slowmo = 1.4;
-      for (let i = 0; i < 4; i++) b.spawnEnemy(i % 2 ? 'ghoul' : 'grunt', 1);
-      const c = b.spawnEnemy('knight', -1);
-      c.ally = 999; c.hp = c.hpMax = 5000; c.dmg *= 3; c.speed *= 1.6; c.pos.x = -13;
-      c.body.inner?.scale.setScalar(1.55); c.body.scale = c.scale = 1.55;
-      c.body.setEyes?.("green"); c.body.setFlash(1, 0x9dffb0);
+      const c = b.spawnChampion(Math.max(-13, b.host.pos.x - 4.5)); // steps out of the mist beside the body
+      c.body.setFlash(1, 0x9dffb0);
       ring(c.center, 0x9dffb0, 8, 0.8, false);
       I.champ = c;
       b.nextWave = () => {}; // the show decides when it ends
-      this.ui.waveText('A STRONG WORM');
-      SFX.possess();
+      this.ui.waveText('ONE OF THE LORD\'S OWN');
+      SFX.possess(); SFX.lord?.();
     }
-    if (!I.saved) { if (!I.hinted && I.t > 0.8) { I.hinted = true; this.ui.tutorialHint('grasp'); } return; }
     const s = I.t - I.ts;
-    if (I.champ && !I.champ.dead) I.champ.body.setFlash(0.3 + 0.2 * Math.sin(I.t * 5), 0x9dffb0);
+    if (I.champ && !I.champ.dead) { I.champ.body.setFlash(0.3 + 0.2 * Math.sin(I.t * 5), 0x9dffb0); if (I.champ.lordEye) I.champ.lordEye.position.y = 4.1 + Math.sin(I.t * 2.2) * 0.12; }
     if (alive().length < 3 && s < 8.5 && (I.spawnT = (I.spawnT || 0) - dt) <= 0) { I.spawnT = 0.6; b.spawnEnemy(Math.random() < 0.5 ? "grunt" : "ghoul", 1); }
     const A = alive();
     const cast = [
