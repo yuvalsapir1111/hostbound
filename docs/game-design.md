@@ -516,6 +516,7 @@ walk behind them instead of through them.
 | A thrown stone does no damage | A stone dropped or tossed without Hurl now hurts the foe it lands on (at least 14 damage, more when faster). A dropped keg bursts. Thrown stones already did damage. |
 | The bestiary is not important | Removed from the Scriptorium. |
 | The advisors are not relevant for now | The Advisor Shrine is removed from the town, the menu, the body choice and the tutorial cards (`Game.HIDDEN`). It may return later at the body choice. The Eye Swarm parasite now unlocks by wearing 8 hosts in one run. |
+| Body cards show too many stats | A card shows only the stats (and lifespan) that are above or below average; average ones are left off. A body with nothing unusual reads "An ordinary body". The advisor buttons on the cards are gone with the advisors. |
 | New town painting | `docs/town-art-spec.md` and `assets/town/hamlet2-layout.json` describe a town with separate Weaponsmith and Armourer, a remade Tower, and no shrine or bestiary. |
 
 ## Implementation gaps
