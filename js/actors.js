@@ -1,4 +1,4 @@
-// HOSTBOUND — procedural cel-shaded bodies made of severable parts.
+// PARAXITICAL — procedural cel-shaded bodies made of severable parts.
 import * as THREE from 'three';
 import { R, toon, inked } from './render.js';
 import { addGib, blood, organs, guts, decal } from './fx.js';

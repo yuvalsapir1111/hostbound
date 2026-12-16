@@ -1,4 +1,4 @@
-// HOSTBOUND — the saviour scene, played at the end of the very first fight (tutorial).
+// PARAXITICAL — the saviour scene, played at the end of the very first fight (tutorial).
 // The player fights the first level normally. As the last foe is about to fall, an ambush of foes far beyond the
 // body's strength pours in from both sides; the body is beaten to the ground and sight turns red. A green beam
 // falls from the sky, one of the Lord's great worm-ridden casters descends in it and kills every foe with a

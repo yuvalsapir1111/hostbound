@@ -1,4 +1,4 @@
-// HOSTBOUND 2.5D prototype — sculpt-by-code: signed distance fields turned into smooth meshes.
+// PARAXITICAL 2.5D prototype — sculpt-by-code: signed distance fields turned into smooth meshes.
 // A part is a list of primitives (spheres, round cones, boxes, tori...) blended with smooth unions,
 // carved with subtractions, painted per primitive (a colour or a function of position) and tagged
 // with a surface pattern (mail, quilt, wood...) that the shader draws. Surface Nets turns it into a mesh.

@@ -1,4 +1,4 @@
-// HOSTBOUND — portraits of hosts, rendered from their actual 3D cel-shaded bodies (or painted art if present).
+// PARAXITICAL — portraits of hosts, rendered from their actual 3D cel-shaded bodies (or painted art if present).
 import * as THREE from 'three';
 import { R } from './render.js';
 import { makeHostBody } from './actors.js';

@@ -1,4 +1,4 @@
-// HOSTBOUND — inline SVG art: spell glyphs, the Lord's eye, planets, poster vignettes, advisor faces.
+// PARAXITICAL — inline SVG art: spell glyphs, the Lord's eye, planets, poster vignettes, advisor faces.
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 export const SPELL_ICON = {

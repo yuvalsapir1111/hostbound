@@ -1,4 +1,4 @@
-// HOSTBOUND — pictures of each piece of gear for the market stall cards: the piece drawn in its own shape,
+// PARAXITICAL — pictures of each piece of gear for the market stall cards: the piece drawn in its own shape,
 // cropped to its part of a ghost body. (The figure at the counter is the real host body: js/shopview.js.)
 import { GEAR } from './data.js';
 

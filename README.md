@@ -1,4 +1,4 @@
-# HOSTBOUND
+# PARAXITICAL
 
 A dark-ages roguelike for the browser (Three.js, painted cel-shaded art). You are a parasitic worm:
 possess a host, take missions for an eldritch Lord, and wager your life essence on every hunt.
@@ -12,7 +12,7 @@ tree to learn new gesture spells. When your host dies of age or wounds, find a n
 
 ## Run it locally
 
-Double-click `Play HOSTBOUND.bat`, or run:
+Double-click `Play PARAXITICAL.bat`, or run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1
@@ -43,5 +43,6 @@ starting in Chrome after updates, while Edge, with nothing cached, worked.
 ## Credits
 
 - Particle sprites (hit flashes, sparks, lightning, smoke, swirls): [Particle Pack](https://kenney.nl/assets/particle-pack) by Kenney, CC0. Packed into `assets/vfx/kenney-particles.png`; license in `assets/vfx/`.
+- Spell sprites (sigils, halos, auras, arcs, long bolts, crescents, scorch): [Particle Pack](https://kenney.nl/assets/particle-pack) by Kenney, CC0. Packed into `assets/vfx/kenney-spells.png`.
 - Fire, explosion and smoke sprites for powder kegs: [Smoke Particles](https://kenney.nl/assets/smoke-particles) by Kenney, CC0, plus flames from the Particle Pack. Packed into `assets/vfx/kenney-fire-smoke.png`.
 - Blood splat shapes for ground stains, sprays and pools: [Splat Pack](https://kenney.nl/assets/splat-pack) by Kenney, CC0. Packed into `assets/vfx/kenney-splats.png`.

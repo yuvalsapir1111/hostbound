@@ -1,4 +1,4 @@
-// HOSTBOUND — painted cut-out puppets (Darkest Dungeon style).
+// PARAXITICAL — painted cut-out puppets (Darkest Dungeon style).
 // Each sheet in assets/puppets is one character's parts painted apart on flat magenta, left to right:
 //   head, torso, arm, arm, leg, leg, extra   (weapons.png: sword, axe, spear, maul, flail, bow, staff, hook)
 // At load the magenta is keyed out and the sheet is cut into parts by the empty columns between them.

@@ -1,4 +1,4 @@
-// HOSTBOUND 3D — the rest of the cast: archer, zealot, the four bug-men and the three later bosses.
+// PARAXITICAL 3D — the rest of the cast: archer, zealot, the four bug-men and the three later bosses.
 // Same body plan and conventions as js/sculpt/models.js (faces +x, +z toward the camera, near side = left).
 // Parts that move on their own (wings) are extra sculpts listed in opts.attach: name -> [joint part, [x, y, z]];
 // js/sculpt/dress25.js hangs them on that part's joint.

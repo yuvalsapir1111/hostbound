@@ -1,4 +1,4 @@
-// HOSTBOUND — rendering core: cel shader, ink outlines, side camera, picking helpers.
+// PARAXITICAL — rendering core: cel shader, ink outlines, side camera, picking helpers.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK25 } from './sculpt/flag.js';
@@ -161,7 +161,7 @@ export function updateCamera(dt) {
   R.camera.position.set(R.camX + sx, 6.5 + R.camY + sy, z);
   R.camera.lookAt(R.camX + sx * 0.5, R.camLook + R.camY * 0.6, 0);
 }
-export function addShake(v) { R.shake = Math.min(1.6, R.shake + v); }
+export function addShake(v) { R.shake = Math.min(1.6, R.shake + v * (R.shakeMul ?? 1)); }
 
 const _ray = new THREE.Raycaster();
 const _plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);

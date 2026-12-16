@@ -1,4 +1,4 @@
-// HOSTBOUND — boot, state machine, frame loop, input routing, town walking.
+// PARAXITICAL — boot, state machine, frame loop, input routing, town walking.
 import * as THREE from 'three';
 import { R, initRenderer, updateCamera, tick, render, screenToWorld, worldToScreen } from './render.js';
 import { BATTLE_ZOOM, LOOK25 } from './sculpt/flag.js';
@@ -19,6 +19,7 @@ import { initDev } from './dev.js';
 import { Teacher, exportLog, log, GESTURE } from './teach.js';
 import { glow } from './textures.js';
 import { rescueDue, startRescue, updateRescue } from './rescue.js';
+import { MenuFight } from './menufight.js';
 // the 3D hamlet's camera: the whole square in view, the eye in the sky over the cathedral
 const TOWN_ZOOM = 0.7, TOWN_CAMY = 5.5, TOWN_LOOK = 6.6;
 
@@ -47,6 +48,10 @@ class App {
     R.camTargetX = R.camX = 0; R.camZoom = 1; R.camY = 0;
     this.setMusic('menu');
     this.ui.title();
+    // behind the menu, a silent fight that never ends (js/menufight.js)
+    this.menuFight = this.menuFight || new MenuFight(this);
+    if (!this.menuFight.alive) this.menuFight.start();
+    document.body.classList.add('menu-fight');
   }
 
   // every run starts with the tutorial; a popup offers to skip it
@@ -359,14 +364,14 @@ class App {
   // fights wait for the painted enemies: a fight that starts before they load builds the 3D bodies for good
   whenArt(fn) {
     if (PUPPET.ready || this._artGaveUp) return fn();
-    let done = false; const go = () => { if (done) return; done = true; fn(); };
-    this.ui.toast?.('Gathering the enemy…', 1800);
+    let done = false; const go = () => { if (done) return; done = true; this.ui.loading(false); fn(); };
+    this.ui.loading(true, 'Gathering the enemy');
     PUPPET.load().then(go, go);
     setTimeout(() => { if (!done) { this._artGaveUp = true; go(); } }, 15000); // a slow line never blocks the game
   }
   embark(mission, contract = null) {
     if (!PUPPET.ready) return this.whenArt(() => this.embark(mission, contract));
-    if (!BAKED.ready) { BAKED.promise.then(() => this.embark(mission, contract)); return; } // the baked 3D models
+    if (!BAKED.ready) { this.ui.loading(true, 'Shaping the flesh'); BAKED.promise.then(() => { this.ui.loading(false); this.embark(mission, contract); }); return; } // the baked 3D models
     const g = this.game;
     const first = g.run.tutorial && g.run.missionsDone === 0 && !g.meta.skipLessons; // the scripted first fight (Part C, step 2)
     // the first mission opens with the story, played in the body the worm just chose: overrun, saved, shown its smallness
@@ -554,10 +559,12 @@ class App {
   // ---------- frame ----------
   frame(dt) {
     this.t += dt;
+    if (this.menuFight?.alive && this.state !== 'title') { this.menuFight.stop(); document.body.classList.remove('menu-fight'); }
     document.body.classList.toggle('worm-cursor', this.state === 'battle' && !!this.battle && !this.intro); // the cursor is the worm
     if (this.state === 'battle' && this.battle) this.updateBattle(dt);
     else if (this.state === 'town') this.updateTown(dt);
     else if (this.state === 'possess') this.updatePossess(dt);
+    else if (this.state === 'title' && this.menuFight?.battle) this.menuFight.update(dt);
     else if (SCENE.kind === 'void') { R.camTargetX = Math.sin(this.t * 0.05) * 6; }
     updateFX(dt);
     tick(this.t, dt);

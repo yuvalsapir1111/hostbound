@@ -1,4 +1,4 @@
-// HOSTBOUND — procedural canvas textures for a worn, painted, dark-ages look.
+// PARAXITICAL — procedural canvas textures for a worn, painted, dark-ages look.
 import * as THREE from 'three';
 
 const cache = {};

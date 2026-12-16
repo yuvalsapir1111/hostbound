@@ -1,4 +1,4 @@
-// HOSTBOUND 2.5D — a compact file format for baked sculpt meshes (written by tools/art3d/bake.mjs, read by dress25.js).
+// PARAXITICAL 2.5D — a compact file format for baked sculpt meshes (written by tools/art3d/bake.mjs, read by dress25.js).
 // One .bin per model: [uint32 header length][header JSON][pad to 4][data]. Each part stores positions as int16
 // within its box, normals as int8, colours as uint8 RGB, the pattern id as uint8 and a uint16/uint32 index.
 import * as THREE from 'three';

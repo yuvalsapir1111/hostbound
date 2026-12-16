@@ -1,4 +1,4 @@
-// HOSTBOUND — all screens and the battle HUD (DOM over the WebGL canvas).
+// PARAXITICAL — all screens and the battle HUD (DOM over the WebGL canvas).
 import { statEstimate, Game } from "./game.js";
 import { TUNE, RULES, WORLDS, STAT_KEYS, STAT_NAMES, STAT_DESC, TRAITS, SPELLS, SPELL_ORDER, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, LORD, MISSION_TYPES, BOSSES, ATTRS, SKILL_TREE } from './data.js';
 import { spellScene, lessonScene } from './spellscenes.js';
@@ -79,6 +79,13 @@ export class UI {
   clear() { this.root.innerHTML = ''; this.over.innerHTML = ''; this.hudEl = null; this.clearGhost(); this.hintFor = null; $('#labels').innerHTML = ''; this.veil(); this.settleResults = null; }
   // every screen change dips through black like a candle guttering
   veil() { const v = $('#veil'); if (!v) return; v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); this.root.classList.remove('enter'); void this.root.offsetWidth; this.root.classList.add('enter'); }
+  // a themed wait between scenes: the turning sigil and one line
+  loading(on, text = 'Gathering the enemy') {
+    let el = document.getElementById('loadveil');
+    if (!el) { el = document.createElement('div'); el.id = 'loadveil'; el.innerHTML = '<div class="boot-sig"><i></i><i></i><div class="boot-eye"></div></div><div class="lv-t"></div>'; document.body.appendChild(el); }
+    el.querySelector('.lv-t').textContent = text;
+    el.classList.toggle('on', !!on);
+  }
   toast(t, ms = 1800) { const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(this.toastT); this.toastT = setTimeout(() => el.style.opacity = 0, ms); }
 
   // ---------- title ----------
@@ -91,17 +98,20 @@ export class UI {
     this.act('how', () => this.howToPlay());
     this.act('settings', () => this.settings());
     this.root.innerHTML = `
-      <div class="title-screen">
-        <div class="logo-sub">a parasite's gamble</div>
-        <div class="logo">HOSTBOUND</div>
-        <div class="orn" style="width:520px"><span class="diamond"></span></div>
-        <div class="title-menu">
-          ${cont ? `<button class="btn big green" data-act="continue">▶ Continue</button>` : ''}
-          <button class="btn big ${cont ? '' : 'green nudge'}" data-act="new">${cont ? 'New game' : '▶ Play'}</button>
-          <button class="btn" data-act="how">How to Play</button>
-          <button class="btn" data-act="settings">Settings</button>
+      <div class="title-screen ts2">
+        <div class="ts-col">
+          <div class="ts-mark"><i class="ts-sig"></i></div>
+          <div class="logo-sub">a parasite's gamble</div>
+          <div class="logo">PARA<span>XI</span>TICAL</div>
+          <div class="orn" style="width:100%"><span class="diamond"></span></div>
+          <div class="title-menu">
+            ${cont ? `<button class="btn big green" data-act="continue">▶ Continue</button>` : ''}
+            <button class="btn big ${cont ? '' : 'green nudge'}" data-act="new">${cont ? 'New game' : '▶ Play'}</button>
+            <button class="btn" data-act="how">How to Play</button>
+            <button class="btn" data-act="settings">Settings</button>
+          </div>
+          <div class="title-foot">Runs ${g.meta.runs} · Decrees ${g.meta.wins} · Parasites ${g.meta.parasites.length} / ${PARASITE_ORDER.length}</div>
         </div>
-        <div class="title-foot">Runs finished: ${g.meta.runs} · Decrees fulfilled: ${g.meta.wins} · Parasites known: ${g.meta.parasites.length} / ${PARASITE_ORDER.length}</div>
       </div>`;
   }
 
@@ -116,7 +126,7 @@ export class UI {
         <div class="k">Effects</div><input type="range" min="0" max="1" step="0.05" value="${AUDIO.sfx}" id="s-sfx">
         <div class="k">Gore</div><select id="s-gore" class="btn" style="padding:6px"><option value="1">Full</option><option value="0.4">Reduced</option><option value="0">Off</option></select>
       </div>
-      <p style="color:var(--dim);font-style:italic;margin-top:18px">HOSTBOUND contains explicit dismemberment. Recommended for ages 18 and over.</p>
+      <p style="color:var(--dim);font-style:italic;margin-top:18px">PARAXITICAL contains explicit dismemberment. Recommended for ages 18 and over.</p>
     </div></div>`;
     const bind = (id, k) => $('#' + id).addEventListener('input', (e) => { AUDIO[k] = +e.target.value; setVolumes(); });
     bind('s-vol', 'volume'); bind('s-mus', 'music'); bind('s-sfx', 'sfx');
@@ -272,7 +282,7 @@ export class UI {
   tutorialChoice(done) {
     this.clear();
     SFX.lord();
-    this.over.innerHTML = `<div class="lord tut-choice"><div class="yt-k">A new run</div><div class="yt-t">HOSTBOUND</div>
+    this.over.innerHTML = `<div class="lord tut-choice"><div class="yt-k">A new run</div><div class="yt-t">PARAXITICAL</div>
       <div class="yt-s">The tutorial is played inside your real run.</div>
       <div class="tc-btns"><button class="btn big green" data-act="tutPlay">▶ Play with tutorial</button><button class="btn" data-act="tutSkip">Play without tutorial</button></div></div>`;
     this.act('tutPlay', () => { this.over.innerHTML = ''; done(true); });
@@ -400,7 +410,7 @@ export class UI {
       </div>`;
     }).join('');
     this.root.innerHTML = `<div class="screen">
-      <div class="topbar"><div class="brand">HOSTBOUND</div>${this.plaques()}</div>
+      <div class="topbar"><div class="brand">PARAXITICAL</div>${this.plaques()}</div>
       <div class="screen-title" style="top:80px"><span class="t parchment" style="font-size:44px">Pick a world</span></div>
       <div class="chart" style="top:160px">${cards}</div>
       <div class="keyhints"><span class="legend">${lies ? `<span class="lg">${GLYPH.lie} Some whispers lie</span>` : ''}<span class="lg"><span class="arw good"><svg viewBox="0 0 12 8"><path d="M1 7 L6 1 L11 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span> good</span><span class="lg"><span class="arw bad"><svg viewBox="0 0 12 8"><path d="M1 1 L6 7 L11 1" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span> bad</span></span><span><button class="btn" data-act="worm">Worm</button>&nbsp;<button class="btn" data-act="ledger">Goal</button></span></div>
@@ -484,7 +494,7 @@ export class UI {
       const advStrip = advStripHtml();
       this.root.innerHTML = `<div class="vessel">
         <div class="vines">${vinesSVG()}</div>
-        <div class="topbar"><div class="brand">HOSTBOUND</div><div id="v-plaques">${this.plaques()}</div></div>
+        <div class="topbar"><div class="brand">PARAXITICAL</div><div id="v-plaques">${this.plaques()}</div></div>
         <div class="screen-title"><span class="t parchment" style="font-size:44px">Pick a body</span></div>
         <div class="world-panel">
           <div class="wp-head frame"><div><div class="small">SELECTED WORLD</div><div class="name">${w.name}</div><div class="meta">${w.epithet}</div></div><div class="seal">${w.name[0]}</div></div>
@@ -567,7 +577,7 @@ export class UI {
         ${T3 ? '' : towerSpot}
       </div></div>
       <div class="screen pass">
-      <div class="topbar"><div class="brand">HOSTBOUND</div><div class="stat-plaques" id="town-plaques"></div></div>
+      <div class="topbar"><div class="brand">PARAXITICAL</div><div class="stat-plaques" id="town-plaques"></div></div>
       <div class="place-name">${w.name.toUpperCase()} — ${w.epithet.toUpperCase()}</div>
       ${open("host") ? "" : "<!--"}<div class="host-card frame ${coach("host") ? "coach" : ""}" data-act="tab" data-arg="host" style="pointer-events:auto"><div class="hc-img"><img src="${img}" alt="" style="filter:${this.ageFilter(h)}"></div><div><div class="hc-n">${esc(h.name)} <span class="hc-cls" title="${CLASSES[h.archetype].name}: ${CLASSES[h.archetype].desc}">${GLYPH[CLASSES[h.archetype].icon]}</span></div><div id="hc-age">${this.ageBar(h)}</div></div></div>${open("host") ? "" : "-->"}
       <div class="town-nav" style="pointer-events:auto">
@@ -1004,7 +1014,7 @@ export class UI {
       <div class="combo" id="combo"><div class="n" id="combo-n">3</div><div class="w">CARNAGE</div></div>
       <div class="hint frame" id="hint"></div>
       <div class="spellbar">${spells}</div>
-      <div class="hud-brand">HOSTBOUND</div>
+      <div class="hud-brand">PARAXITICAL</div>
       <div class="hud-wager">${esc(battle.mission.title)}<br><span id="h-contract">${battle.contract ? this.contractLine(battle.contract) : 'No contract'}</span></div>
     </div>`;
     this.hudEl = { hp: $('#h-hp'), hpb: $('#h-hpb'), lag: $('#h-lag'), le: $('#h-le'), seg: $('#h-seg'), satn: $('#h-satn') };
@@ -1267,8 +1277,8 @@ export class UI {
 
   // the cursor in a fight is the worm: a small glowing green thing that wriggles after the pointer
   drawWorm(dt) {
-    const app = this.app, b = app.battle;
-    if (app.state !== 'battle' || !b || app.intro) { this.worm = null; return; }
+    const app = this.app, demo = app.state === 'title' && app.menuFight?.battle, b = demo || app.battle;
+    if ((app.state !== 'battle' && !demo) || !b || app.intro) { this.worm = null; return; }
     const P = b.pointer; if (P.x == null) return;
     const W = this.worm = this.worm || { segs: Array.from({ length: 9 }, () => ({ x: P.x, y: P.y })), t: 0 };
     W.t += dt;

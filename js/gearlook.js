@@ -1,4 +1,4 @@
-// HOSTBOUND — bought armour drawn onto the in-game cut-out host, until painted layers exist (docs/host-art-spec.md).
+// PARAXITICAL — bought armour drawn onto the in-game cut-out host, until painted layers exist (docs/host-art-spec.md).
 // Each piece is a small painted shape fixed to the puppet's own joints, so it moves with every animation:
 // chest pieces over the torso, pauldrons over each shoulder, boots on each foot; leggings tint the legs.
 // The helmet already swaps the puppet's head (actors.js), and the weapon is the puppet's own.

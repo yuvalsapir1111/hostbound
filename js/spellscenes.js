@@ -1,4 +1,4 @@
-// HOSTBOUND — tiny looping scenes of each spell at work on foes, for the Cathedral (shown on hover / pick).
+// PARAXITICAL — tiny looping scenes of each spell at work on foes, for the Cathedral (shown on hover / pick).
 // Plain SVG + SMIL so they cost nothing to run. Ground is at y=100 in a 240x120 box; the host stands at the left.
 
 const D = 3; // seconds per loop

@@ -1,4 +1,4 @@
-// HOSTBOUND — gore and spell effects: blood, ground splats, gibs, organs, rings, lines, spikes.
+// PARAXITICAL — gore and spell effects: blood, ground splats, gibs, organs, rings, lines, spikes.
 import * as THREE from 'three';
 import { R, toon, inked, worldToScreen, addShake } from './render.js';
 import { TUNE } from './data.js';
@@ -57,6 +57,7 @@ export function clearFX() {
   FX.texts.length = 0;
   for (const sp of FX.sprites) { sp.obj.parent?.remove(sp.obj); SPRITE_POOL[sp.obj.userData.atlas].push(sp.obj); }
   FX.sprites.length = 0;
+  clearFloors();
 }
 
 // ---------- Blood ----------
@@ -250,6 +251,7 @@ const _sc = { x: 0, y: 0 };
 export function updateFX(dt) {
   updateBlood(dt);
   updateSprites(dt);
+  updateFloors(dt);
   for (const p of FX.pools) if (p.t < p.dur) { p.t = Math.min(p.dur, p.t + dt); const g = Math.sqrt(0.08 + 0.92 * p.t / p.dur); p.obj.scale.set(p.sx * g, 1, p.sz * g); }
   updateGibs(dt);
   for (let i = FX.rings.length - 1; i >= 0; i--) {
@@ -301,8 +303,10 @@ export function activeSpikesNear(x, z, r) {
 // Damage upgrades show here: the stronger the host's hits, the bigger, hotter and more sparky each blow.
 // two atlases: 0 = Particle Pack (white, tinted), 1 = fire and smoke (Smoke Particles pack in colour, plus white flames)
 const CELL = { slash: 0, slashWide: 1, scratch: 2, star: 3, starRing: 4, bolt: 5, boltB: 6, web: 7, smoke: 8, puff: 9, twirl: 10, magic: 11, ringT: 12, glow: 13, streak: 14, burst: 15,
+  // atlas 3: the spell set (Kenney Particle Pack, CC0): sigils, runes, halos, auras, arcs, long bolts, crescents, scorch
+  sigil5: 48, sigil7: 49, rune: 50, cross: 51, flareStar: 52, halo: 53, ringHard: 54, ringBand: 55, aura: 56, auraB: 57, arc: 58, arcB: 59, boltLong: 60, boltSide: 61, crescent: 62, scorch: 63,
   splat: 32, boom: 16, boomB: 17, boomC: 18, boomD: 19, flash: 20, flashB: 21, flashC: 22, flashD: 23, soot: 24, sootB: 25, sootC: 26, sootD: 27, flame: 28, flameB: 29, fire: 30, fireB: 31 };
-const SPRITE_POOL = [[], [], []], MAX_SPRITES = 420;
+const SPRITE_POOL = [[], [], [], []], MAX_SPRITES = 520;
 const atlases = [];
 let atlas = null;
 function initSprites() {
@@ -310,6 +314,7 @@ function initSprites() {
     const t = new THREE.TextureLoader().load('assets/vfx/' + f); t.colorSpace = THREE.SRGBColorSpace; atlases.push(t);
   }
   atlases.push(FX.splatTex); // 2 = the blood splats
+  { const t = new THREE.TextureLoader().load('assets/vfx/kenney-spells.png'); t.colorSpace = THREE.SRGBColorSpace; atlases.push(t); } // 3 = the spell set
   atlas = atlases[0];
 }
 function makeSprite(a) {
@@ -336,6 +341,43 @@ export function sprite(cell, pos, o = {}) {
   FX.sprites.push(sp);
   return sp;
 }
+// ---------- Floor marks: textured planes lying on the ground (spell circles, scorch) ----------
+const FLOOR_POOL = [], floorGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+export function floorFx(cell, pos, o = {}) {
+  const ci = CELL[cell] ?? 48, a = ci >> 4, i = ci & 15;
+  let m = FLOOR_POOL.pop();
+  if (!m) {
+    const t = atlases[a].clone(); t.repeat.set(0.25, 0.25); t.needsUpdate = true;
+    m = new THREE.Mesh(floorGeo, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+    m.renderOrder = 4;
+  }
+  if (m.material.map.source !== atlases[a].source) { m.material.map = atlases[a].clone(); m.material.map.repeat.set(0.25, 0.25); m.material.map.needsUpdate = true; }
+  m.material.map.offset.set((i % 4) * 0.25, 0.75 - Math.floor(i / 4) * 0.25);
+  m.material.color.set(o.color ?? 0x9dffb0);
+  m.material.blending = o.add === false ? THREE.NormalBlending : THREE.AdditiveBlending;
+  m.material.opacity = 0;
+  m.position.set(pos.x, 0.06 + (o.lift || 0), Math.max(-2.6, Math.min(2.6, pos.z || 0)));
+  m.rotation.set(0, o.rot ?? Math.random() * 6.28, 0);
+  const w = o.size ?? 3;
+  m.scale.set(w, 1, w * (o.squash ?? 1));
+  R.fx.add(m);
+  const f = { obj: m, t: 0, life: o.life ?? 1, w, sq: o.squash ?? 1, op: o.opacity ?? 0.85, grow: o.grow ?? 0.2, spin: o.spin ?? 0, inT: o.fadeIn ?? 0.12 };
+  FX.floors = FX.floors || []; FX.floors.push(f);
+  return f;
+}
+function updateFloors(dt) {
+  const L = FX.floors; if (!L) return;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const f = L[i]; f.t += dt;
+    const k = f.t / f.life;
+    if (k >= 1) { f.obj.parent?.remove(f.obj); FLOOR_POOL.push(f.obj); L.splice(i, 1); continue; }
+    const g = 1 + f.grow * k;
+    f.obj.scale.set(f.w * g, 1, f.w * f.sq * g);
+    f.obj.rotation.y += f.spin * dt;
+    f.obj.material.opacity = f.op * Math.min(1, k / Math.max(0.001, f.inT)) * (1 - Math.max(0, (k - 0.55) / 0.45));
+  }
+}
+export function clearFloors() { for (const f of FX.floors || []) { f.obj.parent?.remove(f.obj); FLOOR_POOL.push(f.obj); } if (FX.floors) FX.floors.length = 0; }
 function updateSprites(dt) {
   for (let i = FX.sprites.length - 1; i >= 0; i--) {
     const s = FX.sprites[i]; s.t += dt;
@@ -545,5 +587,105 @@ export function bloodPool(x, z, size = 1.6) {
   FX.pools.push({ obj, t: 0, dur: 3 + Math.random() * 2, sx: size * (1 + Math.random() * 0.5), sz: size * (1.4 + Math.random() * 0.4) });
   while (FX.pools.length > 24) { const o = FX.pools.shift(); o.obj.parent?.remove(o.obj); }
 }
+
+// ---------- The gifts, in the 3D look (Kenney Particle Pack, CC0, atlas 3) ----------
+// Every gift has its own mark: a turning sigil where it takes hold, and a shape that says what it does.
+const G = 0x9dffb0, G2 = 0xc8ffd4, GD = 0x2f8a46;
+const vv = (x, y, z) => new THREE.Vector3(x, y, z);
+// a gift takes hold: a small turning sigil and a glint (replaces the old plain glint)
+export function castSigilFx(pos, color = G, size = 1.5) {
+  sprite('sigil5', pos, { size: size * 1.3, color, life: 0.5, grow: 0.35, spin: 2.5, opacity: 0.8, fadeIn: 0.05 });
+  sprite('flareStar', pos, { size: size * 0.9, color: G2, life: 0.22, grow: 0.3, opacity: 0.9, fadeIn: 0.01 });
+  sprite('aura', pos, { size: size * 1.6, color, life: 0.35, grow: 0.25, opacity: 0.35, spin: 1, fadeIn: 0.02 });
+}
+// Grasp takes a body: a hard ring snaps shut around it, a seven-point sigil under its feet
+export function graspStartFx(c, floor) {
+  sprite('ringHard', c, { size: 3.2, color: G, life: 0.3, grow: -0.6, opacity: 0.85, fadeIn: 0.01 });
+  sprite('arcB', c, { size: 2.2, color: G2, life: 0.18, grow: 0.2, flicker: 1, rot: Math.random() * 6, fadeIn: 0.01 });
+  floorFx('sigil7', floor, { size: 2.6, color: G, life: 0.9, grow: 0.15, spin: 2, opacity: 0.6 });
+}
+// while a body is held: now and then a little crackle of worm-lightning on it
+export function graspHoldFx(c) {
+  if (Math.random() < 0.06) sprite(Math.random() < 0.5 ? 'arc' : 'arcB', c, { size: 1.4 + Math.random() * 0.8, color: G2, life: 0.1, grow: 0, flicker: 1, rot: Math.random() * 6, opacity: 0.8, fadeIn: 0.01 });
+}
+// Hurl lets go: a crescent of force thrown the way the body flies
+export function hurlReleaseFx(c, vel) {
+  const sp = Math.hypot(vel.x, vel.y); if (sp < 10) return;
+  const ang = Math.atan2(vel.y, vel.x);
+  sprite('crescent', c, { size: 2.2 + sp * 0.04, color: G, life: 0.26, grow: 0.7, rot: ang - Math.PI / 4, opacity: 0.85, fadeIn: 0.01, vel: vel.clone().multiplyScalar(0.12), drag: 4 });
+  sprite('ringBand', c, { size: 1.2, color: G2, life: 0.22, grow: 2.2, opacity: 0.55, fadeIn: 0.01 });
+}
+// a thrown body lands hard: a band of shock and a pale flare
+export function hurlImpactFx(pos, k = 1) {
+  sprite('ringBand', vv(pos.x, pos.y, pos.z + 0.6), { size: 1.4 * k, color: G, life: 0.3, grow: 2.4, opacity: 0.6, fadeIn: 0.01 });
+  floorFx('halo', pos, { size: 2.4 * k, color: G, life: 0.45, grow: 0.9, opacity: 0.55 });
+}
+// Rend: red crescents tear across the body, a hot flare where it gives
+export function rendFx(c) {
+  for (let j = 0; j < 2; j++) sprite('crescent', c, { size: 2.4 + j * 0.6, color: j ? 0xff5040 : 0xffd0c0, life: 0.22 + j * 0.06, grow: 0.5, rot: Math.random() * 6, spin: (j ? -1 : 1) * 9, opacity: 0.9, fadeIn: 0.01 });
+  sprite('flareStar', c, { size: 2.2, color: 0xffb0a0, life: 0.18, grow: 0.4, fadeIn: 0.01 });
+  sprite('aura', c, { size: 3, color: 0xa01010, add: false, life: 0.5, grow: 0.6, opacity: 0.35, fadeIn: 0.02 });
+}
+// Ground: the Eye presses down: a column of light falls, a five-point circle burns into the floor, a shock band runs out
+export function groundFx(pos) {
+  sprite('boltLong', vv(pos.x, 4.5, pos.z + 0.6), { w: 1.6, h: 9, color: G2, life: 0.2, grow: 0, flicker: 1, opacity: 0.7, fadeIn: 0.01 });
+  sprite('aura', vv(pos.x, 1.2, pos.z + 0.6), { w: 2.6, h: 4, color: G, life: 0.35, grow: 0.3, opacity: 0.45, fadeIn: 0.01 });
+  floorFx('sigil5', pos, { size: 4.2, color: G, life: 1.4, grow: 0.1, spin: -1.2, opacity: 1 });
+  floorFx('halo', pos, { size: 3.6, color: GD, life: 1.2, grow: 0.15, opacity: 0.8 });
+  floorFx('ringBand', pos, { size: 1.5, color: G2, life: 0.45, grow: 3.2, opacity: 0.7 });
+  floorFx('scorch', pos, { size: 2.2, color: 0x0a0f0b, add: false, life: 3, grow: 0.1, opacity: 0.6 });
+}
+// a stomp on a pinned body: a smaller circle and shock
+export function stompFx(pos, n = 1) {
+  floorFx('halo', pos, { size: 1.6 + n * 0.25, color: G, life: 0.4, grow: 1.4, opacity: 0.7 });
+  sprite('flareStar', vv(pos.x, 0.6, pos.z + 0.6), { size: 1.4, color: G2, life: 0.15, grow: 0.3, fadeIn: 0.01 });
+}
+// Vortex: a dark aura turning against the swirl, a seven-point sigil spinning at its heart, arcs crackling at the rim.
+// Returns an updater for the caller to run each frame with the vortex's state.
+export function vortexOpenFx(pos, radius) {
+  sprite('ringHard', vv(pos.x, pos.y, 1.3), { size: radius * 0.6, color: G2, life: 0.35, grow: 3, opacity: 0.8, fadeIn: 0.01 });
+  sprite('flareStar', vv(pos.x, pos.y, 1.3), { size: radius * 0.8, color: G2, life: 0.25, grow: 0.4, fadeIn: 0.01 });
+}
+export function vortexTickFx(pos, radius, fury = 1) {
+  if (Math.random() < 0.35) sprite('auraB', vv(pos.x, pos.y, 1.15), { size: radius * 2.1, color: GD, life: 0.5, grow: -0.15, spin: -3 * fury, rot: Math.random() * 6, opacity: 0.35, fadeIn: 0.15 });
+  if (Math.random() < 0.12) sprite('sigil7', vv(pos.x, pos.y, 1.25), { size: radius * 0.9, color: G, life: 0.6, grow: 0, spin: 5 * fury, rot: Math.random() * 6, opacity: 0.5, fadeIn: 0.2 });
+  if (Math.random() < 0.18 * fury) { const a = Math.random() * 6.28, r = radius * (0.7 + Math.random() * 0.3); sprite(Math.random() < 0.5 ? 'arc' : 'arcB', vv(pos.x + Math.cos(a) * r, pos.y + Math.sin(a) * r, 1.3), { size: 1.2 + Math.random(), color: G2, life: 0.12, grow: 0, flicker: 1, rot: a, fadeIn: 0.01 }); }
+}
+// Leech: a red sigil marks each drained body; the host glows red as it drinks
+export function leechMarkFx(c) {
+  sprite('sigil7', c, { size: 1.8, color: 0xff3a3a, life: 0.8, grow: 0.2, spin: -3, opacity: 0.75, fadeIn: 0.05 });
+  sprite('ringHard', c, { size: 2.6, color: 0xff5050, life: 0.3, grow: -0.6, opacity: 0.7, fadeIn: 0.01 });
+}
+export function leechDrinkFx(c) { sprite('aura', c, { size: 2.2, color: 0xff2a2a, life: 0.35, grow: 0.3, opacity: 0.3, spin: 1, fadeIn: 0.05 }); }
+// Smite: the Eye marks the spot (a circle on the floor), then textured bolts, side-arcs and a scorched ring
+export function smiteMarkFx(x, R0) { floorFx('sigil7', vv(x, 0, 0), { size: R0 * 2, color: G, life: 0.55, grow: -0.25, spin: 4, opacity: 1, fadeIn: 0.3 }); floorFx('halo', vv(x, 0, 0), { size: R0 * 1.8, color: G, life: 0.55, grow: -0.4, opacity: 0.7, fadeIn: 0.3 }); }
+export function smiteStrikeFx(x, R0) {
+  for (let j = 0; j < 2; j++) sprite('boltLong', vv(x + (Math.random() - 0.5) * 0.5, 9, 0.7), { w: 2.4, h: 19, color: j ? G : 0xffffff, life: 0.26, grow: 0, flicker: 1, opacity: 0.95, fadeIn: 0.01 });
+  for (let j = 0; j < 3; j++) sprite('boltSide', vv(x + (j - 1) * R0 * 0.6, 0.5 + Math.random() * 0.4, 0.8), { w: R0 * 1.4, h: 0.9, color: G2, life: 0.18, grow: 0.2, flicker: 1, rot: (Math.random() - 0.5) * 0.4, fadeIn: 0.01 });
+  sprite('flareStar', vv(x, 0.8, 0.8), { size: R0 * 2, color: 0xffffff, life: 0.2, grow: 0.4, fadeIn: 0.01 });
+  floorFx('ringBand', vv(x, 0, 0), { size: R0, color: G2, life: 0.5, grow: 2.4, opacity: 0.8 });
+  floorFx('scorch', vv(x, 0, 0), { size: R0 * 1.4, color: 0x050806, add: false, life: 5, grow: 0.05, opacity: 0.7 });
+}
+// Sever: a bright seam with flares along its length
+export function severFx(A, B) {
+  for (let j = 0; j < 6; j++) {
+    const u = 0.2 + j * 0.12, p = A.clone().lerp(B, u); p.z = 1.25;
+    if (Math.abs(p.x) > 19 || p.y < 0 || p.y > 9) continue;
+    sprite('flareStar', p, { size: 0.9 + Math.random() * 0.6, color: j % 2 ? 0xffffff : G2, life: 0.18 + Math.random() * 0.1, grow: 0.2, fadeIn: 0.01, rot: Math.atan2(B.y - A.y, B.x - A.x) });
+  }
+}
+// Boil: the body glows like a coal as it nears bursting (k 0..1); the burst is a red flare and a ring of steam
+export function boilGlowFx(c, k) { if (Math.random() < 0.3 + k * 0.4) sprite('aura', c, { size: 1.8 + k * 1.4, color: 0xff4a2a, life: 0.25, grow: 0.2, opacity: 0.18 + k * 0.3, spin: 2, rot: Math.random() * 6, fadeIn: 0.05 }); }
+export function boilBurstFx(c) {
+  sprite('flareStar', c, { size: 3.6, color: 0xffc0a0, life: 0.22, grow: 0.4, fadeIn: 0.01 });
+  sprite('ringBand', c, { size: 1.6, color: 0xff6a4a, life: 0.35, grow: 3, opacity: 0.7, fadeIn: 0.01 });
+  for (let j = 0; j < 6; j++) { const a = j / 6 * 6.28; sprite('puff', c, { size: 1.4, color: 0xe8ddd0, add: false, opacity: 0.35, life: 0.9, grow: 1.4, vel: vv(Math.cos(a) * 4, Math.sin(a) * 3 + 1, 0), drag: 3, rot: Math.random() * 6, fadeIn: 0.02 }); }
+}
+// Puppet: a small green sigil turns over the puppet's head
+export function puppetFx(c) {
+  sprite('sigil7', c, { size: 2.6, color: G, life: 0.6, grow: -0.4, spin: 6, opacity: 0.9, fadeIn: 0.02 });
+  sprite('cross', c, { size: 2.4, color: G2, life: 0.3, grow: 0.3, fadeIn: 0.01 });
+}
+export function puppetMarkFx(head) { if (Math.random() < 0.1) sprite('sigil5', head, { size: 0.9, color: G, life: 0.35, grow: 0, spin: 4, opacity: 0.6, rot: Math.random() * 6, fadeIn: 0.1 }); }
 
 export { addShake };

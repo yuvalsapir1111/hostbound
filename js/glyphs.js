@@ -1,4 +1,4 @@
-// HOSTBOUND — picture-words: small inked icons that say a thing instead of a sentence.
+// PARAXITICAL — picture-words: small inked icons that say a thing instead of a sentence.
 // A stat is an icon with arrows under it: green arrows up is good, red arrows down is bad.
 
 const S = (body, vb = '0 0 32 32') => `<svg viewBox="${vb}" class="gl" aria-hidden="true">${body}</svg>`;

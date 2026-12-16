@@ -1,4 +1,4 @@
-// HOSTBOUND — developer tuning panel. Toggle with the backtick key (`). Changes apply live.
+// PARAXITICAL — developer tuning panel. Toggle with the backtick key (`). Changes apply live.
 import { TUNE, TUNE_DEFAULTS, TUNE_SPEC, BOSSES, SPELL_ORDER, STAT_KEYS } from './data.js';
 
 const PRESET_KEY = 'hostbound_dev_presets';
@@ -68,7 +68,7 @@ export function initDev(app) {
     lose: () => { const b = B(); if (b && !b.result) { b.host.hp = 0; b.hostDies?.(b.host); b.lose(); } },
     tut: () => { if (g().run) { g().run.tutorial = false; for (const s of ['grasp', 'hurl', 'ground']) g().run.spells[s] = Math.max(1, g().run.spells[s] || 0); g().saveRun(); app.ui.toast('Tutorial gates removed'); } },
     meta: () => { const m = g().meta; m.parasites = ['vermis', 'heartwyrm', 'graftedHand', 'crown', 'spineLeech', 'gutMother', 'eyeSwarm']; m.decrees = ['bells', 'skulls', 'saints']; g().saveMeta(); app.ui.toast('All parasites and decrees unlocked'); },
-    wipe: () => { if (!confirm('Wipe all HOSTBOUND saves (run and unlocks)?')) return; localStorage.removeItem('hostbound_meta_v1'); localStorage.removeItem('hostbound_run_v1'); location.reload(); },
+    wipe: () => { if (!confirm('Wipe all PARAXITICAL saves (run and unlocks)?')) return; localStorage.removeItem('hostbound_meta_v1'); localStorage.removeItem('hostbound_run_v1'); location.reload(); },
     boss: (id) => { const b = B(); if (b) b.spawnBoss(id); else app.ui.toast('Start a mission first'); },
     save: () => { const n = prompt('Preset name?'); if (!n) return; saved[n] = { ...TUNE }; localStorage.setItem(PRESET_KEY, JSON.stringify(saved)); draw(); },
     load: (n) => { Object.assign(TUNE, saved[n]); persist(); draw(); },

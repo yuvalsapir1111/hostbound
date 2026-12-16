@@ -1,4 +1,4 @@
-// HOSTBOUND — environments: gothic cathedral interiors, outdoor arenas, and the town street.
+// PARAXITICAL — environments: gothic cathedral interiors, outdoor arenas, and the town street.
 import * as THREE from 'three';
 import { R, toon, inked, mulberry } from './render.js';
 import { grunge, stoneBlocks, cobbles, emblem, stainedGlass, wood, parchment, glow, lordEye } from './textures.js';

@@ -1,4 +1,4 @@
-// HOSTBOUND 2.5D — dress a game Body (js/actors.js) in sculpted parts.
+// PARAXITICAL 2.5D — dress a game Body (js/actors.js) in sculpted parts.
 // The Body keeps its joints (hips, legL/legR, torso, head, armL/armR) and its animation, sever, explode and
 // flash code; this hides the old block meshes and hangs a sculpted part on every joint instead.
 // Sculpts face +x with +z toward the camera; the Body faces +z, so every part sits in a holder turned -90°

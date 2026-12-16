@@ -1,4 +1,4 @@
-// HOSTBOUND — content and balance data.
+// PARAXITICAL — content and balance data.
 // Everything tunable lives here or in TUNE (the dev panel edits TUNE live).
 
 export const DEV_BUILD = true; // set false for release: hides the dev tuning panel

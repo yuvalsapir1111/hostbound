@@ -1,4 +1,4 @@
-# HOSTBOUND: the 2.5D remake of the in-game graphics
+# PARAXITICAL: the 2.5D remake of the in-game graphics
 
 **Status:** the sample is built and waiting for your verdict. Nothing in the game has changed yet.
 The sample is in `proto/25d/` (open `proto/25d/?view=battle`, `?view=boss` or `?view=lineup`).
@@ -241,7 +241,7 @@ stays available with `?look=classic` until step 6 removes it.
     woodsman's axe, old spear, cleaver, pike with tassel, Templar longsword with gold hilt, the Blood-Drinker's
     red-veined blade, maul). The host's skin tone and build (broader with might and vigour) carry over.
   - (Was) next: the other host builds and hair/face variety, the rest of the enemies and bosses, then props.
-- **The 3D update, December 16 ("Hostbound the 3D update"): the sculpted look is now the game's look.**
+- **The 3D update, December 16 ("Paraxitical the 3D update"): the sculpted look is now the game's look.**
   `js/sculpt/flag.js` turns it on by default; `?look=classic` brings back the old puppets, the painted town and the
   flat renderer as a fallback.
   - **Every enemy and boss is sculpted** (`js/sculpt/cast2.js`): the hooded archer with a war bow in the left hand

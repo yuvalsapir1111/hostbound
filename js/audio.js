@@ -1,4 +1,4 @@
-// HOSTBOUND — synthesized sound: wet gore, telekinesis, bells, choir drones. No audio files needed.
+// PARAXITICAL — synthesized sound: wet gore, telekinesis, bells, choir drones. No audio files needed.
 let ctx = null, master = null, sfxBus = null, musicBus = null, verb = null, noiseBuf = null;
 export const AUDIO = { volume: 0.8, music: 0.55, sfx: 0.9, muted: false };
 
@@ -33,7 +33,7 @@ function env(g, t, a, peak, d, sustain = 0.0001) {
   g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sustain), t + a + d);
 }
 function noise(dur, filterType, freq, q, peak, opts = {}) {
-  if (!ctx) return;
+  if (!ctx || (AUDIO.hush > 0 && !opts.force)) return; // the title's background fight makes no sound
   const t = now() + (opts.delay || 0);
   const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = opts.rate || 1;
   const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;
@@ -44,7 +44,7 @@ function noise(dur, filterType, freq, q, peak, opts = {}) {
   src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.1);
 }
 function tone(freq, dur, type, peak, opts = {}) {
-  if (!ctx) return;
+  if (!ctx || (AUDIO.hush > 0 && opts.bus !== 'music' && !opts.force)) return;
   const t = now() + (opts.delay || 0);
   const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
   if (opts.slide) o.frequency.exponentialRampToValueAtTime(opts.slide, t + dur);
@@ -146,6 +146,8 @@ export const SFX = {
   tithe() { bellTone(523, 0.12, 2.5); tone(1046, 0.6, 'sine', 0.05, { delay: 0.1, verb: true }); },
   torment() { for (let i = 0; i < 6; i++) tone(rnd(80, 300), 3, 'sawtooth', 0.08, { lp: 800, slide: rnd(40, 80), delay: i * 0.3, verb: true }); noise(4, 'bandpass', 900, 2, 0.2, { attack: 1, verb: true }); },
 };
+// the title screen's background fight is silent: while it runs (AUDIO.hush > 0) every effect is skipped
+for (const k of Object.keys(SFX)) { const f = SFX[k]; if (typeof f === 'function') SFX[k] = function (...a) { if (AUDIO.hush > 0) return; return f.apply(this, a); }; }
 
 // ---------- Music: drone + choir + bells; drums in battle ----------
 const music = { mode: null, nodes: [], timer: null };

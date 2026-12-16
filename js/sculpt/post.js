@@ -1,4 +1,4 @@
-// HOSTBOUND 2.5D — post-processing for the sculpted look: bloom on glows (eyes, fire, the worm's green),
+// PARAXITICAL 2.5D — post-processing for the sculpted look: bloom on glows (eyes, fire, the worm's green),
 // then a grade that pulls the colours toward the painted art (less colour, teal shadows, contrast,
 // vignette, film grain). The grade runs after OutputPass, in display space.
 import * as THREE from 'three';

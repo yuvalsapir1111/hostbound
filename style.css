@@ -1,4 +1,4 @@
-/* HOSTBOUND — dark-ages eldritch UI: illuminated manuscript, iron and bone, green witchlight. */
+/* PARAXITICAL — dark-ages eldritch UI: illuminated manuscript, iron and bone, green witchlight. */
 :root {
   --bg: #0b0e0d; --panel: rgba(14, 18, 16, 0.92); --panel2: rgba(22, 27, 24, 0.95);
   --line: #6b6550; --gold: #b89a52; --gold2: #d9bd72; --bone: #d4ccb6; --bone2: #a49c86; --dim: #7c7766;
@@ -25,12 +25,21 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; over
 button { font-family: var(--f-head); }
 
 /* ---------- boot ---------- */
-#boot { position: fixed; inset: 0; z-index: 20; background: #050706; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity 1s; }
+#boot { position: fixed; inset: 0; z-index: 20; background: radial-gradient(ellipse at 50% 42%, #0f1a13 0%, #050706 60%, #020302 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; transition: opacity 1s; }
+#boot::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.8) 100%); }
 #boot.gone { opacity: 0; pointer-events: none; }
-.boot-eye { width: 120px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #000 0 9%, var(--green) 10% 30%, #1e2a22 31% 70%, transparent 71%); box-shadow: 0 0 60px rgba(127, 191, 138, 0.4); animation: blink 3s infinite; }
-@keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.05); } }
-.boot-title { font-family: var(--f-deco); font-size: 42px; letter-spacing: 0.2em; color: var(--bone); }
-.boot-sub { font-style: italic; color: var(--dim); }
+.boot-sig { position: relative; width: 170px; height: 170px; display: flex; align-items: center; justify-content: center; }
+.boot-sig i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(127, 191, 138, 0.35); box-shadow: 0 0 24px rgba(127, 191, 138, 0.15), inset 0 0 24px rgba(127, 191, 138, 0.1); }
+.boot-sig i:first-child { border-style: dashed; animation: bootSpin 14s linear infinite; }
+.boot-sig i:nth-child(2) { inset: 16px; border-color: rgba(184, 154, 82, 0.35); border-top-color: var(--glow); animation: bootSpin 2.4s linear infinite reverse; }
+@keyframes bootSpin { to { transform: rotate(360deg); } }
+.boot-eye { width: 104px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #000 0 9%, var(--green) 10% 30%, #1e2a22 31% 70%, transparent 71%); box-shadow: 0 0 60px rgba(127, 191, 138, 0.35); animation: blink 3s infinite; }
+.boot-title { font-family: var(--f-deco); font-size: 46px; letter-spacing: 0.22em; color: var(--bone); text-shadow: 0 0 30px rgba(127, 191, 138, 0.2); }
+.boot-title span, .logo span { color: var(--glow); text-shadow: 0 0 18px rgba(157, 255, 176, 0.45); }
+.boot-bar { width: 260px; height: 2px; background: rgba(127, 191, 138, 0.12); overflow: hidden; position: relative; }
+.boot-bar i { position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--glow), transparent); animation: bootBar 1.6s ease-in-out infinite; }
+@keyframes bootBar { from { left: -40%; } to { left: 100%; } }
+.boot-sub { font-style: italic; color: var(--dim); transition: opacity 0.3s; min-height: 1.4em; position: relative; z-index: 1; }
 
 /* ---------- ornaments ---------- */
 .orn { display: flex; align-items: center; gap: 10px; color: var(--gold); }
@@ -1215,3 +1224,27 @@ body.practice [id^="sp-"].tr-off { display: none !important; }
 .mk-buy.buy-hl { box-shadow: 0 0 0 2px var(--glow), 0 0 20px var(--glow); }
 .r-died { margin: 6px 0 2px; font-family: var(--f-head); font-size: 22px; letter-spacing: 0.06em; color: #e06a5a; text-shadow: 0 0 10px rgba(224, 60, 40, 0.5); }
 .mk-card.shake, .mk-tab.shake { animation: spShake 0.4s; }
+
+/* ---- the title over its background fight ---- */
+body.menu-fight #ftexts, body.menu-fight #labels { display: none; }
+.title-screen.ts2 { align-items: flex-start; justify-content: center; padding-left: 7cqw;
+  background: linear-gradient(90deg, rgba(3, 5, 4, 0.92) 0%, rgba(3, 5, 4, 0.78) 28%, rgba(3, 5, 4, 0.25) 55%, rgba(3, 5, 4, 0.15) 100%),
+              radial-gradient(ellipse at 70% 55%, transparent 35%, rgba(0, 0, 0, 0.55) 100%); }
+.ts2 .ts-col { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(460px, 40cqw); animation: tsIn 1.4s ease-out both; }
+@keyframes tsIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ts2 .logo { font-size: clamp(40px, 5.6cqw, 78px); letter-spacing: 0.06em; }
+.ts2 .logo-sub { letter-spacing: 0.42em; font-size: 12px; }
+.ts2 .title-menu { width: 100%; max-width: 320px; margin-top: 8px; }
+.ts2 .title-foot { position: static; margin-top: 18px; font-size: 13px; letter-spacing: 0.06em; }
+.ts-mark { width: 74px; height: 74px; position: relative; }
+.ts-sig { position: absolute; inset: 0; border-radius: 50%; border: 1px dashed rgba(127, 191, 138, 0.45); animation: bootSpin 18s linear infinite; }
+.ts-sig::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #000 0 14%, var(--green) 15% 34%, #1e2a22 35% 70%, transparent 71%); transform: scaleY(0.5); box-shadow: 0 0 30px rgba(127, 191, 138, 0.25); animation: tsBlink 6s infinite; }
+@keyframes tsBlink { 0%, 92%, 100% { transform: scaleY(0.5); } 95% { transform: scaleY(0.04); } }
+@media (max-aspect-ratio: 4/3) { .title-screen.ts2 { padding-left: 0; align-items: center; background: linear-gradient(180deg, rgba(3, 5, 4, 0.55), rgba(3, 5, 4, 0.85)); } .ts2 .ts-col { width: min(460px, 86cqw); } }
+/* a themed wait between scenes */
+#loadveil { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(ellipse at 50% 45%, rgba(15, 26, 19, 0.92), rgba(2, 3, 2, 0.97)); opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+#loadveil.on { opacity: 1; pointer-events: auto; }
+#loadveil .boot-sig { width: 110px; height: 110px; }
+#loadveil .boot-eye { width: 66px; height: 30px; }
+#loadveil .lv-t { font-family: var(--f-head); letter-spacing: 0.3em; font-size: 14px; color: var(--bone2); text-transform: uppercase; }
+.ts2 .nudge::before { display: none; }

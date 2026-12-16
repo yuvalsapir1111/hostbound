@@ -1,4 +1,4 @@
-// HOSTBOUND — the late-game bug-human hybrids: Locust-Child, Mantis-Penitent, Wasp-Cantor (flying) and Carapace Brother.
+// PARAXITICAL — the late-game bug-human hybrids: Locust-Child, Mantis-Penitent, Wasp-Cantor (flying) and Carapace Brother.
 // Until their own painted sheets exist (docs/enemy-art-ask.md), each borrows a human sheet, tinted like chitin, and wears
 // insect parts drawn here on canvas: wings, mandibles, compound eyes, antennae, scythes, a carapace, a striped abdomen.
 // Dropping a sheet named after the kind into assets/puppets replaces the borrowed body (see puppet.js, BUG_BASE).

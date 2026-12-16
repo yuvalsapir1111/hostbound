@@ -1,4 +1,4 @@
-// HOSTBOUND 2.5D prototype — the cast, sculpted in code.
+// PARAXITICAL 2.5D prototype — the cast, sculpted in code.
 // Every body is a rig of separate sculpted parts (pelvis, torso, head, upper arms, forearms with hands,
 // thighs, shins with feet), so any part can be cut off: the cut shows a meat-and-bone cap.
 // Characters face +x; +z is toward the camera.

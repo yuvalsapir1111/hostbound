@@ -1,4 +1,4 @@
-// HOSTBOUND — frame-by-frame host art (see docs/host-art-spec.md).
+// PARAXITICAL — frame-by-frame host art (see docs/host-art-spec.md).
 // Hosts share three body builds; armour picks one of three looks per build; the weapon is one image
 // held at a per-frame hand point. Sheets live in assets/hosts/ and are listed in assets/hosts/manifest.json.
 // Anything missing falls back to the cut-out puppet, so the game runs before the art exists.

@@ -1,4 +1,4 @@
-// HOSTBOUND — optional painted art. Drop images in assets/ and list them in assets/manifest.json:
+// PARAXITICAL — optional painted art. Drop images in assets/ and list them in assets/manifest.json:
 // { "bg_oruth": "assets/bg/oruth.png", "town": "assets/bg/town.png", "portrait_guard": "assets/portraits/guard.png", ... }
 // Anything missing falls back to the procedural look.
 export const ART = {

@@ -1,7 +1,7 @@
-# HOSTBOUND — Game Design Document
+# PARAXITICAL — Game Design Document
 
 **Phase:** Prototype
-**Last meaningful update:** 2026-12-15 (design interview, session 1 complete)
+**Last meaningful update:** 2026-12-16 (renamed PARAXITICAL; living title screen; spell effects for the 3D look)
 
 A dark-ages roguelike for the browser. You are a parasitic worm: possess a host, take missions for
 an eldritch Lord, wager your life essence on hunts, and learn gesture spells. When your host dies of
@@ -394,12 +394,36 @@ start: the story at the first mission, the scripted first fight, the lessons and
 starts a normal run with 15 XP and turns off the slowed lessons in fights (`meta.skipLessons`). Before this, the
 tutorial played only until the first run was won or reached 6 missions, and could not be replayed.
 
+### PARAXITICAL: the name, the title and the gifts' new look (December 16)
+
+- **The name** is now **PARAXITICAL** everywhere the player sees it (tab title, loading screen, title, HUD, the
+  launcher `Play PARAXITICAL.bat`). Save keys keep their old `hostbound_*` names, so existing saves still load.
+- **The title screen is alive** (`js/menufight.js`): behind the menu a silent fight never stops. A worm-ridden body in
+  fine armour holds the middle of an arena, foes walk in from both sides a few at a time (sometimes a heavy one), and
+  the worm draws its own gifts as real strokes through the real gesture reader: Hurl, Slam, Rend, Ground, Vortex,
+  Leech, Sever, Smite, Boil and Puppet, one every 1.6-3.2 s. It uses its own game object that never saves, a stub
+  interface (no HUD, no words in the world), no sound at all (`AUDIO.hush`), a barely shaking camera, and a fresh
+  arena in the next land every 150 s. The menu sits on the left over a dark fade; the fight plays on the right. It
+  stops the moment the game leaves the title.
+- **Loading screens**: the boot screen has a turning double ring around the Eye, the green-lettered name, a thin
+  moving bar and lines that change while it loads ("Flesh is cheap.", "The Eye opens."). The same ring shows as a
+  short veil while enemies or 3D models are still loading before a fight (`ui.loading`).
+- **The gifts, in the 3D look** (`js/fx.js`, a new spell atlas `assets/vfx/kenney-spells.png` from Kenney's Particle
+  Pack, CC0; the other links checked earlier are paid or video libraries): every cast shows a turning sigil where it
+  takes hold; Grasp snaps a ring shut and lays a seven-point circle under the body, with crackles while held; Hurl
+  throws a crescent of force and lands with a shock band; Rend tears red crescents; Ground drops a column of light and
+  burns a five-point circle and a scorch into the floor; Vortex turns a dark aura with a spinning sigil and arcs at
+  its rim; Leech marks each drained body with a red sigil and the host glows as it drinks; Smite marks its spot with a
+  circle, then strikes with textured bolts, side arcs and a scorched ring; Sever flares along its seam; Boil glows like
+  a coal before it bursts in a red flare and a ring of steam; a puppet carries a small green sigil over its head.
+  Floor marks are textured planes lying on the ground (`floorFx`), the rest pooled sprites.
+
 ### Playtest fixes (December 16)
 
 From a playtest: players did not know the tutorial was part of their real run, did not notice practice, bought the
 wrong weapon and did not understand an old-age death. Fixed with as little new text as possible:
 
-- **The choice** now reads "HOSTBOUND · The tutorial is played inside your real run", with **Play with tutorial** and
+- **The choice** now reads "PARAXITICAL · The tutorial is played inside your real run", with **Play with tutorial** and
   **Play without tutorial**.
 - **Tutorial badge** (`tutBadge` in `js/ui.js`): a "TUTORIAL" tag in the top-left for the whole tutorial, one diamond
   per mission (`Game.TUT_END` = 8), and a **Skip ▸** button with a Skip / Keep learning confirm

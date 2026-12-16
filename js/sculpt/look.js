@@ -1,4 +1,4 @@
-// HOSTBOUND 2.5D prototype — the look: cel ramp, painted surface patterns, grime, ink hatching in shadow,
+// PARAXITICAL 2.5D prototype — the look: cel ramp, painted surface patterns, grime, ink hatching in shadow,
 // cold rim light, metal glints and inverted-hull ink outlines.
 import * as THREE from 'three';
 
