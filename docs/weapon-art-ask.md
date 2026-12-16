@@ -1,13 +1,19 @@
 # Art request: weapons held in the host's own hand
 
-## Status (December 15)
+## Status (December 16)
 
-22 of the 24 sheets arrived (Gemini chat "Hostbound Art Overhaul") and are in the game, imported with
-`HAND=keep python3 tools/art/import_sheets.py` (the importer now also wipes text labels such as "Idle" that Gemini
-wrote in cell corners).
+22 of the 24 sheets arrived (Gemini chat "Hostbound Art Overhaul") and are in the game. Gemini's painted hands looked
+bad on the bodies (oversized pale fists with forearms cut off at the elbow, sleeve cuffs on robed), so they are
+**removed**: each weapon now sits in the body's own painted hand. The clean-up (`tools/art/dehand.py`) finds the hand
+by colour, grows it into the sleeve cuff and the ink outline, and drops weapon bits left floating on the far side of
+the fist. Then `HAND=keep python3 tools/art/import_sheets.py` imports as usual (it also wipes "Idle"/"Walk" labels).
 
-| Build | In the game | Still missing |
-|---|---|---|
+Known flaws: where a hand held a shaft (spear, pike, maul), the shaft has a gap. Still missing:
+`lean_wsheet_longsword` and `robed_wsheet_longsword` (the old sheets with no hand are used).
+
+**Yuval plans to recreate the player graphics completely later**, so no more patching is planned on these sheets.
+
+---|---|---|
 | broad | all 8 (`broad_wsheet_*`) | none |
 | lean | 7 | `lean_wsheet_longsword` (the old sheet with no hand is still used) |
 | robed | 7 | `robed_wsheet_longsword` (the old sheet with no hand is still used) |

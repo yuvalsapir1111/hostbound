@@ -300,11 +300,13 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
 - All three builds play painted frame-by-frame bodies, with nearly every armour piece and all 8 weapons painted in.
 - The cut-out puppet is now only the fallback.
 - What is still borrowed or missing is listed in [host-art-spec.md](host-art-spec.md).
-- **Weapons held in the hand (December 15):** 22 of the 24 per-build weapon sheets are in. Each weapon is painted in
-  the host's own grey hand, frame by frame, so it swings with the arm, rises in the wind-up and drops to the ground
-  on death. Only `lean` and `robed` longsword still use the older sheet with no hand. Status and the one suggested
-  redo are in [weapon-art-ask.md](weapon-art-ask.md). Art is loaded with `?v=` from `manifest.json` (`v`), so bump it
-  when a sheet is replaced under the same name.
+- **Weapons held in the hand (December 16):** 22 of the 24 per-build weapon sheets are in. Each weapon follows the
+  body's own hand frame by frame (swings with the arm, rises in the wind-up, drops on death); Gemini's painted hands
+  were removed because they looked wrong. Only `lean` and `robed` longsword use the older sheet. The player graphics
+  are to be recreated completely later. Status is in [weapon-art-ask.md](weapon-art-ask.md). Art is loaded with
+  `?v=` from `manifest.json` (`v`), so bump it when a sheet is replaced under the same name.
+- **Painted enemies load fast:** the cut-out enemy sheets are WebP now (2 MB instead of 27 MB of PNG; the PNGs stay
+  as the source), and a fight waits for them (at most 15 s) instead of starting with the 3D bodies.
 
 **Built (engine side)**
 - `js/hostart.js` plays layered frame sheets from `assets/hosts/`: body, then feet, legs, chest, shoulders, head,
@@ -385,11 +387,11 @@ tutorial played only until the first run was won or reached 6 missions, and coul
 ### The first run, step by step (built)
 
 The first run opens one new thing per return to the hamlet. It shows a picture card for each, and points one big arrow at
-the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard for an unpractised gift comes after the cards.
+the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard for an unpractised gift comes after the cards, but never before the first mission, and not for a gift already cast 3 or more times in real fights (the first fight teaches Grasp, so its yard is skipped; the Cathedral can still run it).
 
 | Missions done | Opens | Cards and scenes |
 |---|---|---|
-| Start | (opening) | The overrun ditch, the rescuer with the Lord's eye, the Lord's story, the loop and goal cards. Then the Grasp yard. |
+| Start | (opening) | The overrun ditch, the rescuer with the Lord's eye, the Lord's story, the loop and goal cards. (No Grasp yard: the first fight teaches it.) |
 | 0 | Mission Board | One small, easy job. |
 | 1 | Host, Cathedral, a second poster | The payout introduces XP. |
 | 2 | Weaponsmith | WEAPONS card. The payout introduces essence. |

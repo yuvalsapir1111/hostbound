@@ -33,7 +33,8 @@ function loadImage(src) {
 }
 
 async function loadSheet(name) {
-  const img = await loadImage(`assets/puppets/${name}.png`);
+  // a small .webp is used when there is one (27 MB of PNG made the first fights start with the 3D bodies), else the .png
+  const img = await loadImage(`assets/puppets/${name}.webp`).catch(() => loadImage(`assets/puppets/${name}.png`));
   const k = Math.min(1, MAXW / img.width);
   const W = Math.round(img.width * k), H = Math.round(img.height * k);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;

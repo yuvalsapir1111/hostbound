@@ -184,6 +184,7 @@ class App {
   startTraining(spell, done) {
     const g = this.game, T = TRAINING[spell];
     if (!T || !g.host || this.battle) return done && done();
+    if (!PUPPET.ready) return this.whenArt(() => this.startTraining(spell, done));
     const offered = g.run.trainOffered = g.run.trainOffered || {}; offered[spell] = true; // "Later" is respected: no re-offer on the way back
     const mission = g.makeMission({ type: 'purge', tier: 'easy', difficulty: 1 });
     mission.waves = [[]]; mission.title = 'Practice';
@@ -294,6 +295,10 @@ class App {
   // a gift that was never practised gets its yard on the way into town (once per run; the Cathedral can repeat it)
   maybeTrain() {
     const g = this.game, r = g.run; if (!r || !g.host || this.training) return false;
+    if (!r.missionsDone) return false; // nothing before the first fight: that fight teaches the first gift itself
+    // a gift already cast a few times in real fights needs no yard (the Cathedral can still run one)
+    const T = this.teach, used = (id) => T ? (T.stats(id).prompted + T.stats(id).unprompted) >= 3 : false;
+    for (let s0 = this.nextTraining(); s0 && !TRAINING[s0].needs && used(s0); s0 = this.nextTraining()) r.trainOffered[s0] = true;
     const s = this.nextTraining();
     if (!s) return false;
     r.trainOffered[s] = true; g.saveRun();
@@ -426,7 +431,16 @@ class App {
 
   // contract: a wager card from the mission board (or null). It costs its stake up front; the fight itself is not made harder,
   // except that an elite contract adds one elite foe to the last wave.
+  // fights wait for the painted enemies: a fight that starts before they load builds the 3D bodies for good
+  whenArt(fn) {
+    if (PUPPET.ready || this._artGaveUp) return fn();
+    let done = false; const go = () => { if (done) return; done = true; fn(); };
+    this.ui.toast?.('Gathering the enemy…', 1800);
+    PUPPET.load().then(go, go);
+    setTimeout(() => { if (!done) { this._artGaveUp = true; go(); } }, 15000); // a slow line never blocks the game
+  }
   embark(mission, contract = null) {
+    if (!PUPPET.ready) return this.whenArt(() => this.embark(mission, contract));
     const g = this.game;
     const first = g.run.tutorial && g.run.missionsDone === 0 && !g.meta.skipLessons; // the scripted first fight (Part C, step 2)
     // the first mission opens with the story, played in the body the worm just chose: overrun, saved, shown its smallness
