@@ -1,5 +1,8 @@
 # HOSTBOUND: town painting spec
 
+**In the game since December 16:** `assets/town/hamlet3.jpg` (2000 × 1125, painted from this spec) with its layout
+`assets/town/hamlet3-layout.json`, switched on in `assets/manifest.json`. The spec below is kept for future repaints.
+
 This spec is for the new hamlet painting. The town is a single painted image. The game puts invisible click areas
 over it. Hovering an area brightens that part of the painting and shows its name plaque, and places that are still
 shut are covered with fog. **Nothing is drawn on top of the buildings**, so each building must read clearly by itself.

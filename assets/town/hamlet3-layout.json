@@ -1,0 +1,16 @@
+{
+  "comment": "Layout for the December 16 town painting (2000 x 1125): separate Weaponsmith and Armourer, the chained Tower on its crag. Fine-tune with ?townspots.",
+  "image": "assets/town/hamlet3.jpg",
+  "width": 2000,
+  "height": 1125,
+  "spots": {
+    "leave":       { "rect": [3, 66, 11, 21],    "label": [8.5, 65] },
+    "missions":    { "rect": [14.5, 61, 11.5, 24], "label": [20, 58] },
+    "apothecary":  { "rect": [26, 37, 12, 47],   "label": [32, 35] },
+    "worm":        { "rect": [39, 12, 14, 66],   "label": [46, 30] },
+    "weaponsmith": { "rect": [53.5, 50, 17.5, 36], "label": [61.5, 48] },
+    "armourer":    { "rect": [71.5, 38, 14, 47], "label": [78, 36] },
+    "ledger":      { "rect": [86, 4, 14, 82],    "label": [93, 20] }
+  },
+  "tower": { "rect": [8, 6, 12.5, 47], "label": [24, 13], "drawn": false }
+}
