@@ -8,35 +8,60 @@
 import * as THREE from 'three';
 import { defOf, anatomy, sculptWeapon, stumpCap, glowSprite } from './models.js';
 import { partMesh, sculptMat } from './look.js';
+import { unpack } from './pack.js';
 
 import { LOOK25 } from './flag.js';
 export { LOOK25 };
 
 // game body kind -> sculpted cast member
-const KIND = { host: 'host', grunt: 'grunt', knight: 'knight', ghoul: 'ghoul', brute: 'brute', bellAbbot: 'bellAbbot' };
+export const KIND = { host: 'host', grunt: 'grunt', knight: 'knight', ghoul: 'ghoul', brute: 'brute', bellAbbot: 'bellAbbot' };
 // game weapon type -> sculpted weapon
 const WEAPON = { sword: 'sword', axe: 'axe', maul: 'maul', flail: 'flail', spear: 'spear', staff: 'staff', longsword: 'longsword', censer: 'censer' };
+export const WEAPON_KINDS = ['sword', 'longsword', 'axe', 'maul', 'flail', 'spear', 'staff', 'censer', 'shield'];
 // the game's bodies stand about 2.1 tall; the sculpts about 1.8
 const FIT = 1.15;
-const RES = 0.013; // in-game mesh resolution (the sample used 0.011); baked .glb files replace this (task: bake tool)
+const RES = 0.011; // mesh resolution (metres per cell); the head and weapons are finer
 
 export const has25 = (kind) => LOOK25 && !!KIND[kind];
 
-const CACHE = new Map();
-function partsFor(kind) {
-  if (CACHE.has(kind)) return CACHE.get(kind);
+// ---- sculpting (slow: seconds per body). tools/art3d/bake.mjs runs these and writes assets/models/*.bin ----
+export function sculptParts(kind) {
   const d = defOf(KIND[kind]);
   const sp = d.spec, S = anatomy(sp);
   d.dress?.(S, sp);
   const geo = {};
-  for (const k of Object.keys(S)) geo[k] = S[k].mesh(k === 'head' ? Math.min(RES, 0.009) : RES);
-  const out = { sp, geo, opts: d.opts };
-  CACHE.set(kind, out);
-  return out;
+  for (const k of Object.keys(S)) geo[k] = S[k].mesh(k === 'head' ? Math.min(RES, 0.008) : RES);
+  return { sp, geo, opts: d.opts };
 }
-const WCACHE = new Map();
+export const sculptWeaponGeo = (kind) => sculptWeapon(kind).mesh(kind === 'spear' || kind === 'staff' ? 0.01 : 0.008);
+
+// ---- baked models: loaded once in the background when the 2.5D look is on; sculpting live is the fallback ----
+const CACHE = new Map(), WCACHE = new Map();
+export const BAKED = { ready: !LOOK25, promise: null };
+export function loadBaked(base = 'assets/models/') {
+  if (BAKED.promise) return BAKED.promise;
+  BAKED.promise = (async () => {
+    try {
+      const idx = await (await fetch(base + 'index.json', { cache: 'no-cache' })).json();
+      await Promise.all(idx.models.map(async ({ file, kind, weapons }) => {
+        const res = await fetch(base + file + '?v=' + idx.v[file]); // gzip inside, unzipped here (servers may not)
+        const { meta, parts } = unpack(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        if (weapons) for (const [k, g] of Object.entries(parts)) WCACHE.set(k, g);
+        else CACHE.set(kind, { sp: meta.sp, opts: meta.opts, geo: parts });
+      }));
+    } catch (e) { console.warn('2.5D: no baked models, sculpting live', e); }
+    BAKED.ready = true;
+  })();
+  return BAKED.promise;
+}
+if (LOOK25) loadBaked();
+
+function partsFor(kind) {
+  if (!CACHE.has(kind)) CACHE.set(kind, sculptParts(kind));
+  return CACHE.get(kind);
+}
 function weaponGeo(kind) {
-  if (!WCACHE.has(kind)) WCACHE.set(kind, sculptWeapon(kind).mesh(kind === 'shield' ? 0.008 : 0.007));
+  if (!WCACHE.has(kind)) WCACHE.set(kind, sculptWeaponGeo(kind));
   return WCACHE.get(kind);
 }
 

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { R, initRenderer, updateCamera, tick, render, screenToWorld, worldToScreen } from './render.js';
 import { BATTLE_ZOOM, LOOK25 } from './sculpt/flag.js';
+import { BAKED } from './sculpt/dress25.js';
 import { SCENE, buildArena, buildTown, buildVoid, clearWorld } from './scenes.js';
 import { initFX, clearFX, updateFX, ring, blood, possessFx } from './fx.js';
 import { makeHostBody } from './actors.js';
@@ -442,6 +443,7 @@ class App {
   }
   embark(mission, contract = null) {
     if (!PUPPET.ready) return this.whenArt(() => this.embark(mission, contract));
+    if (!BAKED.ready) { BAKED.promise.then(() => this.embark(mission, contract)); return; } // the baked 2.5D models (?look=25d)
     const g = this.game;
     const first = g.run.tutorial && g.run.missionsDone === 0 && !g.meta.skipLessons; // the scripted first fight (Part C, step 2)
     // the first mission opens with the story, played in the body the worm just chose: overrun, saved, shown its smallness

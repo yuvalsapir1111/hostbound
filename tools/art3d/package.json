@@ -1,0 +1,13 @@
+{
+  "name": "hostbound-art3d",
+  "private": true,
+  "description": "Bakes the sculpted 2.5D models (js/sculpt) into assets/models. Run: npm install, then npm run bake",
+  "type": "module",
+  "scripts": {
+    "bake": "node bake.mjs"
+  },
+  "dependencies": {
+    "meshoptimizer": "^1.3.0",
+    "three": "0.170.0"
+  }
+}

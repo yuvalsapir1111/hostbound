@@ -225,7 +225,15 @@ Each step is playable and pushed. The old look stays available until the new one
   - Renderer (`js/sculpt/post.js`, `js/render.js`): PCF soft shadows from the key light, bloom, and the grade
     (less colour, teal shadows, contrast, vignette, grain). Camera: battle zoom 1.55 instead of 1.12 (characters
     about 40% taller on screen), and it follows the host further (±7 m).
-  - Still to do: the bake tool, since sculpting at load takes about 4–6 s per kind; then gear on the host.
+  - **Bake tool** (`tools/art3d/bake.mjs`; `npm install` then `npm run bake` in that folder): runs the same sculpt
+    code in Node, simplifies every part with meshoptimizer (about 70% fewer vertices, colour and pattern edges kept),
+    packs it (`js/sculpt/pack.js`: int16 positions, int8 normals, uint8 colours) and gzips it into
+    `assets/models/<kind>.bin`, with `index.json` holding a fingerprint per file. The game loads them in the
+    background and unzips with `DecompressionStream`; a fight waits for them. Six bodies plus all weapons: 2 MB,
+    and a fight with four kinds builds in 2.5 s instead of about 30 s. A kind with no baked file is sculpted live.
+    Re-run the bake after changing anything in `js/sculpt/models.js`. (Not `.glb` as first planned: a custom
+    packed file keeps the pattern attribute and is smaller.)
+  - Next: every gear piece on the host (step 4 pulled forward, as you asked).
 
 ## 11. Risks
 

@@ -1,0 +1,41 @@
+{
+ "models": [
+  {
+   "file": "bellAbbot.bin",
+   "kind": "bellAbbot"
+  },
+  {
+   "file": "brute.bin",
+   "kind": "brute"
+  },
+  {
+   "file": "ghoul.bin",
+   "kind": "ghoul"
+  },
+  {
+   "file": "grunt.bin",
+   "kind": "grunt"
+  },
+  {
+   "file": "host.bin",
+   "kind": "host"
+  },
+  {
+   "file": "knight.bin",
+   "kind": "knight"
+  },
+  {
+   "file": "weapons.bin",
+   "weapons": true
+  }
+ ],
+ "v": {
+  "host.bin": "848a75d1fd",
+  "grunt.bin": "450403bd30",
+  "knight.bin": "98be1a53b0",
+  "ghoul.bin": "bdeeddb8c3",
+  "brute.bin": "807b069112",
+  "bellAbbot.bin": "c2b5e8726a",
+  "weapons.bin": "f45c2af6fe"
+ }
+}

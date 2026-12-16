@@ -3,3 +3,6 @@ assets/generated/
 .claude/
 .ohmygame/
 *.zip
+
+# tool dependencies (npm install in tools/art3d)
+node_modules/
