@@ -578,7 +578,7 @@ export function makeHostBody(host, world, parasite) {
     parasite,
   });
   // frame-by-frame painting when the art exists (docs/host-art-spec.md), otherwise the cut-out puppet
-  if (has25('host')) dress25(b, 'host', { weapon: host.weapon });
+  if (has25('host')) dress25(b, 'host', { weapon: host.weapon, gear: host.gear, skin: b.o.skin, bulk: b.o.bulk }); // every bought piece shows
   else if (dressHostFrames(b, host)) { const an = b.animate.bind(b); b.animate = (dt, st) => { an(dt, st); animateFrames(b, dt, st); }; }
   else { dressBody(b, 'host'); dressPuppetGear(b, host); }
   return b;

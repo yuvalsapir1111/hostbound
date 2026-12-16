@@ -19,7 +19,7 @@ register('data:text/javascript,' + encodeURIComponent(`
     return next(spec, ctx);
   }`));
 
-const { KIND, WEAPON_KINDS, sculptParts, sculptWeaponGeo } = await import(pathToFileURL(path.join(root, 'js/sculpt/dress25.js')).href);
+const { KIND, WEAPON_KINDS, sculptParts, sculptWeaponGeo, sculptGear } = await import(pathToFileURL(path.join(root, 'js/sculpt/dress25.js')).href);
 const { pack } = await import(pathToFileURL(path.join(root, 'js/sculpt/pack.js')).href);
 
 const THREE = await import(threeURL);
@@ -70,6 +70,12 @@ for (const kind of Object.keys(KIND)) {
   const verts = `${v0} -> ` + Object.values(geo).reduce((n, g) => n + g.attributes.position.count, 0);
   save(`${kind}.bin`, pack(geo, { sp, opts }), { file: `${kind}.bin`, kind });
   console.log(`  ${kind}: ${verts} vertices, ${((Date.now() - t) / 1000).toFixed(1)} s`);
+}
+if (!want.length || want.includes('gear')) {
+  const t = Date.now();
+  const geo = slim(sculptGear());
+  save('gear.bin', pack(geo), { file: 'gear.bin', kind: 'gear' });
+  console.log(`  gear: ${Object.keys(geo).length} parts, ${((Date.now() - t) / 1000).toFixed(1)} s`);
 }
 if (!want.length || want.includes('weapons')) {
   const geo = {};

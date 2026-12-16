@@ -9,15 +9,16 @@ import * as THREE from 'three';
 import { defOf, anatomy, sculptWeapon, stumpCap, glowSprite } from './models.js';
 import { partMesh, sculptMat } from './look.js';
 import { unpack } from './pack.js';
+import { GEAR_IDS, WEAPON_OF, sculptPiece } from './gear25.js';
 
 import { LOOK25 } from './flag.js';
 export { LOOK25 };
 
 // game body kind -> sculpted cast member
-export const KIND = { host: 'host', grunt: 'grunt', knight: 'knight', ghoul: 'ghoul', brute: 'brute', bellAbbot: 'bellAbbot' };
+export const KIND = { host: 'hostBase', grunt: 'grunt', knight: 'knight', ghoul: 'ghoul', brute: 'brute', bellAbbot: 'bellAbbot' };
 // game weapon type -> sculpted weapon
 const WEAPON = { sword: 'sword', axe: 'axe', maul: 'maul', flail: 'flail', spear: 'spear', staff: 'staff', longsword: 'longsword', censer: 'censer' };
-export const WEAPON_KINDS = ['sword', 'longsword', 'axe', 'maul', 'flail', 'spear', 'staff', 'censer', 'shield'];
+export const WEAPON_KINDS = ['sword', 'longsword', 'axe', 'maul', 'flail', 'spear', 'staff', 'censer', 'shield', 'rustSword', 'cleaver', 'pike', 'bloodDrinker'];
 // the game's bodies stand about 2.1 tall; the sculpts about 1.8
 const FIT = 1.15;
 const RES = 0.011; // mesh resolution (metres per cell); the head and weapons are finer
@@ -33,10 +34,18 @@ export function sculptParts(kind) {
   for (const k of Object.keys(S)) geo[k] = S[k].mesh(k === 'head' ? Math.min(RES, 0.008) : RES);
   return { sp, geo, opts: d.opts };
 }
+// every armour piece as shells over the base host: { 'hauberk/torso': geometry, ... }
+export function sculptGear(ids = GEAR_IDS) {
+  const d = defOf(KIND.host), sp = d.spec, S = anatomy(sp);
+  d.dress?.(S, sp);
+  const out = {};
+  for (const id of ids) for (const [part, sc] of Object.entries(sculptPiece(id, S, sp))) out[id + '/' + part] = sc.mesh(part === 'head' ? 0.008 : RES);
+  return out;
+}
 export const sculptWeaponGeo = (kind) => sculptWeapon(kind).mesh(kind === 'spear' || kind === 'staff' ? 0.01 : 0.008);
 
 // ---- baked models: loaded once in the background when the 2.5D look is on; sculpting live is the fallback ----
-const CACHE = new Map(), WCACHE = new Map();
+const CACHE = new Map(), WCACHE = new Map(), GCACHE = new Map();
 export const BAKED = { ready: !LOOK25, promise: null };
 export function loadBaked(base = 'assets/models/') {
   if (BAKED.promise) return BAKED.promise;
@@ -47,6 +56,7 @@ export function loadBaked(base = 'assets/models/') {
         const res = await fetch(base + file + '?v=' + idx.v[file]); // gzip inside, unzipped here (servers may not)
         const { meta, parts } = unpack(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
         if (weapons) for (const [k, g] of Object.entries(parts)) WCACHE.set(k, g);
+        else if (kind === 'gear') for (const [k, g] of Object.entries(parts)) GCACHE.set(k, g);
         else CACHE.set(kind, { sp: meta.sp, opts: meta.opts, geo: parts });
       }));
     } catch (e) { console.warn('2.5D: no baked models, sculpting live', e); }
@@ -60,12 +70,35 @@ function partsFor(kind) {
   if (!CACHE.has(kind)) CACHE.set(kind, sculptParts(kind));
   return CACHE.get(kind);
 }
+function gearGeo(id) { // the parts of one armour piece: { part: geometry }
+  if (![...GCACHE.keys()].some(k => k.startsWith(id + '/'))) for (const [k, g] of Object.entries(sculptGear([id]))) GCACHE.set(k, g);
+  const out = {};
+  for (const [k, g] of GCACHE) if (k.startsWith(id + '/')) out[k.slice(id.length + 1)] = g;
+  return out;
+}
 function weaponGeo(kind) {
   if (!WCACHE.has(kind)) WCACHE.set(kind, sculptWeaponGeo(kind));
   return WCACHE.get(kind);
 }
 
 const B = (x, y, z) => new THREE.Vector3(-z, y, x); // sculpt -> body coordinates
+// another skin tone: every skin-patterned vertex (aPat 5) is shifted by the ratio of the two colours
+const RESKIN = new Map();
+function reskin(geo, from, to) {
+  const key = from + ':' + to;
+  if (RESKIN.has(key)) return RESKIN.get(key);
+  const a = new THREE.Color(from), b = new THREE.Color(to), k = [b.r / a.r, b.g / a.g, b.b / a.b], out = {};
+  for (const [name, g] of Object.entries(geo)) {
+    const pat = g.attributes.aPat.array;
+    if (!pat.some(p => p === 5)) { out[name] = g; continue; }
+    const h = g.clone(), col = h.attributes.color.array.slice();
+    for (let i = 0; i < pat.length; i++) if (pat[i] === 5) for (let c = 0; c < 3; c++) col[i * 3 + c] = Math.min(1, col[i * 3 + c] * k[c]);
+    h.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    out[name] = h;
+  }
+  RESKIN.set(key, out);
+  return out;
+}
 function holder(parent, geo, mat, thick = 0.011) {
   const h = new THREE.Group(); h.rotation.y = -Math.PI / 2; parent.add(h);
   const m = partMesh(geo, { thick, mat }); h.add(m);
@@ -73,9 +106,12 @@ function holder(parent, geo, mat, thick = 0.011) {
 }
 
 // Dress `body` as `kind`. Returns false when there is no sculpt for it (the caller falls back to the puppet).
-export function dress25(body, kind, { weapon, shield, boss } = {}) {
+// opts: weapon (game weapon type), shield, boss; for the host also gear (host.gear: slot -> GEAR id), skin (hex), bulk
+export function dress25(body, kind, { weapon, shield, boss, gear, skin, bulk } = {}) {
   if (!has25(kind)) return false;
-  const { sp, geo, opts } = partsFor(kind);
+  const { sp, opts } = partsFor(kind);
+  let geo = partsFor(kind).geo;
+  if (skin != null && skin !== sp.skin) geo = reskin(geo, sp.skin, skin);
   const mat = sculptMat(); body.mats.push(mat); // one material per body: hit flashes stay on this body
   // hide the old build; parasites and boss props added later are left to the caller
   const keep = new Set(); body.wormTail?.traverse(o => keep.add(o));
@@ -115,6 +151,17 @@ export function dress25(body, kind, { weapon, shield, boss } = {}) {
   };
   body.knL = leg(body.legL, 1, 'thN', 'shN');
   body.knR = leg(body.legR, -1, 'thF', 'shF');
+  // a parasite built for the old, bigger head: shrink it onto the sculpted one
+  if (body.wormTail && body.wormTail.parent === body.head) { body.wormTail.scale.setScalar(0.6); body.wormTail.position.y -= 0.065; }
+  // the joint each part hangs from, so armour pieces can follow the same parts
+  const J = body.j25 = { pelvis: body.hips, torso: body.torso, head: body.head, uaN: body.armL, faN: body.elL, uaF: body.armR, faF: body.elR, thN: body.legL, shN: body.knL, thF: body.legR, shF: body.knR };
+  // the host's bought armour: a shell per covered part, on the same joint (cut off with it)
+  for (const slot of ['chest', 'legs', 'feet', 'shoulders', 'head']) {
+    const id = gear?.[slot];
+    if (!id) continue;
+    for (const [part, g] of Object.entries(gearGeo(id))) if (J[part]) holder(J[part], g, mat, part === 'head' ? 0.009 : 0.011);
+  }
+  if (bulk) { const w = Math.pow(bulk, 0.8); fit.scale.x *= w; fit.scale.z *= w; } // a mightier body is broader, not taller
 
   // eyes: a glow, or a pale eyeball with an iris (hidden for closed helms)
   const old = body.eyes || [];
@@ -129,7 +176,7 @@ export function dress25(body, kind, { weapon, shield, boss } = {}) {
   body.eyeGlow25 = !!sp.eyeGlow;
 
   // weapon in the right hand, a shield on the left forearm
-  const wk = WEAPON[weapon] ?? opts.weapon;
+  const wk = WEAPON_OF[gear?.weapon] ?? WEAPON[weapon] ?? opts.weapon;
   if (wk && wk !== 'none') {
     const w = new THREE.Group(); body.handR.add(w);
     w.rotation.x = -0.35; // tip a little up from the forearm line

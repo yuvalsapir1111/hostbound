@@ -233,7 +233,14 @@ Each step is playable and pushed. The old look stays available until the new one
     and a fight with four kinds builds in 2.5 s instead of about 30 s. A kind with no baked file is sculpted live.
     Re-run the bake after changing anything in `js/sculpt/models.js`. (Not `.glb` as first planned: a custom
     packed file keeps the pattern attribute and is smaller.)
-  - Next: every gear piece on the host (step 4 pulled forward, as you asked).
+  - **Gear on the host (step 4 pulled forward, as you asked):** the host is now a plain commoner (linen shirt,
+    braies, foot wraps; `CAST.hostBase`), and every buyable armour piece (`js/sculpt/gear25.js`) is a separate
+    sculpted shell over the body's own surface, baked once into `assets/models/gear.bin` and hung on the same joint
+    as the part it covers. So any mix of helmet, pauldrons, chestpiece, leggings and footwear shows together,
+    moves with the body and flies off with a cut limb. Every buyable weapon has its own model (rusted sword,
+    woodsman's axe, old spear, cleaver, pike with tassel, Templar longsword with gold hilt, the Blood-Drinker's
+    red-veined blade, maul). The host's skin tone and build (broader with might and vigour) carry over.
+  - Next: the other host builds and hair/face variety, the rest of the enemies and bosses, then props.
 
 ## 11. Risks
 

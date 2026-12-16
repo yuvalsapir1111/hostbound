@@ -149,14 +149,30 @@ const D = {
 // ---------- weapons (origin at the grip; the blade points +x when held) ----------
 function weapon(kind) {
   const W = new Sculpt();
-  if (kind === 'sword' || kind === 'longsword') {
-    const L = kind === 'longsword' ? 0.95 : 0.72, w = 0.03;
-    W.add({ t: 'fn', bounds: [[0.05, -0.05, -0.02], [0.12 + L, 0.05, 0.02]], c: C.steel, pat: 'metal', k: 0.002,
+  if (kind === 'sword' || kind === 'longsword' || kind === 'rustSword' || kind === 'bloodDrinker') {
+    const L = kind === 'longsword' ? 0.95 : kind === 'bloodDrinker' ? 0.8 : 0.72, w = 0.03;
+    // blade colour: clean steel, rust (pitted brown patches), or the Blood-Drinker's dark red with bright veins
+    const blade = kind === 'rustSword' ? (x, y, z) => vnoise(x * 40, y * 90, z * 40) > 0.1 ? 0x6e4a32 : 0x7d7468
+      : kind === 'bloodDrinker' ? (x, y, z) => Math.abs(y - 0.012 * Math.sin(x * 40)) < 0.004 || Math.abs(y + 0.014 * Math.sin(x * 33 + 1)) < 0.003 ? 0xc43a3a : 0x4a0c0e
+      : C.steel;
+    W.add({ t: 'fn', bounds: [[0.05, -0.05, -0.02], [0.12 + L, 0.05, 0.02]], c: blade, pat: 'metal', k: 0.002,
       f: (x, y, z) => { const t = Math.max(0, Math.min(1, (x - 0.1) / L)); const hw = w * (1 - Math.pow(t, 6)) + 0.002; return Math.max(Math.abs(y) - hw, Math.abs(z) - 0.006 * (1 - t * 0.6) - Math.max(0, 0.004 - Math.abs(y) * 0.3), x - 0.1 - L, 0.1 - x) * 0.8; } })
-      .paint({ t: 'box', at: [0.1 + L * 0.42, 0, 0], h: [L * 0.4, 0.005, 0.02], c: C.steelDark, pat: 'metal' })
-      .add({ t: 'box', at: [0.09, 0, 0], h: [0.016, 0.11, 0.018], r: 0.01, c: C.steelDark, pat: 'metal', k: 0.006 })
+      .paint({ t: 'box', at: [0.1 + L * 0.42, 0, 0], h: [L * 0.4, 0.005, 0.02], c: kind === 'bloodDrinker' ? 0x2a0507 : C.steelDark, pat: 'metal' })
+      .add({ t: 'box', at: [0.09, 0, 0], h: [0.016, kind === 'longsword' ? 0.14 : 0.11, 0.018], r: 0.01, c: kind === 'longsword' ? C.gold : kind === 'bloodDrinker' ? 0x2a1a14 : C.steelDark, pat: 'metal', k: 0.006 })
       .add({ t: 'cyl', at: [0.0, 0, 0], r: 0.019, h: 0.085, e: 0.006, c: C.leather, pat: 'rope', k: 0.006, rot: [0, 0, Math.PI / 2] })
-      .add({ t: 'sph', at: [-0.1, 0, 0], r: 0.03, c: C.steelDark, pat: 'metal', k: 0.008 });
+      .add({ t: 'sph', at: [-0.1, 0, 0], r: 0.03, c: kind === 'longsword' ? C.gold : C.steelDark, pat: 'metal', k: 0.008 });
+    if (kind === 'longsword') W.add({ t: 'cyl', at: [-0.02, 0, 0], r: 0.019, h: 0.05, e: 0.006, c: C.leather, pat: 'rope', k: 0.006, rot: [0, 0, Math.PI / 2] });
+    if (kind === 'bloodDrinker') W.add({ t: 'sph', at: [0.09, 0, 0], r: 0.022, c: 0xc43a3a, pat: 'none', k: 0.004 });
+  } else if (kind === 'cleaver') { // a butcher's cleaver: short haft, a heavy square blade
+    W.add({ t: 'cyl', at: [0.12, 0, 0], r: 0.022, h: 0.17, e: 0.008, c: 0x3e2a1c, pat: 'wood', k: 0.01, rot: [0, 0, Math.PI / 2] })
+      .add({ t: 'box', at: [0.44, -0.04, 0], h: [0.16, 0.1, 0.008], r: 0.004, c: (x, y) => y < -0.12 ? 0xc9c5ba : vnoise(x * 50, y * 50, 0) > 0.35 ? 0x6e4a32 : 0xa9a59a, pat: 'metal', k: 0.004 })
+      .sub({ t: 'cyl', at: [0.55, 0.02, 0], r: 0.016, h: 0.03, e: 0.002, c: 0x1a1a1a, k: 0.002, rot: [Math.PI / 2, 0, 0] });
+  } else if (kind === 'pike') { // a pilgrim's pike: long, a steel spike, a red tassel under the head
+    W.add({ t: 'cyl', at: [0.6, 0, 0], r: 0.019, h: 1.05, e: 0.006, c: 0x4b3520, pat: 'wood', k: 0.01, rot: [0, 0, Math.PI / 2] })
+      .add({ t: 'fn', bounds: [[1.66, -0.04, -0.04], [2.0, 0.04, 0.04]], c: 0xb8b4aa, pat: 'metal', k: 0.003,
+        f: (x, y, z) => { const t = Math.max(0, Math.min(1, (x - 1.68) / 0.3)); const r = 0.03 * (1 - t) + 0.001; return Math.max(Math.hypot(y, z) - r, 1.68 - x, x - 1.98) * 0.85; } })
+      .add({ t: 'cyl', at: [1.66, 0, 0], r: 0.026, h: 0.04, e: 0.006, c: C.steelDark, pat: 'metal', k: 0.005, rot: [0, 0, Math.PI / 2] });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; W.add({ t: 'cap', a: [1.6, 0, 0], b: [1.5 - (i % 2) * 0.03, Math.cos(a) * 0.04 - 0.05, Math.sin(a) * 0.04], r1: 0.012, r2: 0.006, c: 0x7a1e1e, pat: 'cloth', k: 0.01 }); }
   } else if (kind === 'maul') {
     W.add({ t: 'cyl', at: [0.25, 0, 0], r: 0.024, h: 0.5, e: 0.01, c: C.wood, pat: 'wood', k: 0.01, rot: [0, 0, Math.PI / 2] })
       .add({ t: 'cyl', at: [-0.05, 0, 0], r: 0.028, h: 0.12, e: 0.01, c: C.leather, pat: 'rope', k: 0.01, rot: [0, 0, Math.PI / 2] })
@@ -299,8 +315,26 @@ export function defOf(kind) {
   try { CAST[kind]?.(); } finally { MAKE = prev; }
   return out;
 }
-export { anatomy, weapon as sculptWeapon, stumpCap, C as PAINT };
+export { anatomy, weapon as sculptWeapon, stumpCap, C as PAINT, D as DRESS, lerpC };
 export const CAST = {
+  // the player's body in the game: a commoner in a linen shirt, braies and foot wraps. Every bought piece
+  // (js/sculpt/gear25.js) is a separate shell over this, so any mix of gear shows.
+  hostBase() {
+    return MAKE({ skin: 0xa98a70, eyes: 0x9dff9d, eyeGlow: true, chest: [0.16, 0.18, 0.215], arm: [0.078, 0.06, 0.062, 0.046], face: { jaw: 1.1, brow: 1.2 } }, (S, sp) => {
+      const linen = 0x9a8c74, braies = 0x5a5246;
+      S.torso.cover({ c: linen, pat: 'cloth', puff: 0.012, below: 0.45 });
+      S.pelvis.cover({ c: linen, pat: 'cloth', puff: 0.014 });
+      D.skirt(S, sp, 0.02, -0.16, 0.16, 0.19, linen, 'cloth', 0.03, 0.03); // the shirt's tail
+      for (const U of [S.uaN, S.uaF]) D.sleeve(U, sp, sp.ua, sp.arm[0] + 0.012, linen, 'cloth');
+      for (const F of [S.faN, S.faF]) F.cover({ c: linen, pat: 'cloth', puff: 0.01, above: -sp.fa * 0.35, ragged: [-sp.fa * 0.35, 0.02, 30] });
+      for (const P of [S.thN, S.thF]) P.cover({ c: braies, pat: 'cloth', puff: 0.01 });
+      for (const P of [S.shN, S.shF]) P.cover({ c: braies, pat: 'cloth', puff: 0.008, above: -sp.sh + 0.16 });
+      // foot wraps: rags bound round the foot and ankle
+      for (const P of [S.shN, S.shF]) { const y = -sp.sh; P.cover({ c: 0x6a5e4c, pat: 'rope', puff: 0.008, below: y + 0.16 }); for (let i = 0; i < 3; i++) P.add({ t: 'tor', at: [0.005, y + 0.05 + i * 0.04, 0], R: sp.leg[3] * 1.2, r: 0.007, c: 0x4a3f32, pat: 'rope', k: 0.004, rot: [0, 0, 0.25 * (i % 2 ? 1 : -1)] }); }
+      D.belt(S, sp, C.leather);
+      D.hair(S.head, C.hair, true); D.scar(S.head, 0.09, 0.2, 0.13);
+    });
+  },
   // the player's body: a broad guard, possessed (green eyes), mail under a dark surcoat
   host() {
     return MAKE({ skin: 0xa98a70, eyes: 0x9dff9d, eyeGlow: true, chest: [0.16, 0.18, 0.215], arm: [0.078, 0.06, 0.062, 0.046], face: { jaw: 1.1, brow: 1.2 } }, (S, sp) => {
