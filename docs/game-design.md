@@ -186,6 +186,13 @@ mission. The Tonic cures plague for good.
 - **The Apothecary** (the shop under the Scriptorium tower) sells potions. It opens after mission 5.
 Each one shows a picture card the first time it opens on the first run.
 
+**The town in 3D (December 16)** - The hamlet is now a 3D scene built from the town painting (`buildTown3D` in
+`js/scenes.js`), with the same places in the same order: the Black Well, the Mission Board, the Apothecary, the
+Cathedral under the Lord's eye, the Weaponsmith's forge, the Armourer's stall (a sculpted Templar on display), the
+Scriptorium, and the chained Tower on its crag. You click the buildings themselves; their places and labels are worked
+out from where each building falls on screen, and a hovered building glows. The painting below is the classic look
+(`?look=classic`).
+
 **The town picture (built)** - Where each place sits on the painting is now data (`assets/town/*-layout.json`, chosen by
 `town_layout` in `assets/manifest.json`). Until the new painting exists, the current one has small hanging signs (crossed
 swords, helmet, flask) drawn by the game, so the three sellers read apart.
@@ -553,7 +560,7 @@ walk behind them instead of through them.
   still show only the clock icon.
 
 ## Open questions and playtests
-- **2.5D remake of the in-game graphics** - every body, weapon, prop and boss rebuilt as sculpted 3D models with dismemberment, in front of the painted backdrops. The sample was approved on December 16. The first models now play in real fights behind `?look=25d` (host, militia, Templar, ghoul, brute, Bell Abbot), with shadows, bloom, a colour grade and a closer camera. Painted portraits stay on cards and menus; every bought weapon and armour piece must show on the 3D host; the new town painting will be rebuilt as a 3D town. See [25d-remake-plan.md](25d-remake-plan.md).
+- **The 3D update (the 2.5D remake of the in-game graphics)** - every body, weapon, prop and boss is rebuilt as a sculpted 3D model with dismemberment, in front of the painted backdrops, and this is now the game's look (December 16). Every enemy kind (militia, archer, zealot, ghoul, Templar, brute, the four bug-men) and all four bosses are sculpted; kegs and boulders too. The town painting is rebuilt as a 3D hamlet whose buildings are the click targets. Shadows, bloom, a colour grade and a closer battle camera. Painted portraits stay on cards and menus; every bought weapon and armour piece shows on the 3D host. `?look=classic` brings back the old look. See [25d-remake-plan.md](25d-remake-plan.md).
 
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
   on different enemies.

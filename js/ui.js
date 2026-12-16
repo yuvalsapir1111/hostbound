@@ -5,6 +5,7 @@ import { spellScene, lessonScene } from './spellscenes.js';
 import { SPELL_ICON, eyeSVG, planetSVG, posterPic, advisorFace, vinesSVG, spiresSVG, parasiteSVG, WHISPER_ICON } from './icons.js';
 import { portrait } from './portraits.js';
 import { worldToScreen } from './render.js';
+import { SCENE, townRects, townHover } from './scenes.js';
 import { SFX, AUDIO, setVolumes } from './audio.js';
 import { ART } from './art.js';
 import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS, SELLERS, BOONS } from './data.js';
@@ -29,7 +30,7 @@ export class UI {
     this.tctx = this.trailCanvas.getContext('2d');
     this.trails = [];
     this.resizeTrail();
-    window.addEventListener('resize', () => { this.resizeTrail(); this.fitLabels(); });
+    window.addEventListener('resize', () => { this.resizeTrail(); this.relayoutTown3D(); this.fitLabels(); });
     // one shared hover tip for anything with data-tip, kept inside the screen
     const tip = document.createElement('div'); tip.id = 'tipbox'; document.body.appendChild(tip); let tipEl = null;
     setInterval(() => { if (tipEl && !tipEl.isConnected) { tipEl = null; tip.classList.remove('on'); } }, 250); // the screen changed under the tip
@@ -536,16 +537,20 @@ export class UI {
       weaponsmith: [SELLERS.weaponsmith.name, SELLERS.weaponsmith.verb], armourer: [SELLERS.armourer.name, SELLERS.armourer.verb], apothecary: [SELLERS.apothecary.name, SELLERS.apothecary.verb],
       advisors: ['Advisor Shrine', 'Pay the dead for truths'], ledger: ['The Scriptorium', 'Your goal'],
     };
-    const SPOTS = Object.entries(LAY.spots).filter(([id]) => TXT[id] && !g.constructor.HIDDEN?.has(id)).map(([id, p]) => ({ id, l: p.rect[0], t: p.rect[1], w: p.rect[2], h: p.rect[3], lx: p.label[0], ly: p.label[1], name: TXT[id][0], verb: TXT[id][1] }));
-    const TW = LAY.tower || DEFAULT_TOWN.tower;
+    // the 3D hamlet (scenes.js buildTown3D): the places are where its buildings fall on screen, back ones first
+    const T3 = SCENE.kind === 'town3d' ? townRects() : null;
+    const SPOTS = T3 ? ['worm', 'apothecary', 'weaponsmith', 'armourer', 'ledger', 'missions', 'leave'].filter(id => T3[id] && !g.constructor.HIDDEN?.has(id)).map(id => ({ id, ...T3[id], name: TXT[id][0], verb: TXT[id][1] }))
+      : Object.entries(LAY.spots).filter(([id]) => TXT[id] && !g.constructor.HIDDEN?.has(id)).map(([id, p]) => ({ id, l: p.rect[0], t: p.rect[1], w: p.rect[2], h: p.rect[3], lx: p.label[0], ly: p.label[1], name: TXT[id][0], verb: TXT[id][1] }));
+    const TW = T3?.tower ? { rect: [T3.tower.l, T3.tower.t, T3.tower.w, T3.tower.h], label: [T3.tower.lx, T3.tower.ly], drawn: false } : LAY.tower || DEFAULT_TOWN.tower;
+    const crop = (s) => T3 ? '' : `background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%`;
     // tutorial: places the worm doesn't need yet stay shut in fog; newly opened ones pulse until used
     const TAG = { missions: 'Fight', worm: 'Learn', weaponsmith: 'Weapons', armourer: 'Armour', apothecary: 'Potions', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
     // the one place to go next, on the first run: a big bouncing arrow
     const open = (id) => g.isOpen(id), coach = (id) => g.needsCoach(id);
     const spots = SPOTS.map(s => open(s.id)
-      ? `<div class="hspot ${coach(s.id) ? 'coach' : ''}" data-act="tab" data-arg="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%"></div>
+      ? `<div class="hspot ${coach(s.id) ? 'coach' : ''}" data-act="tab" data-arg="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;${crop(s)}"></div>
       <div class="hlabel ${coach(s.id) ? 'coach' : ''}" id="hl-${s.id}" style="left:${s.lx}%;top:${s.ly}%"><div class="hn plaque">${g.run.tutorial ? TAG[s.id] : s.name}</div><div class="hv" ${g.run.tutorial ? "style=\"display:none\"" : ""}>${coach(s.id) ? TAG[s.id] : s.verb}</div></div>`
-      : `<div class="hshut" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%"></div>`).join('');
+      : `<div class="hshut" data-id="${s.id}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%"></div>`).join('');
     // the Tower: its own building, open from year 10, shut for a while after a death inside
     const tWait = g.towerWait(), tOpen = tWait === 0;
     const towerSpot = `<div class="tower-spot ${tOpen ? 'open' : 'shut'}" data-act="towerSpot" data-tip="${tOpen ? 'Climb for big prizes' : `Opens in ${tWait} years`}" style="left:${TW.rect[0]}%;top:${TW.rect[1]}%;width:${TW.rect[2]}%;height:${TW.rect[3]}%">${TW.drawn === false ? '' : towerArt(tOpen)}${tOpen ? '' : `<div class="tw-wait">${GLYPH.lock}<b>${tWait}</b>${GLYPH.hourglass}</div>`}</div>
@@ -554,11 +559,12 @@ export class UI {
     this.act('towerSpot', () => { if (g.towerWait() > 0) { SFX.fizzle?.(); const el = this.root.querySelector('.tower-spot'); el?.classList.remove('shake'); void el?.offsetWidth; el?.classList.add('shake'); return; } this.panelTower(); });
     const navBtn = (id, label) => open(id) ? `<button class="${coach(id) ? 'coach' : ''}" data-act="tab" data-arg="${id}">${label}</button>` : '';
     const img = portrait(h, w, g.run.parasite);
-    this.root.innerHTML = `<div class="hamlet-wrap"><div class="hamlet ${SPOTS_DEBUG ? 'spots-debug' : ''}" style="background-image:url('${art}');aspect-ratio:${LAY.width || 1672} / ${LAY.height || 941}">
+    this.root.innerHTML = `<div class="hamlet-wrap ${T3 ? 'h3d-wrap' : ''}"><div class="hamlet ${T3 ? 'h3d' : ''} ${SPOTS_DEBUG ? 'spots-debug' : ''}" style="${T3 ? '' : `background-image:url('${art}');aspect-ratio:${LAY.width || 1672} / ${LAY.height || 941}`}">
         <div class="h-eye"></div><div class="h-fog"></div><div class="h-fog b"></div>
+        ${T3 ? towerSpot : ''}
         ${spots}
-        ${Object.entries(LAY.signs || {}).filter(([id]) => open(id)).map(([id, [x, y]]) => `<div class="shop-sign" style="left:${x}%;top:${y}%"><svg viewBox="0 0 54 54">${SHOP_SIGN[id] || ''}</svg></div>`).join('')}
-        ${towerSpot}
+        ${T3 ? '' : Object.entries(LAY.signs || {}).filter(([id]) => open(id)).map(([id, [x, y]]) => `<div class="shop-sign" style="left:${x}%;top:${y}%"><svg viewBox="0 0 54 54">${SHOP_SIGN[id] || ''}</svg></div>`).join('')}
+        ${T3 ? '' : towerSpot}
       </div></div>
       <div class="screen pass">
       <div class="topbar"><div class="brand">HOSTBOUND</div><div class="stat-plaques" id="town-plaques"></div></div>
@@ -576,6 +582,12 @@ export class UI {
       ${open("leave") ? `<button class="leave-btn ${coach("leave") ? "coach" : ""}" style="pointer-events:auto" data-act="leave">Leave this body</button>` : ""}
     </div>`;
     this.refreshTown();
+    if (T3) { // hovering a place lights its building
+      this.root.querySelectorAll('.hspot').forEach(el => { el.addEventListener('mouseenter', () => townHover(el.dataset.arg, true)); el.addEventListener('mouseleave', () => townHover(el.dataset.arg, false)); });
+      const ts = this.root.querySelector('.tower-spot');
+      ts?.addEventListener('mouseenter', () => townHover('tower', tOpen)); ts?.addEventListener('mouseleave', () => townHover('tower', false));
+      this.town3dSpots = SPOTS;
+    }
     this.placeNudge = () => this.nudge(SPOTS);
     this.placeNudge();
     if (SPOTS_DEBUG) {
@@ -626,6 +638,19 @@ export class UI {
     }
   }
 
+  // the 3D hamlet after a resize: its buildings moved on screen, so move the places and labels with them
+  relayoutTown3D() {
+    if (!this.root.querySelector('.hamlet.h3d')) return;
+    const T = townRects(), pct = (v) => v.toFixed(2) + '%';
+    for (const [id, r] of Object.entries(T)) {
+      const box = id === 'tower' ? this.root.querySelector('.tower-spot') : this.root.querySelector(`.hspot[data-arg="${id}"], .hshut[data-id="${id}"]`);
+      const lab = id === 'tower' ? this.root.querySelector('.tower-label') : document.getElementById('hl-' + id);
+      if (box) Object.assign(box.style, { left: pct(r.l), top: pct(r.t), width: pct(r.w), height: pct(r.h) });
+      if (lab) Object.assign(lab.style, { left: pct(r.lx), top: pct(r.ly) });
+      const s = this.town3dSpots?.find(x => x.id === id); if (s) Object.assign(s, r);
+    }
+    this.placeNudge?.();
+  }
   // town labels sit on the painting, whose edges are cropped on narrow screens: slide any label back inside
   fitLabels() {
     const m = 10, vw = innerWidth;

@@ -204,6 +204,21 @@ function weapon(kind) {
     W.add({ t: 'cap', a: [-0.75, 0, 0], b: [0.85, 0, 0], r1: 0.026, r2: 0.022, c: C.wood, pat: 'wood', k: 0.01, rough: [0.006, 18] })
       .add({ t: 'sph', at: [0.88, 0, 0], r: 0.05, c: C.wood, pat: 'wood', k: 0.02, rough: [0.01, 14] })
       .add({ t: 'cyl', at: [0, 0, 0], r: 0.03, h: 0.07, e: 0.008, c: C.leather, pat: 'rope', k: 0.01, rot: [0, 0, Math.PI / 2] });
+  } else if (kind === 'bow') { // a war bow held at the grip: limbs up and down, the string toward the archer (-x)
+    W.add({ t: 'fn', bounds: [[-0.16, -0.66, -0.03], [0.04, 0.66, 0.03]], c: (x, y) => Math.abs(y) < 0.07 ? C.leather : C.wood, pat: 'wood', k: 0.004,
+      f: (x, y, z) => { const t = Math.min(1, Math.abs(y) / 0.62); const th = 0.022 - 0.013 * t; return Math.max(Math.abs(x + 0.13 * t * t) - th, Math.abs(z) - 0.014, Math.abs(y) - 0.62) * 0.8; } })
+      .add({ t: 'cap', a: [-0.13, 0.61, 0], b: [-0.13, -0.61, 0], r1: 0.0055, c: 0xcfc2a0, pat: 'rope', k: 0.002 })
+      .add({ t: 'cyl', at: [0.0, 0, 0], r: 0.026, h: 0.06, e: 0.006, c: C.leatherDark, pat: 'rope', k: 0.006 });
+  } else if (kind === 'hook') { // a meat hook on a pole
+    W.add({ t: 'cyl', at: [0.33, 0, 0], r: 0.021, h: 0.4, e: 0.008, c: C.wood, pat: 'wood', k: 0.01, rot: [0, 0, Math.PI / 2] });
+    let prev = null;
+    for (let i = 0; i <= 14; i++) {
+      const a = Math.PI / 2 - i / 14 * Math.PI * 1.55, p = [0.74 + Math.cos(a) * 0.12, -0.12 + Math.sin(a) * 0.12, 0];
+      if (prev) W.add({ t: 'cap', a: prev, b: p, r1: 0.024 - i * 0.0012, r2: 0.023 - i * 0.0012, c: C.steelDark, pat: 'metal', k: 0.006 });
+      prev = p;
+    }
+    W.add({ t: 'cap', a: prev, b: [prev[0] + 0.03, prev[1] + 0.06, 0], r1: 0.008, r2: 0.002, c: C.steel, pat: 'metal', k: 0.004 })
+      .add({ t: 'cyl', at: [0.72, 0, 0], r: 0.03, h: 0.03, e: 0.006, c: C.steelDark, pat: 'metal', k: 0.006, rot: [0, 0, Math.PI / 2] });
   } else if (kind === 'shield') { // heater shield: face +z, held on the forearm
     W.add({ t: 'fn', bounds: [[-0.24, -0.3, -0.08], [0.24, 0.3, 0.08]], c: (x, y, z) => { const e = heater(x, y); return e > -0.025 ? C.steelDark : C.steel; }, pat: 'metal', k: 0.004,
       f: (x, y, z) => { const d2 = heater(x, y); const bz = z + 0.32 * x * x; return Math.max(d2, Math.abs(bz) - 0.012 + Math.min(0, d2) * 0.0) * 0.9; } })
@@ -315,7 +330,9 @@ export function defOf(kind) {
   try { CAST[kind]?.(); } finally { MAKE = prev; }
   return out;
 }
-export { anatomy, weapon as sculptWeapon, stumpCap, C as PAINT, D as DRESS, lerpC };
+export { anatomy, weapon as sculptWeapon, stumpCap, C as PAINT, D as DRESS, lerpC, heater };
+// for cast members defined in other files (js/sculpt/cast2.js)
+export const make = (spec, dress, opts) => MAKE(spec, dress, opts);
 export const CAST = {
   // the player's body in the game: a commoner in a linen shirt, braies and foot wraps. Every bought piece
   // (js/sculpt/gear25.js) is a separate shell over this, so any mix of gear shows.
@@ -461,7 +478,7 @@ export const CAST = {
           .add({ t: 'cap', a: [x + 0.02, 0.5 + h, z], b: [x + 0.03, 0.44, z + 0.01], r1: 0.009, r2: 0.012, c: C.wax, pat: 'none', k: 0.01 });
       }
       for (const F of [S.faN, S.faF]) F.add({ t: 'tor', at: [0, -sp.fa * 0.3, 0], R: sp.arm[2] + 0.03, r: 0.012, c: C.steelDark, pat: 'metal', k: 0.01 });
-    }, { weapon: 'censer' });
+    }, { weapon: 'censer', flames: [[-0.02, 0.63, 0.2], [0.04, 0.6, 0.24], [-0.06, 0.65, -0.2], [0.02, 0.61, -0.24]] });
   },
 };
 // flames for the abbot's candles (added after the rig is built)
@@ -473,19 +490,29 @@ export function abbotFlames(rig) {
 }
 
 // ---------- props ----------
-export const PROPS = {
+// the sculpts alone, for baking (js/sculpt/dress25.js propGeo)
+export const PROP_SCULPTS = {
   rock(seed = 1, size = 0.5) {
-    const S = new Sculpt().add({ t: 'ell', at: [0, size * 0.55, 0], r: [size * 1.1, size * 0.7, size * 0.9], c: (x, y, z) => (y > size * (0.85 + 0.25 * vnoise(x * 6 + seed, 0, z * 6)) ? C.moss : C.stone), pat: 'stone', k: 0.05, rough: [size * 0.16, 2.2 / size + seed * 0.1] })
-      .add({ t: 'ell', at: [size * 0.5, size * 0.35, size * 0.2], r: [size * 0.55, size * 0.45, size * 0.5], c: C.stone, pat: 'stone', k: 0.08, rough: [size * 0.1, 3 / size] });
-    return partMesh(S.mesh(size / 22), { thick: 0.016 });
+    return new Sculpt().add({ t: 'ell', at: [0, size * 0.55, 0], r: [size * 1.1, size * 0.7, size * 0.9], c: (x, y, z) => (y > size * (0.85 + 0.25 * vnoise(x * 6 + seed, 0, z * 6)) ? C.moss : C.stone), pat: 'stone', k: 0.05, rough: [size * 0.16, 2.2 / size + seed * 0.1] })
+      .add({ t: 'ell', at: [size * 0.5, size * 0.35, size * 0.2], r: [size * 0.55, size * 0.45, size * 0.5], c: C.stone, pat: 'stone', k: 0.08, rough: [size * 0.1, 3 / size] })
+      .add({ t: 'ell', at: [-size * 0.45, size * 0.3, -size * 0.25], r: [size * 0.45, size * 0.38, size * 0.42], c: C.stone, pat: 'stone', k: 0.08, rough: [size * 0.12, 2.6 / size + seed * 0.2] });
   },
   keg() {
     const S = new Sculpt().add({ t: 'barrel', at: [0, 0.34, 0], r: 0.22, bulge: 0.05, h: 0.33, e: 0.01, c: C.wood, pat: 'wood', k: 0.01 })
       .sub({ t: 'cyl', at: [0, 0.68, 0], r: 0.2, h: 0.025, e: 0.005, c: 0x3a2818, k: 0.005 });
     for (const y of [0.06, 0.24, 0.44, 0.62]) S.add({ t: 'tor', at: [0, y, 0], R: 0.22 + 0.05 * (1 - Math.pow((y - 0.34) / 0.33, 2)), r: 0.014, c: C.steelDark, pat: 'metal', k: 0.004 });
     S.add({ t: 'tor', at: [0, 0.34, 0], R: 0.272, r: 0.03, c: 0xa0281c, pat: 'cloth', k: 0.006 })
-      .add({ t: 'cap', a: [0.05, 0.64, 0], b: [0.1, 0.8, 0.02], r1: 0.01, c: 0x6a5838, pat: 'rope', k: 0.004 });
-    const m = partMesh(S.mesh(0.009), { thick: 0.012 });
+      .add({ t: 'cap', a: [0.05, 0.64, 0], b: [0.1, 0.8, 0.02], r1: 0.01, c: 0x6a5838, pat: 'rope', k: 0.004 })
+      // a painted skull on the side: blasting powder
+      .paint({ t: 'ell', at: [0, 0.45, 0.27], r: [0.07, 0.07, 0.05], c: C.bone, pat: 'none' })
+      .paint({ t: 'sph', at: [-0.025, 0.46, 0.29], r: 0.018, c: 0x1a1a1a, pat: 'none' }).paint({ t: 'sph', at: [0.025, 0.46, 0.29], r: 0.018, c: 0x1a1a1a, pat: 'none' });
+    return S;
+  },
+};
+export const PROPS = {
+  rock(seed = 1, size = 0.5) { return partMesh(PROP_SCULPTS.rock(seed, size).mesh(size / 22), { thick: 0.016 }); },
+  keg() {
+    const m = partMesh(PROP_SCULPTS.keg().mesh(0.009), { thick: 0.012 });
     const spark = glowSprite(0xffb050, 0.16); spark.position.set(0.1, 0.8, 0.02); m.add(spark);
     return m;
   },

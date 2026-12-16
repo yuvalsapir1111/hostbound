@@ -560,8 +560,8 @@ export function makeEnemyBody(type, world, extra = {}) {
   }
   if (BUG_TINT[type] && !PUPPET.has(type)) o.tint = BUG_TINT[type];
   const body = new Body({ ...o, ...extra });
-  if (!dress25(body, type, { weapon: body.o.weapon, shield: body.o.shield })) dressBody(body, type); // 2.5D sculpts behind ?look=25d
-  if (BUG_TINT[type]) dressBug(body, type, PUPPET.has(type));
+  if (!dress25(body, type, { weapon: body.o.weapon, shield: body.o.shield })) dressBody(body, type); // the sculpted 3D body (the old puppet with ?look=classic)
+  if (BUG_TINT[type] && !body.sculpted) dressBug(body, type, PUPPET.has(type)); // the sculpted bugs carry their own parts
   return body;
 }
 

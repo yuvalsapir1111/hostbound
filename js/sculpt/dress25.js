@@ -4,21 +4,24 @@
 // Sculpts face +x with +z toward the camera; the Body faces +z, so every part sits in a holder turned -90°
 // about y, and joint positions map sculpt (x, y, z) -> body (-z, y, x). The sculpt's near side (+z) is the
 // Body's left (armL, legL), its far side the right (armR, the weapon arm).
-// Behind ?look=25d while it is being built (docs/25d-remake-plan.md).
+// The game's look since the 3D update; ?look=classic turns it off (js/sculpt/flag.js).
 import * as THREE from 'three';
-import { defOf, anatomy, sculptWeapon, stumpCap, glowSprite } from './models.js';
+import { defOf, anatomy, sculptWeapon, stumpCap, glowSprite, PROP_SCULPTS } from './models.js';
 import { partMesh, sculptMat } from './look.js';
 import { unpack } from './pack.js';
 import { GEAR_IDS, WEAPON_OF, sculptPiece } from './gear25.js';
+import { Sculpt } from './sdf.js';
+import './cast2.js'; // the rest of the cast
 
 import { LOOK25 } from './flag.js';
 export { LOOK25 };
 
 // game body kind -> sculpted cast member
-export const KIND = { host: 'hostBase', grunt: 'grunt', knight: 'knight', ghoul: 'ghoul', brute: 'brute', bellAbbot: 'bellAbbot' };
+export const KIND = { host: 'hostBase', grunt: 'grunt', knight: 'knight', ghoul: 'ghoul', brute: 'brute', archer: 'archer', zealot: 'zealot',
+  locust: 'locust', mantis: 'mantis', wasp: 'wasp', beetle: 'beetle', bellAbbot: 'bellAbbot', motherHooks: 'motherHooks', choirColossus: 'choirColossus', rivalParasite: 'rivalParasite' };
 // game weapon type -> sculpted weapon
-const WEAPON = { sword: 'sword', axe: 'axe', maul: 'maul', flail: 'flail', spear: 'spear', staff: 'staff', longsword: 'longsword', censer: 'censer' };
-export const WEAPON_KINDS = ['sword', 'longsword', 'axe', 'maul', 'flail', 'spear', 'staff', 'censer', 'shield', 'rustSword', 'cleaver', 'pike', 'bloodDrinker'];
+const WEAPON = { sword: 'sword', axe: 'axe', maul: 'maul', flail: 'flail', spear: 'spear', staff: 'staff', longsword: 'longsword', censer: 'censer', bow: 'bow', hook: 'hook' };
+export const WEAPON_KINDS = ['sword', 'longsword', 'axe', 'maul', 'flail', 'spear', 'staff', 'censer', 'shield', 'rustSword', 'cleaver', 'pike', 'bloodDrinker', 'bow', 'hook'];
 // the game's bodies stand about 2.1 tall; the sculpts about 1.8
 const FIT = 1.15;
 const RES = 0.011; // mesh resolution (metres per cell); the head and weapons are finer
@@ -32,7 +35,10 @@ export function sculptParts(kind) {
   d.dress?.(S, sp);
   const geo = {};
   for (const k of Object.keys(S)) geo[k] = S[k].mesh(k === 'head' ? Math.min(RES, 0.008) : RES);
-  return { sp, geo, opts: d.opts };
+  // parts sculpted on their own (wings): built from opts.parts, hung where opts.attach says
+  const { parts, ...opts } = d.opts;
+  for (const [k, fn] of Object.entries(parts || {})) { const P = new Sculpt(); fn(P, sp); geo[k] = P.mesh(0.008); }
+  return { sp, geo, opts };
 }
 // every armour piece as shells over the base host: { 'hauberk/torso': geometry, ... }
 export function sculptGear(ids = GEAR_IDS) {
@@ -42,10 +48,17 @@ export function sculptGear(ids = GEAR_IDS) {
   for (const id of ids) for (const [part, sc] of Object.entries(sculptPiece(id, S, sp))) out[id + '/' + part] = sc.mesh(part === 'head' ? 0.008 : RES);
   return out;
 }
+// arena props: a powder keg and four boulders
+export const PROP_KINDS = ['keg', 'rock0', 'rock1', 'rock2', 'rock3'];
+export function sculptProp(k) { return k === 'keg' ? PROP_SCULPTS.keg().mesh(0.011) : PROP_SCULPTS.rock(+k.slice(4) + 1, 0.6).mesh(0.032); }
+export function propMesh(k) {
+  if (!PCACHE.has(k)) PCACHE.set(k, sculptProp(k));
+  return partMesh(PCACHE.get(k), { thick: k === 'keg' ? 0.012 : 0.018 });
+}
 export const sculptWeaponGeo = (kind) => sculptWeapon(kind).mesh(kind === 'spear' || kind === 'staff' ? 0.01 : 0.008);
 
 // ---- baked models: loaded once in the background when the 2.5D look is on; sculpting live is the fallback ----
-const CACHE = new Map(), WCACHE = new Map(), GCACHE = new Map();
+const CACHE = new Map(), WCACHE = new Map(), GCACHE = new Map(), PCACHE = new Map();
 export const BAKED = { ready: !LOOK25, promise: null };
 export function loadBaked(base = 'assets/models/') {
   if (BAKED.promise) return BAKED.promise;
@@ -57,6 +70,7 @@ export function loadBaked(base = 'assets/models/') {
         const { meta, parts } = unpack(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
         if (weapons) for (const [k, g] of Object.entries(parts)) WCACHE.set(k, g);
         else if (kind === 'gear') for (const [k, g] of Object.entries(parts)) GCACHE.set(k, g);
+        else if (kind === 'props') for (const [k, g] of Object.entries(parts)) PCACHE.set(k, g);
         else CACHE.set(kind, { sp: meta.sp, opts: meta.opts, geo: parts });
       }));
     } catch (e) { console.warn('2.5D: no baked models, sculpting live', e); }
@@ -177,11 +191,27 @@ export function dress25(body, kind, { weapon, shield, boss, gear, skin, bulk } =
 
   // weapon in the right hand, a shield on the left forearm
   const wk = WEAPON_OF[gear?.weapon] ?? WEAPON[weapon] ?? opts.weapon;
-  if (wk && wk !== 'none') {
+  if (wk === 'bow') { // a bow in the left hand
+    const w = new THREE.Group(); body.handL.add(w);
+    holder(w, weaponGeo('bow'), mat, 0.008);
+    body.bow = w; body.weapon25 = wk;
+  } else if (wk && wk !== 'none') {
     const w = new THREE.Group(); body.handR.add(w);
     w.rotation.x = -0.35; // tip a little up from the forearm line
     holder(w, weaponGeo(wk), mat, 0.008);
     body.weapon = w; body.weapon25 = wk;
+  }
+  // parts that move on their own (wings), on a pivot at their root
+  const pivots = {};
+  for (const [k, [joint, at]] of Object.entries(opts.attach || {})) {
+    if (!geo[k] || !J[joint]) continue;
+    const p = new THREE.Group(); p.position.copy(B(...at)); J[joint].add(p);
+    holder(p, geo[k], mat, 0.006); pivots[k] = p;
+  }
+  if (opts.wings) flapWings(body, [pivots.wingN, pivots.wingF].filter(Boolean), opts.wings);
+  // candle flames and other lights on the torso
+  for (const [x, y, z] of opts.flames || []) {
+    for (const [c, s] of [[0xffc070, 0.09], [0xff7a30, 0.16]]) { const g = glowSprite(c, s); g.position.copy(B(x, y, z)); body.torso.add(g); }
   }
   if (shield ?? opts.offhand === 'shield') {
     const s = new THREE.Group(); body.elL.add(s);
@@ -191,6 +221,23 @@ export function dress25(body, kind, { weapon, shield, boss, gear, skin, bulk } =
   }
   body.dims = { ...body.dims, legLen: sp.hipY * FIT, torsoH: 0.55 };
   return true;
+}
+
+// Wings that lie folded down the back ('fold': a twitch while walking) or beat without rest ('fly').
+// A wing runs back from its root; turning its pivot about the body's x axis swings it up or down.
+function flapWings(body, wings, how) {
+  const base = how === 'fly' ? [0.35, 0.75] : [-1.15, -0.95];
+  wings.forEach((g, i) => { g.rotation.x = base[i]; });
+  const an = body.animate.bind(body);
+  body.animate = (dt, st) => {
+    an(dt, st);
+    body._wt = (body._wt || Math.random() * 9) + dt;
+    const live = st.mode !== 'dead' && st.mode !== 'down';
+    wings.forEach((g, i) => {
+      if (!g.parent) return;
+      g.rotation.x = base[i] + (how === 'fly' && live ? Math.sin(body._wt * 46 + i * 1.7) * 0.5 : st.mode === 'walk' && live ? Math.sin(body._wt * 30 + i) * 0.1 : 0);
+    });
+  };
 }
 
 // A meat-and-bone cap for a cut: on the body (facing the lost part) or on the part (facing the body).

@@ -197,8 +197,8 @@ Effects stay; what changes is how they attach to the new bodies.
 
 ## 10. Steps
 
-Each step is playable and pushed. The old look stays available until the new one is complete; the switch is
-`?look=25d`, then it becomes the default.
+Each step is playable and pushed. Since the 3D update (December 16) the new look is the default; the old one
+stays available with `?look=classic` until step 6 removes it.
 
 | # | Step | Done when |
 |---|---|---|
@@ -240,7 +240,32 @@ Each step is playable and pushed. The old look stays available until the new one
     moves with the body and flies off with a cut limb. Every buyable weapon has its own model (rusted sword,
     woodsman's axe, old spear, cleaver, pike with tassel, Templar longsword with gold hilt, the Blood-Drinker's
     red-veined blade, maul). The host's skin tone and build (broader with might and vigour) carry over.
-  - Next: the other host builds and hair/face variety, the rest of the enemies and bosses, then props.
+  - (Was) next: the other host builds and hair/face variety, the rest of the enemies and bosses, then props.
+- **The 3D update, December 16 ("Hostbound the 3D update"): the sculpted look is now the game's look.**
+  `js/sculpt/flag.js` turns it on by default; `?look=classic` brings back the old puppets, the painted town and the
+  flat renderer as a fallback.
+  - **Every enemy and boss is sculpted** (`js/sculpt/cast2.js`): the hooded archer with a war bow in the left hand
+    and a quiver; the flagellant zealot (scourged back, sackcloth, tonsure, chain round the wrist, flail); the four
+    bug-men (the locust with wings folded down its back, spurs and talons; the mantis with a wedge head and toothed
+    scythe forearms; the black-and-gold wasp with a striped sting and clear wings that beat in flight; the blue-black
+    beetle with a split carapace, a horn and a maul); the Mother of Hooks (tall, hooded, a second pair of arms out of
+    her back, hooks on chains, a meat hook on a pole); the Choir Colossus (a vast singer grown over with the open-mouthed
+    heads of his choir); the Rival (plate over mail, torn red cloak, a crown of iron spikes, the red worm, an axe).
+    The Bell Abbot's candles burn. New weapons: the bow and the hook. Parts that move on their own (wings) are their
+    own sculpts on a pivot (`opts.attach`), flapped by `dress25`. The old painted bug parts are skipped on sculpted bodies.
+  - **Props:** the powder keg (with a painted skull and a red band that glows) and four mossy boulders are sculpted
+    and baked (`assets/models/props.bin`); the rubble that circles a grasped body uses the same boulders.
+  - **The 3D town** (`buildTown3D` in `js/scenes.js`): the town painting rebuilt as a scene, left to right as painted:
+    the Black Well with green vapour, the Mission Board with its notices, the half-timbered Apothecary with its flask
+    sign and a bubbling cauldron, the Cathedral with the green rose window, spires, steps and banners under the Lord's
+    eye, the Weaponsmith's open forge (fire light, smoke, anvil, rack of blades), the Armourer's stall with a sculpted
+    Templar standing in it as the display, and the round Scriptorium tower with its books under the arch; the chained
+    Tower on its crag behind. The clickable places (`ui.town`) are now where each building falls on screen
+    (`townRects` projects each building's box; labels hang over the doors) and follow it when the window resizes;
+    hovering a place lights its building. The painted hamlet stays for `?look=classic`.
+  - **The saviour scene** plays on the sculpted bodies (the ambush, the fall, the beam, every cast, the heal), and the
+    possession close-up shows the 3D host instead of a portrait.
+  - Model data now: about 5.5 MB in 18 gzipped files, loaded in the background on the title screen.
 
 ## 11. Risks
 
@@ -259,3 +284,7 @@ Each step is playable and pushed. The old look stays available until the new one
 3. ~~Should the painted portraits stay for menus and cards?~~ **Yes, keep the painted art for cards and menus.**
 4. Added by you: **every piece of character customisation (weapons, armour and so on) must show on the 3D
    character** (step 4). And the new town painting should become a 3D town in this look (step 5b).
+
+![The 3D town](img/3d/town.png)
+![The new enemies](img/3d/enemies.png)
+![The bosses](img/3d/bosses.png)

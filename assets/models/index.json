@@ -1,12 +1,24 @@
 {
  "models": [
   {
+   "file": "archer.bin",
+   "kind": "archer"
+  },
+  {
+   "file": "beetle.bin",
+   "kind": "beetle"
+  },
+  {
    "file": "bellAbbot.bin",
    "kind": "bellAbbot"
   },
   {
    "file": "brute.bin",
    "kind": "brute"
+  },
+  {
+   "file": "choirColossus.bin",
+   "kind": "choirColossus"
   },
   {
    "file": "gear.bin",
@@ -29,8 +41,36 @@
    "kind": "knight"
   },
   {
+   "file": "locust.bin",
+   "kind": "locust"
+  },
+  {
+   "file": "mantis.bin",
+   "kind": "mantis"
+  },
+  {
+   "file": "motherHooks.bin",
+   "kind": "motherHooks"
+  },
+  {
+   "file": "props.bin",
+   "kind": "props"
+  },
+  {
+   "file": "rivalParasite.bin",
+   "kind": "rivalParasite"
+  },
+  {
+   "file": "wasp.bin",
+   "kind": "wasp"
+  },
+  {
    "file": "weapons.bin",
    "weapons": true
+  },
+  {
+   "file": "zealot.bin",
+   "kind": "zealot"
   }
  ],
  "v": {
@@ -39,8 +79,18 @@
   "knight.bin": "98be1a53b0",
   "ghoul.bin": "bdeeddb8c3",
   "brute.bin": "807b069112",
-  "bellAbbot.bin": "c2b5e8726a",
-  "weapons.bin": "c063b632e3",
-  "gear.bin": "824407086e"
+  "bellAbbot.bin": "7bb7ca5e13",
+  "weapons.bin": "2a4952e334",
+  "gear.bin": "824407086e",
+  "archer.bin": "88ddda5709",
+  "zealot.bin": "d3a4472c21",
+  "locust.bin": "4e7b17f6a4",
+  "mantis.bin": "4a4c8b2ac1",
+  "wasp.bin": "5827a8f907",
+  "beetle.bin": "51315851ce",
+  "motherHooks.bin": "c3e49ec5b3",
+  "choirColossus.bin": "bfd5636159",
+  "rivalParasite.bin": "e324e19027",
+  "props.bin": "5c38092f14"
  }
 }

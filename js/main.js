@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { R, initRenderer, updateCamera, tick, render, screenToWorld, worldToScreen } from './render.js';
 import { BATTLE_ZOOM, LOOK25 } from './sculpt/flag.js';
 import { BAKED } from './sculpt/dress25.js';
-import { SCENE, buildArena, buildTown, buildVoid, clearWorld } from './scenes.js';
+import { SCENE, buildArena, buildTown, buildVoid, clearWorld, buildTown3D, townDisplay } from './scenes.js';
 import { initFX, clearFX, updateFX, ring, blood, possessFx } from './fx.js';
-import { makeHostBody } from './actors.js';
+import { makeHostBody, makeEnemyBody } from './actors.js';
 import { Battle } from './combat.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
@@ -19,6 +19,8 @@ import { initDev } from './dev.js';
 import { Teacher, exportLog, log, GESTURE } from './teach.js';
 import { glow } from './textures.js';
 import { rescueDue, startRescue, updateRescue } from './rescue.js';
+// the 3D hamlet's camera: the whole square in view, the eye in the sky over the cathedral
+const TOWN_ZOOM = 0.7, TOWN_CAMY = 5.5, TOWN_LOOK = 6.6;
 
 const MENU_PALETTE = WORLDS[0].palette;
 
@@ -245,9 +247,10 @@ class App {
     const b = makeHostBody(g.host, g.world, null);
     b.root.position.set(0, 0, 0); b.shadow.position.set(0, 0.03, 0);
     R.actors.add(b.root); R.actors.add(b.shadow);
-    R.camTargetX = R.camX = 0; R.camZoom = 2.4; R.camY = -4;
+    R.camTargetX = R.camX = 0; R.camZoom = 2.4; R.camY = -4; R.camLook = 4;
     // a close-up needs a solid painting: without frame art, show the host's portrait instead of the cut-out pieces
-    const painted = !!b.frames;
+    const painted = !!b.frames || !!b.sculpted; // the 3D host holds up in a close-up
+    if (b.sculpted) { R.camZoom = 3.4; R.camY = -4.4; }
     if (!painted) { b.root.visible = false; b.shadow.visible = false; }
     this.cut = { b, t: 0, done: false };
     SFX.possess();
@@ -276,8 +279,16 @@ class App {
     this.state = 'town';
     this.teardownTown();
     clearFX();
-    buildVoid(g.world.palette); // cheap scene behind the painting
-    R.camX = R.camTargetX = 0; R.camZoom = 1; R.camY = 0;
+    if (LOOK25) { // the hamlet as a 3D scene; the places to click follow its buildings (ui.town)
+      buildTown3D(g.world);
+      R.camX = R.camTargetX = 0; R.camZoom = TOWN_ZOOM; R.camY = TOWN_CAMY; R.camLook = TOWN_LOOK; R.shake = 0; R.punch = R.punchTarget = 0;
+      updateCamera(1);
+      const knight = () => { if (this.state === 'town' && SCENE.kind === 'town3d') townDisplay(makeEnemyBody('knight', g.world, { shield: true })); };
+      if (BAKED.ready) knight(); else BAKED.promise?.then(knight);
+    } else {
+      buildVoid(g.world.palette); // cheap scene behind the painting
+      R.camX = R.camTargetX = 0; R.camZoom = 1; R.camY = 0;
+    }
     this.setMusic('town');
     this.ui.town();
     if (g.run.tower && g.host) { const t = g.run.tower; this.ui.towerBreak(null, () => this.towerEmbark(g.towerFloor()), () => { g.cashOutTower(); this.ui.towerEnd(true, t, () => this.town()); }); return; } // resume a climb after a reload
@@ -302,7 +313,7 @@ class App {
     const boons = () => this.ui.boonChoice(showCards); // the Lord's gifts come before any lesson
     if (lines.length) this.ui.lordSpeech(lines, boons); else boons();
   }
-  teardownTown() { document.getElementById('labels').innerHTML = ''; }
+  teardownTown() { document.getElementById('labels').innerHTML = ''; R.camLook = 4; } // the 3D hamlet looks higher (town)
   rebuildHost() { if (this.state === 'town') this.ui.refreshTown(); }
   updateTown(dt) {
     const g = this.game;
@@ -331,7 +342,7 @@ class App {
   }
   embark(mission, contract = null) {
     if (!PUPPET.ready) return this.whenArt(() => this.embark(mission, contract));
-    if (!BAKED.ready) { BAKED.promise.then(() => this.embark(mission, contract)); return; } // the baked 2.5D models (?look=25d)
+    if (!BAKED.ready) { BAKED.promise.then(() => this.embark(mission, contract)); return; } // the baked 3D models
     const g = this.game;
     const first = g.run.tutorial && g.run.missionsDone === 0 && !g.meta.skipLessons; // the scripted first fight (Part C, step 2)
     // the first mission opens with the story, played in the body the worm just chose: overrun, saved, shown its smallness

@@ -3,6 +3,7 @@ import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
 import { LOOK25 } from './sculpt/flag.js';
+import { propMesh } from './sculpt/dress25.js';
 import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool, metalSparkFx, graspFx, hurlTrailFx, leechDropFx, leechSipFx, boilFx, stepDustFx, groundShockFx, bossAuraFx, bossDeathFx, ambientFx } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
@@ -107,7 +108,19 @@ class PropBody {
     this.kind = kind; this.scale = 0.65; this.attached = {}; this.zOff = 1.1;
     this.root = new THREE.Group();
     let mesh;
-    if (kind === 'keg') {
+    if (LOOK25) { // the sculpted keg and boulders, centred so they tumble about their middle when thrown
+      const k = kind === 'keg' ? 'keg' : 'rock' + Math.floor(Math.random() * 4);
+      mesh = new THREE.Group();
+      const m = propMesh(k); mesh.add(m);
+      if (kind === 'keg') {
+        m.scale.setScalar(2.0); m.position.y = -0.68; mesh.position.y = 0.68;
+        // the red band glows: it will go off
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 6, 28), new THREE.MeshBasicMaterial({ color: 0xff4a1a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+        band.rotation.x = Math.PI / 2; band.position.y = 0.0; mesh.add(band);
+      } else {
+        m.scale.setScalar(1.25); m.position.y = -0.45; mesh.position.y = 0.6; mesh.rotation.y = Math.random() * 6;
+      }
+    } else if (kind === 'keg') {
       mesh = inked(new THREE.CylinderGeometry(0.62, 0.55, 1.35, 14), toon(0x6a3a1a));
       for (const y of [-0.42, 0.42]) { const b2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 20), toon(0x2a2a2a)); b2.rotation.x = Math.PI / 2; b2.position.y = y; mesh.add(b2); }
       const skull = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10), toon(0xffd27a, { emissive: 0xff7a1a, emissiveIntensity: 1.2 })); skull.position.set(0, 0.05, 0.63); mesh.add(skull);
@@ -1273,7 +1286,9 @@ export class Battle {
     const geo = new THREE.DodecahedronGeometry(0.18, 0);
     const mat = toon(0x4a504c, { rimStr: 0.9 });
     for (let i = 0; i < 7; i++) {
-      const m = inked(geo, mat, true, 0.02);
+      let m;
+      if (LOOK25) { m = new THREE.Group(); const r = propMesh('rock' + (i % 4)); r.scale.setScalar(0.32); r.position.y = -0.12; m.add(r); }
+      else m = inked(geo, mat, true, 0.02);
       m.scale.setScalar(0.6 + Math.random() * 1.2);
       m.position.copy(c).add(V((Math.random() - 0.5) * 2, -1 + Math.random(), (Math.random() - 0.5) * 1.5));
       R.fx.add(m);

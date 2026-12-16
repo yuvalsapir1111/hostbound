@@ -1175,3 +1175,11 @@ body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cu
 .rescue-say.show { opacity: 1; transform: translate(-50%, -100%) scale(1); }
 .rescue-say::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: rgba(157, 255, 176, 0.55); }
 .rescue-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 44; }
+
+/* ---- the 3D hamlet (scenes.js buildTown3D): the places sit over the scene's buildings, which glow on hover ---- */
+#ui > .hamlet-wrap.h3d-wrap { background: transparent; }
+.hamlet.h3d { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; background: none; }
+.hamlet.h3d .h-eye { display: none; }
+.hamlet.h3d .hspot { opacity: 1; background: none; filter: none; border-radius: 12px; }
+.hamlet.h3d .hspot:hover { background: radial-gradient(ellipse at 50% 60%, rgba(157, 255, 176, 0.08), transparent 70%); }
+.hamlet.h3d .h-fog { opacity: 0.6; }

@@ -19,7 +19,7 @@ register('data:text/javascript,' + encodeURIComponent(`
     return next(spec, ctx);
   }`));
 
-const { KIND, WEAPON_KINDS, sculptParts, sculptWeaponGeo, sculptGear } = await import(pathToFileURL(path.join(root, 'js/sculpt/dress25.js')).href);
+const { KIND, WEAPON_KINDS, PROP_KINDS, sculptParts, sculptWeaponGeo, sculptGear, sculptProp } = await import(pathToFileURL(path.join(root, 'js/sculpt/dress25.js')).href);
 const { pack } = await import(pathToFileURL(path.join(root, 'js/sculpt/pack.js')).href);
 
 const THREE = await import(threeURL);
@@ -82,6 +82,12 @@ if (!want.length || want.includes('weapons')) {
   for (const k of WEAPON_KINDS) geo[k] = sculptWeaponGeo(k);
   slim(geo);
   save('weapons.bin', pack(geo), { file: 'weapons.bin', weapons: true });
+}
+if (!want.length || want.includes('props')) {
+  const geo = {};
+  for (const k of PROP_KINDS) geo[k] = sculptProp(k);
+  slim(geo);
+  save('props.bin', pack(geo), { file: 'props.bin', kind: 'props' });
 }
 idx.models.sort((a, b) => a.file.localeCompare(b.file));
 writeFileSync(idxPath, JSON.stringify(idx, null, 1));
