@@ -607,6 +607,8 @@ walk behind them instead of through them.
   still show only the clock icon.
 
 ## Open questions and playtests
+- **The 3-minute tutorial (planned, not built)** - the next big goal: the whole first-run tutorial in 2 to 3 minutes, teaching only three things (you are the worm; grab a foe and fling it; win, get paid, the body ages). Everything else is taught the first time it appears. The plan may simplify mechanics: grab-and-fling as one verb, more forgiving gestures, cooldowns shown by the icon only. Open decisions are listed in [tutorial-3min-plan.md](tutorial-3min-plan.md).
+
 - **The 3D update (the 2.5D remake of the in-game graphics)** - every body, weapon, prop and boss is rebuilt as a sculpted 3D model with dismemberment, in front of the painted backdrops, and this is now the game's look (December 16). Every enemy kind (militia, archer, zealot, ghoul, Templar, brute, the four bug-men) and all four bosses are sculpted; kegs and boulders too. The town painting is rebuilt as a 3D hamlet whose buildings are the click targets. Shadows, bloom, a colour grade and a closer battle camera. Painted portraits stay on cards and menus; every bought weapon and armour piece shows on the 3D host. `?look=classic` brings back the old look. See [25d-remake-plan.md](25d-remake-plan.md).
 
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect

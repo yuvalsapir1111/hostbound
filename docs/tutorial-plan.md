@@ -4,6 +4,8 @@ A step-by-step plan to replace the current first-run teaching with one built on 
 [tutorial-research.md](tutorial-research.md). Nothing here is built yet. When it is, move each part into
 [game-design.md](game-design.md) and tick it off.
 
+> **16.12:** the first-run parts of this plan are being replaced by [tutorial-3min-plan.md](tutorial-3min-plan.md) (the whole tutorial in 2 to 3 minutes). Parts D-G (later spells, unlocks, run 2) still apply.
+
 ## The one rule
 
 **A lesson never ends until the player has done the thing themselves and could see they caused it.**
