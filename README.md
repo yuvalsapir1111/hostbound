@@ -3,7 +3,7 @@
 A dark-ages roguelike for the browser (Three.js, painted cel-shaded art). You are a parasitic worm:
 possess a host, take missions for an eldritch Lord, and wager your life essence on every hunt.
 
-**Play it:** https://yuvalsapir1111.github.io/hostbound/ (Chrome or Edge, mouse, sound on)
+**Play it:** https://yuvalsapir1111.github.io/paraxitical/ (Chrome or Edge, mouse, sound on)
 
 Each run you pick a world and a vessel to possess, then work from a small hamlet. Missions come in
 Easy, Medium and Hard: harder jobs pay more essence, favour and XP, but cost your host more years.
