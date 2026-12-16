@@ -220,7 +220,8 @@ export class Battle {
   // Fights as an ally of the worm.
   spawnChampion(x = -13) {
     const d = ENEMIES.knight;
-    const look = { stats: { might: 13, vigor: 12, wits: 12, grace: 12, will: 16 }, look: 2, weapon: 'staff', gear: {}, upgrades: {} };
+    const look = { stats: { might: 13, vigor: 12, wits: 12, grace: 12, will: 16 }, look: 2, weapon: 'staff', upgrades: {},
+      gear: LOOK25 ? { head: 'thornCrown', chest: 'templarPlate', shoulders: 'spikedPauldrons', legs: 'chausses', feet: 'sabatons' } : {} }; // the sculpted saviour wears the finest the Lord can give
     const body = makeHostBody(look, this.world, this.run.parasite);
     body.inner.scale.multiplyScalar(1.3); body.scale = 1.3;
     const a = new Actor(body, { x, z: 0, facing: 1, team: 'enemy', kind: 'knight', def: d, hp: 5000, dmg: d.dmg * 3, speed: d.speed * 1.8, range: d.range, cd: d.cd, weight: 'heavy', armor: 0.4 });

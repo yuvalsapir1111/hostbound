@@ -244,22 +244,25 @@ The town already points at the newly opened building. Later runs show all three.
 **high-level caster** arrives and saves the player. The **Lord's eye floats above him**, marking him as another of
 the Lord's casters and not an enemy.
 
-**Built** - `rescueIntro` / `updateIntro` in `js/main.js`, `spawnChampion` in `js/combat.js`, `lordEye` in `js/textures.js`.
-- **Overrun (10 seconds):** the weak, bleeding host holds a ditch. Foes pour in from both sides, up to 13 at once. The
-  captions read "HOLD THE DITCH", "MORE OF THEM", "THEY KEEP COMING", then "YOUR HOST IS FALLING", and health is pinned at 14%.
-  The host can't die. Since the December 15 playtest it plays as a **story**, not a fight: black film bars with
-  "THE STORY · Long ago, in a ditch… just watch", no lesson hints, and the player's input is ignored. It ends on a
-  full screen "THAT WAS A STORY · NOW IT'S YOUR TURN". A player who dies in the first run and starts again does not
-  see it twice (`meta.introSeen`).
-- **The rescue:** a big, hooded **human caster** with a staff, glowing green, steps out beside the host. **The Lord's eye
-  floats over his head**, with a beam of light. The caption reads "ONE OF THE LORD'S OWN". He casts Vortex, Sever, Boil,
-  Puppet and Ground. The scene ends on "YOU, ONE DAY". It can still be skipped.
-- **The story, straight after, in the Lord's voice:**
-  - "HE IS MINE, AS YOU ARE MINE. A WORM, GROWN GREAT." (the rescuer was a worm too)
-  - "I AM BUILDING SOMETHING VAST. EACH GREAT ONE YOU KILL IS A STONE IN IT." (the grand plan)
-  - "SERVE ME WELL, AND I GIVE GIFTS." (boons)
-  - "FAIL ME, AND YOUR GREEN FIRE GOES OUT. FOREVER." (the doom)
-  - Then come the picture cards for the loop and the goal.
+**Remade December 16 (your brief)** - The saviour scene now happens at the **end of the first level**, not before it.
+Built in `js/rescue.js` (`rescueDue`, `startRescue`, `updateRescue`), triggered from the first fight in `js/main.js`.
+- **The first level plays normally**, with its lessons (watch, move, hold, drop, rest, clear them).
+- **The ambush:** when the last wave is out and at most one foe still stands, "AMBUSH". Ten foes far beyond the body
+  (Templars and brutes with red eyes, three times the damage) pour in from both sides: "TOO MANY". The host cannot die.
+- **The fall:** after about 7 seconds, or when health drops low, the body falls to the ground ("YOUR HOST IS FALLING").
+  The worm can do nothing, a heartbeat thuds and the screen slowly turns red. A Skip button appears.
+- **The beam:** a green beam falls from the sky beside the body, and the Lord's caster (the Lord's eye over his head)
+  descends in it. When he lands, a shockwave throws nearby foes down and the red clears: "ONE OF THE LORD'S OWN".
+- **The purge, every blow a different high gift**, each named over his head: Smite, Vortex, Sever, Boil, Puppet (a foe
+  turns on the others), Leech, Ground, then **Wrath**: every foe still standing is struck down from the sky in turn.
+- **The heal:** he walks to the fallen body, leans over it, and a green "+100 HP" rises above it. The body gets up.
+- **His words, in a speech bubble:** "YOU WILL ONE DAY BE AS STRONG AS ME, WORM." then "FOR NOW, BIDE YOUR TIME."
+- **To town:** the two walk off together, the screen fades to black, and the body arrives in the hamlet. There is no
+  results screen; the mission counts as won. In the hamlet the Lord says "SERVE ME, WORM. GROW GREAT, AS HE DID." and
+  "FAIL ME, AND YOUR GREEN FIRE GOES OUT. FOREVER.", then the usual cards follow.
+- It plays once per tutorial run (`meta.introSeen`). In the 2.5D look the saviour wears the Crown of Thorns, Templar plate,
+  spiked pauldrons, chausses and sabatons.
+- The old pre-fight version (`rescueIntro`) is removed.
 
 **Current behaviour (missions)** - Missions offered: mission 1 is a single small chapel job, Easy + Medium until mission 5, then
 Easy + Medium + Hard (`makeMissions` in `js/game.js`). Difficulty is shown as skulls, an absolute number. It already rises with the
@@ -391,7 +394,7 @@ the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard fo
 
 | Missions done | Opens | Cards and scenes |
 |---|---|---|
-| Start | (opening) | The overrun ditch, the rescuer with the Lord's eye, the Lord's story, the loop and goal cards. (No Grasp yard: the first fight teaches it.) |
+| Start | (opening) | The first fight, then the ambush, the fall and the saviour from the green beam; the Lord's words in the hamlet, the loop and goal cards. (No Grasp yard: the first fight teaches it.) |
 | 0 | Mission Board | One small, easy job. |
 | 1 | Host, Cathedral, a second poster | The payout introduces XP. |
 | 2 | Weaponsmith | WEAPONS card. The payout introduces essence. |

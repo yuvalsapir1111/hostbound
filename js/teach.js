@@ -208,7 +208,7 @@ export class Teacher {
       return;
     }
     // the yards, the story and the first fight's early beats run their own teaching
-    if (this.app.intro || this.app.training || (this.app.firstFight && this.app.firstFight.beat !== 'use')) return;
+    if (this.app.intro || this.app.rescue || this.app.training || (this.app.firstFight && this.app.firstFight.beat !== 'use')) return;
     // a gift owned but never cast: the first time a fitting foe is close, one slowed lesson (at most one per fight)
     if (this.lessonsThisFight === 0 && !this.app.firstFight && !this.game.meta.skipLessons) {
       const r = this.game.run;
