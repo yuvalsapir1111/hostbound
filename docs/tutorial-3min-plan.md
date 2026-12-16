@@ -1,6 +1,6 @@
 # PARAXITICAL: the 3-minute tutorial (plan)
 
-**Status: plan only. Nothing here is built yet.** Written 16.12, after Nadine's playtest.
+**Status: plan approved, decisions made (section 9). Not built yet.** Written 16.12, after Nadine's playtest.
 
 **Goal:** a new player goes from "Play" to "TUTORIAL COMPLETE" in **2 to 3 minutes**. They then know the 3 things that matter, and the game teaches the rest in small moments later. If a mechanic is too hard to teach in that time, we simplify the mechanic, not the teaching.
 
@@ -40,9 +40,9 @@ The following are **not taught in the tutorial**. They are taught when they firs
 - each shop, apart from one;
 - the potions, the ledger and the decree.
 
-## 3. Simplify the mechanics ("dumb it down") — pick how far
+## 3. Simplify the mechanics ("dumb it down") 
 
-These are the levers, from small to big. **I recommend A + B + C.** D is a bigger change to the game and only needed if playtests still fail.
+These are the levers, from small to big. **Chosen: A + B + C.** D is a bigger change to the game; decide on it after the first playtest.
 
 | Lever | Change | Why |
 |---|---|---|
@@ -133,9 +133,9 @@ The same toolkit for everything: slow time, a ghost trace on the right target, 2
 | Players who win their 2nd mission | 80% or more |
 | "Would you play again tomorrow?" | As good as or better than now |
 
-## 9. Decisions for Yuval
+## 9. Decisions (made by Yuval, 16.12)
 
-1. **How far to simplify:** A + B + C (recommended), or also D (click-to-cast)?
-2. **The saviour scene:** cut to about 15 s inside the tutorial (recommended), or move it entirely to the menu?
-3. **After the tutorial:** open the whole town at once with "NEW" glows (recommended), or open it over the next 2–3 missions?
-4. **Hurl as a separate gift:** fold it into Grasp (fling to throw) and turn the Hurl gift into "throw power" (recommended), or keep it as a gift you buy?
+1. **How far to simplify:** A + B + C. Grab-and-fling becomes one verb, gestures are more forgiving, and cooldowns are shown by the icon only. D (click-to-cast) is left until after the first playtest.
+2. **The saviour scene:** cut to about 15 s inside the tutorial; the full version goes to the menu as "The story".
+3. **After the tutorial:** the whole town opens at once, with "NEW" glows on places not yet used.
+4. **Hurl:** folded into Grasp (fling to throw). The Hurl gift becomes "throw power".
