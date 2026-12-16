@@ -394,6 +394,29 @@ start: the story at the first mission, the scripted first fight, the lessons and
 starts a normal run with 15 XP and turns off the slowed lessons in fights (`meta.skipLessons`). Before this, the
 tutorial played only until the first run was won or reached 6 missions, and could not be replayed.
 
+### Playtest fixes (December 16)
+
+From a playtest: players did not know the tutorial was part of their real run, did not notice practice, bought the
+wrong weapon and did not understand an old-age death. Fixed with as little new text as possible:
+
+- **The choice** now reads "HOSTBOUND · The tutorial is played inside your real run", with **Play with tutorial** and
+  **Play without tutorial**.
+- **Tutorial badge** (`tutBadge` in `js/ui.js`): a "TUTORIAL" tag in the top-left for the whole tutorial, one diamond
+  per mission (`Game.TUT_END` = 8), and a **Skip ▸** button with a Skip / Keep learning confirm
+  (`App.skipTutorial`, `Game.endTutorial(true)`). After mission 8 a full-screen **TUTORIAL COMPLETE** beat says
+  everything is open and the run goes on (`tutorialComplete`, called from `showNews`).
+- **First-run shop**: it always opens on the best buy. Every other piece and tab is blacked out and refuses clicks.
+  A glowing arrow points at the best buy, then at the buy button, and the purse lights up. After buying the close
+  button pulses. The long guide text is gone.
+- **Practice yard** (`startTraining`): the host stands still and never attacks (`battle.hostPassive`), the dummies
+  stand in fixed slots, never move or hurt, and cannot die (hp topped up). Only the gift being practised (plus Grasp
+  for Hurl and Rend) is shown and usable; the others are hidden (`.tr-off`). "PRACTICE" flashes at the start.
+- **Cooldown lesson**: the first cast that fails because the gift is recharging stops the world for 1.6 s, flashes
+  the screen red and says ON COOLDOWN with the gift's icon; the HUD icon flashes red (`cooldownLesson`). After the
+  first cast "AGAIN!" invites the mistake; when the gift is ready "NOW!" shows.
+- **Old age**: the results screen shows a red line, "☠ {host} died of old age" (or the other cause), even on a win,
+  and the Lord says "FIND A NEW BODY." in the tutorial.
+
 ### The first run, step by step (built)
 
 The first run opens one new thing per return to the hamlet. It shows a picture card for each, and points one big arrow at

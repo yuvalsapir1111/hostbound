@@ -88,25 +88,39 @@ class App {
     const b = this.battle = new Battle(g, mission);
     b.stake = 0;
     b.nextWave = () => {}; // the yard never runs out
-    b.host.dmg *= 0.1;     // the host only holds them off: the worm does the work
-    const hurt = b.hurtHost.bind(b);
-    b.hurtHost = (dmg, src) => hurt(Math.min(dmg * 0.4, Math.max(0, b.host.hp - b.host.hpMax * 0.5)), src);
+    // a yard, not a fight: the body stands still and never swings, the foes are still targets that never strike back
+    b.hostPassive = true; b.host.pos.x = -6;
+    b.hurtHost = () => {};
+    const SLOTS = [-1.5, 1, 3.5, 6, 8.5];
     const spawn0 = b.spawnEnemy.bind(b);
-    b.spawnEnemy = (...a) => { const e = spawn0(...a); e.dmg *= 0.5; return e; };
-    // long recharges are cut short here, except Grasp's: that one is the lesson
-    if (spell !== 'grasp') { const cm = b.cdMul.bind(b); b.cdMul = (id) => cm(id) * 0.35; }
+    b.spawnEnemy = (...a) => {
+      const e = spawn0(...a), taken = b.enemies.filter(o => o !== e && !o.dead).map(o => o.slot);
+      e.slot = SLOTS.find(x => !taken.includes(x)) ?? 6;
+      e.pos.x = e.slot; e.pos.z = 0; e.entering = 0; e.dummy = true; e.dmg = 0;
+      e.hpMax *= 20; e.hp = e.hpMax;
+      return e;
+    };
+    // only this gift (and what it is built on) works here
+    const allow = new Set(T.needs || [spell, ...(spell === 'hurl' || spell === 'rend' ? ['grasp'] : [])]);
+    const has0 = b.has.bind(b); b.has = (id) => allow.has(id) && has0(id);
+    // the first recharge is met at full length (the cooldown lesson), then cut short, except Grasp's
+    const cm = b.cdMul.bind(b); b.cdMul = (id) => cm(id) * (spell !== 'grasp' && this.training?.cdTaught ? 0.35 : 1);
     this.ui.battleHUD(b);
+    document.body.classList.add('practice');
+    for (const el of document.querySelectorAll('[id^="sp-"]')) if (!allow.has(el.id.slice(3))) el.classList.add('tr-off');
     document.getElementById('wpips')?.replaceChildren();
     this.setMusic('battle');
     this.training = { spell, T, n: 0, t: 0, quietT: 0, spawnT: 0, done, laterShown: false, wait: false, ended: false };
     this.ui.trainingBar(spell, 0, T.goal);
     this.ui.act('trainLater', () => this.endTraining(false));
-    T.foes.forEach((type, i) => b.spawnQueue.push({ t: 0.4 + i * 0.5, type, side: 1 }));
-    setTimeout(() => { if (this.training?.spell === spell) this.ui.lordSay(T.say); }, 700);
+    T.foes.forEach((type, i) => b.spawnQueue.push({ t: 0.2 + i * 0.15, type, side: 1 }));
+    this.ui.waveText('PRACTICE');
+    setTimeout(() => { if (this.training?.spell === spell) this.ui.lordSay(T.say); }, 1200);
   }
   updateTraining(dt) {
     const tr = this.training, b = this.battle; if (!tr || !b || tr.ended) return;
     tr.t += dt; tr.quietT += dt;
+    for (const e of b.enemies) if (e.dummy && !e.dead) e.hp = e.hpMax; // targets don't wear down
     // keep the yard stocked: whoever is missing walks back in
     const alive = b.enemies.filter(e => !e.dead && !(e.ally > 0));
     if ((tr.spawnT -= dt) <= 0 && alive.length + b.spawnQueue.length < tr.T.foes.length) {
@@ -134,7 +148,7 @@ class App {
     const near = alive.some(e => Math.abs(e.pos.x - b.host.pos.x) < 12);
     if (near && !tr.wait && !this.ui.hintFor && tr.quietT > (tr.n ? 6 : 1.2) && b.ready(tr.spell, true)) { tr.quietT = 0; this.ui.tutorialHint(tr.spell); }
     // after a recharge lesson, say clearly when the gift is ready again
-    if (tr.wait && b.ready(tr.spell, true)) { tr.wait = false; this.ui.hint('<b>NOW!</b> It is ready again.', 2.5); }
+    if (tr.wait && b.ready(tr.spell, true)) { tr.wait = false; this.ui.waveText('NOW!'); this.ui.shine('#sp-' + tr.spell); }
     // the way out is offered, never led with
     if (!tr.laterShown && tr.t > 25) { tr.laterShown = true; this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, true); }
   }
@@ -151,20 +165,21 @@ class App {
       this.ui.waveText('LEARNED');
       SFX.victory();
       setTimeout(() => this.endTraining(true), 2200);
-    } else if (tr.n === 1 && tr.spell === 'grasp') {
+    } else if (tr.n === 1 && !tr.cdTaught) {
       // the recharge lesson: ask for another cast at once, so the wait is met here and not in a real fight
-      setTimeout(() => { if (this.training === tr && !tr.ended) this.ui.hint('<b>AGAIN!</b> Grab another one, right now.', 4); }, 900);
+      setTimeout(() => { if (this.training === tr && !tr.ended) this.ui.waveText('AGAIN!'); }, 700);
     }
   }
   trainingFizzle(id) {
     const tr = this.training; if (!tr || tr.ended || id !== tr.spell) return;
     tr.wait = true; tr.quietT = 0;
     this.ui.clearGhost();
-    this.ui.hint('<b>WAIT</b> Every gift must rest after it is used. Watch its icon fill up.', 999);
+    if (!tr.cdTaught) { tr.cdTaught = true; this.freezeT = 1.6; this.ui.cooldownLesson(id); } // the world stops, flashes red: ON COOLDOWN
   }
   endTraining(passed) {
     const tr = this.training, b = this.battle; if (!tr) return;
     this.training = null;
+    document.body.classList.remove('practice');
     this.ui.trainingBarRemove();
     this.ui.clearHint();
     if (b) { b.dispose(); this.battle = null; }
@@ -309,7 +324,9 @@ class App {
     if (g.towerOpen() && !seen.town_tower) { seen.town_tower = true; cards.push('tower'); g.saveMeta(); } // the Tower opens: show how it works once
     const toasts = news.filter(n => n.toast).map(n => n.toast);
     if (toasts.length && !r.tutorial) setTimeout(() => this.ui.toast(toasts.join(' · '), 4200), 600); // the first run shows, it doesn't tell
-    const showCards = () => { if (cards.length) this.ui.teachCards(cards, () => this.maybeTrain()); else this.maybeTrain(); };
+    // the last lesson is behind you: say so, open everything, give the hamlet its full names back
+    const after = () => { if (r.tutorial && r.missionsDone >= Game.TUT_END) { g.endTutorial(); this.ui.tutorialComplete(() => { this.ui.town(); this.maybeTrain(); }); } else this.maybeTrain(); };
+    const showCards = () => { if (cards.length) this.ui.teachCards(cards, after); else after(); };
     const boons = () => this.ui.boonChoice(showCards); // the Lord's gifts come before any lesson
     if (lines.length) this.ui.lordSpeech(lines, boons); else boons();
   }
@@ -322,6 +339,13 @@ class App {
     if (this.refreshT > 0.5) { this.refreshT = 0; this.ui.refreshTown(); }
   }
 
+  // the badge's Skip: the run goes on as it is, every place opens, no more lessons or practice
+  skipTutorial() {
+    this.game.endTutorial(true);
+    if (this.training) this.endTraining(false);
+    else if (this.state === 'town') this.ui.town();
+    this.ui.toast('Tutorial skipped. Everything is open.', 3000);
+  }
   leaveHost() {
     const g = this.game;
     const refund = g.leaveHost();
@@ -440,6 +464,7 @@ class App {
   }
   updateBattle(dt) {
     const b = this.battle;
+    if (this.freezeT > 0) { this.freezeT -= dt; return; } // a lesson stops the world for a moment
     b.update(dt);
     if (this.firstFight) this.updateFirstFight(dt);
     this.teach.update(dt);
@@ -477,7 +502,7 @@ class App {
       if (rep.runEnd) return this.endRun(rep.runEnd);
       if (rep.hostDied) {
         const cause = { battle: 'FELL IN BATTLE', age: 'DIED OF OLD AGE', wither: 'WITHERED AROUND YOU', plague: 'DIED OF THE PLAGUE', heart: 'DIED WHEN ITS HEART BURST' }[rep.cause] || 'DIED';
-        this.ui.clear(); this.ui.lordSpeech(g.run.tutorial ? ['NEW BODY.'] : [`${hostName.toUpperCase()} ${cause}.`, pick(LORD.hostDied)], () => this.chart());
+        this.ui.clear(); this.ui.lordSpeech([`${hostName.toUpperCase()} ${cause}.`, g.run.tutorial ? 'FIND A NEW BODY.' : pick(LORD.hostDied)], () => this.chart());
       }
       else this.town();
     };
@@ -539,6 +564,7 @@ class App {
     updateCamera(dt);
     render();
     this.ui.drawTrails(dt);
+    this.ui.tutBadge(this.state !== 'title' && !this.rescue && !this.firstFight);
   }
 
   // ---------- input ----------

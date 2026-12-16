@@ -666,6 +666,14 @@ export class Game {
     const at = Game.TUT_OPEN[id];
     return at == null || r.missionsDone >= at;
   }
+  // the tutorial lasts this many missions (one pip each on the badge); then it says it is over
+  static TUT_END = 8;
+  endTutorial(skipped = false) {
+    const r = this.run; if (!r) return;
+    r.tutorial = false; r.tutSkipped = skipped;
+    this.meta.tutorialDone = true; if (skipped) this.meta.skipLessons = true;
+    this.saveMeta(); this.saveRun();
+  }
   // newly opened things are pointed at until the player has used them once
   needsCoach(id) { const r = this.run; return !!r?.tutorial && this.isOpen(id) && !(r.tut && r.tut[id]); }
   touch(id) {

@@ -391,6 +391,7 @@ export class Battle {
     if (this.hostCast > 0) this.hostCast -= dt;
     if (this.cls === "pilgrim" && h.hp < h.hpMax) h.hp = Math.min(h.hpMax, h.hp + h.hpMax * 0.008 * dt);
     if (h.stun > 0) { h.stun -= dt; h.mode = 'stun'; return; }
+    if (this.hostPassive) { h.mode = this.grab || this.hostCast > 0 ? 'grip' : 'idle'; h.facing = 1; h.target = null; return; } // the practice yard: only the worm works
     if (h.pull) { // dragged by a hook
       h.pull.t -= dt;
       h.pos.x += (h.pull.x - h.pos.x) * Math.min(1, dt * 6);
@@ -507,6 +508,7 @@ export class Battle {
     if (e.getup > 0) { e.getup -= dt; e.fall = Math.max(0, e.fall - dt * 3); e.mode = 'stun'; return; }
     e.fall = Math.max(0, e.fall - dt * 4);
     if (e.stun > 0) { e.stun -= dt; e.mode = 'stun'; return; }
+    if (e.dummy && !(e.ally > 0)) { e.mode = 'idle'; e.facing = Math.sign(this.host.pos.x - e.pos.x) || -1; return; } // a practice target: it just stands there
     if (e.boss) { this.updateBoss(e, dt); if (e.dead || e.bossBusy || e.eating || e.skipAI) { e.skipAI = false; return; } }
 
     // spikes field damages walkers

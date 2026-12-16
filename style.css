@@ -1183,3 +1183,35 @@ body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cu
 .hamlet.h3d .hspot { opacity: 1; background: none; filter: none; border-radius: 12px; }
 .hamlet.h3d .hspot:hover { background: radial-gradient(ellipse at 50% 60%, rgba(157, 255, 176, 0.08), transparent 70%); }
 .hamlet.h3d .h-fog { opacity: 0.6; }
+
+/* ---- playtest fixes: practice yard, cooldown lesson, tutorial badge, first-run shop ---- */
+body.practice [id^="sp-"].tr-off { display: none !important; }
+.cd-lesson { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: radial-gradient(ellipse at center, rgba(180, 20, 20, 0.25), rgba(150, 0, 0, 0.75)); animation: cdlFlash 1.7s ease-out both; }
+.cd-lesson .cdl-ic { width: 110px; height: 110px; color: #ff6a5a; filter: drop-shadow(0 0 18px #ff2a1a); animation: spShake 0.4s 2; }
+.cd-lesson .cdl-ic svg { width: 100%; height: 100%; }
+.cd-lesson .cdl-t { font-family: var(--f-head); font-size: 64px; letter-spacing: 0.12em; color: #fff0ea; text-shadow: 0 0 18px #ff2a1a, 0 3px 0 #400; }
+@keyframes cdlFlash { 0% { opacity: 0; } 6% { opacity: 1; } 14% { opacity: 0.55; } 22% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+[id^="sp-"].cd-red { animation: cdRed 0.4s ease-in-out 8 alternate; }
+@keyframes cdRed { from { filter: none; } to { filter: drop-shadow(0 0 14px #ff2a1a) brightness(1.4) sepia(1) hue-rotate(-40deg) saturate(4); } }
+#tut-badge { position: fixed; left: 14px; top: 112px; z-index: 35; display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px;
+  background: rgba(6, 8, 7, 0.82); border: 1px solid var(--gold); border-radius: 4px; font-family: var(--f-head); font-size: 13px; letter-spacing: 0.14em; color: var(--gold2); }
+#tut-badge .tbp { display: flex; gap: 3px; }
+#tut-badge .tbp i { width: 9px; height: 9px; border: 1px solid var(--gold); transform: rotate(45deg); }
+#tut-badge .tbp i.on { background: var(--glow); border-color: var(--glow); box-shadow: 0 0 6px var(--glow); }
+#tut-badge .tb-skip { background: none; border: 1px solid #5a5040; color: var(--bone2); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; letter-spacing: 0.1em; }
+#tut-badge .tb-skip:hover { color: #fff; border-color: var(--gold2); }
+.tut-skip-ask { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); }
+.tut-skip-ask .tsa { padding: 22px 30px; text-align: center; background: #120f0c; }
+.tut-skip-ask .tsa-t { font-family: var(--f-head); font-size: 22px; margin-bottom: 14px; color: var(--gold2); }
+.tut-skip-ask .tc-btns { display: flex; gap: 10px; justify-content: center; }
+.mk-card.locked, .mk-tab.locked { filter: brightness(0.25) grayscale(1); cursor: not-allowed; }
+.mk-card.locked:hover { transform: none; }
+.mk-card, .mk-buy { position: relative; }
+.tut-arrow { position: absolute; left: 50%; top: -46px; width: 0; height: 0; margin-left: -16px; border: 16px solid transparent; border-top: 26px solid var(--glow); border-bottom: 0;
+  filter: drop-shadow(0 0 10px var(--glow)); animation: tutArrow 0.7s ease-in-out infinite alternate; pointer-events: none; z-index: 5; }
+@keyframes tutArrow { from { transform: translateY(-6px); } to { transform: translateY(4px); } }
+.purse-hl { box-shadow: 0 0 0 2px var(--glow), 0 0 18px var(--glow); border-radius: 4px; padding: 2px 8px; animation: coachBob 0.8s ease-in-out infinite alternate; }
+.mk-buy.buy-hl { box-shadow: 0 0 0 2px var(--glow), 0 0 20px var(--glow); }
+.r-died { margin: 6px 0 2px; font-family: var(--f-head); font-size: 22px; letter-spacing: 0.06em; color: #e06a5a; text-shadow: 0 0 10px rgba(224, 60, 40, 0.5); }
+.mk-card.shake, .mk-tab.shake { animation: spShake 0.4s; }

@@ -1,5 +1,5 @@
 // HOSTBOUND — all screens and the battle HUD (DOM over the WebGL canvas).
-import { statEstimate } from "./game.js";
+import { statEstimate, Game } from "./game.js";
 import { TUNE, RULES, WORLDS, STAT_KEYS, STAT_NAMES, STAT_DESC, TRAITS, SPELLS, SPELL_ORDER, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, LORD, MISSION_TYPES, BOSSES, ATTRS, SKILL_TREE } from './data.js';
 import { spellScene, lessonScene } from './spellscenes.js';
 import { SPELL_ICON, eyeSVG, planetSVG, posterPic, advisorFace, vinesSVG, spiresSVG, parasiteSVG, WHISPER_ICON } from './icons.js';
@@ -272,9 +272,9 @@ export class UI {
   tutorialChoice(done) {
     this.clear();
     SFX.lord();
-    this.over.innerHTML = `<div class="lord tut-choice"><div class="yt-k">A new run</div><div class="yt-t">THE TUTORIAL</div>
-      <div class="yt-s">The story, the first fight and the lessons, from the start.</div>
-      <div class="tc-btns"><button class="btn big green" data-act="tutPlay">▶ Play the tutorial</button><button class="btn" data-act="tutSkip">Skip tutorial</button></div></div>`;
+    this.over.innerHTML = `<div class="lord tut-choice"><div class="yt-k">A new run</div><div class="yt-t">HOSTBOUND</div>
+      <div class="yt-s">The tutorial is played inside your real run.</div>
+      <div class="tc-btns"><button class="btn big green" data-act="tutPlay">▶ Play with tutorial</button><button class="btn" data-act="tutSkip">Play without tutorial</button></div></div>`;
     this.act('tutPlay', () => { this.over.innerHTML = ''; done(true); });
     this.act('tutSkip', () => { this.over.innerHTML = ''; done(false); });
   }
@@ -764,8 +764,9 @@ export class UI {
       && (GEAR[id].slot === 'potion' || (GEAR[g.gearOf(h)[GEAR[id].slot]]?.cost || 0) < GEAR[id].cost))
       .sort((a, b) => GEAR[b].cost - GEAR[a].cost)[0] || null;
     if (tut && !rec) g.touch(seller); // nothing affordable: don't keep pointing here
-    if (rec && !this.marketSlot[seller]) { slot = GEAR[rec].slot; sel = rec; }
-    let bought = false;
+    if (rec) { slot = GEAR[rec].slot; sel = rec; } // first run: the shop opens on the best buy, the rest is locked
+    let bought = false, picked = false;
+    const locked = (id) => tut && rec && !bought && id !== rec;
     const marks = (it) => Object.entries(it.stats).map(([k, v]) => `<span class="mk-mark ${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'} ${GEAR_WORDS[k] || k}</span>`).join('') || '<span class="mk-mark">Nothing special</span>';
     const state = (id) => {
       const it = GEAR[id], worn = g.gearOf(h)[it.slot] === id;
@@ -780,12 +781,10 @@ export class UI {
       const st = it && state(sel);
       const btn = !it ? '' : st === 'worn' ? '<div class="mk-own">Worn</div>' : st === 'drunk' ? '<div class="mk-own">Drunk · lasts one mission</div>' : st === 'cured' ? '<div class="mk-own">Cured</div>'
         : `<button class="btn green mk-buy" data-act="mbuy" data-arg="${sel}" ${r.le < it.cost ? 'disabled' : ''}>${it.slot === 'potion' ? 'Buy & drink' : 'Buy & wear'} · <span class="flame"></span> ${it.cost}</button>${r.le < it.cost ? '<div class="sneed">Not enough essence</div>' : ''}`;
-      const tabs = slots.length < 2 ? '' : slots.map(([s, name]) => `<button class="mk-tab ${s === slot ? 'on' : ''} ${rec && !bought && GEAR[rec].slot === s ? 'rec' : ''}" data-act="mslot" data-arg="${s}">${name}</button>`).join('');
+      const tabs = slots.length < 2 ? '' : slots.map(([s, name]) => `<button class="mk-tab ${s === slot ? 'on' : ''} ${rec && !bought && GEAR[rec].slot === s ? 'rec' : ''} ${rec && !bought && GEAR[rec].slot !== s ? 'locked' : ''}" data-act="mslot" data-arg="${s}">${name}</button>`).join('');
       // first run: one line telling the player what to do here
-      const guide = !tut ? '' : bought ? `<div class="mk-guide done">Bought and worn. <b>Close the shop</b>: the arrow shows what to do next.</div>`
-        : rec ? `<div class="mk-guide">You have <b>${Math.round(r.le)}</b> essence. The piece marked <b>BEST BUY</b> is the strongest you can afford. Gear is lost when this body dies, so buy what helps now.</div>`
-        : `<div class="mk-guide">Nothing here you can afford yet. Win missions for essence, then come back.</div>`;
-      const cards = list.map(id => { const x = GEAR[id], s2 = state(id); return `<div class="mk-card ${id === sel ? 'sel' : ''} ${s2 ? 'own' : ''} ${id === rec && !bought ? 'rec' : ''}" data-act="mpick" data-arg="${id}">${id === rec && !bought ? '<div class="mk-rec">Best buy</div>' : ''}${itemSVG(id)}<div class="mk-n">${esc(x.name)}</div><div class="mk-c">${s2 ? (s2 === 'worn' ? 'worn' : s2) : x.cost ? `<span class="flame"></span> ${x.cost}` : 'free'}</div></div>`; }).join('');
+      const guide = !tut ? '' : bought ? `<div class="mk-guide done">✓ Worn</div>` : rec ? '' : `<div class="mk-guide">Not enough essence yet.</div>`;
+      const cards = list.map(id => { const x = GEAR[id], s2 = state(id); return `<div class="mk-card ${id === sel ? 'sel' : ''} ${s2 ? 'own' : ''} ${id === rec && !bought ? 'rec' : ''} ${locked(id) ? 'locked' : ''}" data-act="mpick" data-arg="${id}">${id === rec && !bought ? '<div class="mk-rec">Best buy</div>' : ''}${itemSVG(id)}<div class="mk-n">${esc(x.name)}</div><div class="mk-c">${s2 ? (s2 === 'worn' ? 'worn' : s2) : x.cost ? `<span class="flame"></span> ${x.cost}` : 'free'}</div></div>`; }).join('');
       this.panel(`<h2>${S.name}</h2><div class="sub">${S.sub} <b>${esc(h.name)}</b>. ${seller === 'apothecary' ? 'One draught lasts one mission.' : 'It rots with this body.'} <span class="gcost"><span class="flame"></span> ${Math.round(r.le)}</span></div>
         ${guide}<div class="market ${tabs ? '' : 'one'}">${tabs ? `<div class="mk-tabs">${tabs}</div>` : ''}
           <div class="mk-goods">${cards}</div>
@@ -793,9 +792,17 @@ export class UI {
             ${it ? `<div class="mk-name">${esc(it.name)}</div><div class="mk-desc">${esc(it.desc)}</div><div class="mk-marks">${marks(it)}</div>${btn}` : ''}</div></div>`);
       // the host itself, alive at the counter, in the picked piece (the same body as in battle)
       showHost(document.querySelector('.mk-doll'), h, w, r.parasite, wear, { slot: it?.slot });
+      // first run: a glowing arrow on the best buy, then on the buy button, and the purse lights up
+      if (tut && rec && !bought) {
+        const tgt = picked ? document.querySelector('.mk-buy') : document.querySelector(`.mk-card[data-arg="${rec}"]`);
+        tgt?.insertAdjacentHTML('beforeend', '<i class="tut-arrow"></i>');
+        if (picked) { document.querySelector('.panel .gcost')?.classList.add('purse-hl'); document.querySelector('.mk-buy')?.classList.add('buy-hl'); }
+      }
+      if (tut && bought) document.querySelector('.panel .btn.close')?.classList.add('nudge');
     };
-    this.act('mslot', (s) => { slot = this.marketSlot[seller] = s; sel = null; draw(); });
-    this.act('mpick', (id) => { sel = id; draw(); });
+    const no = (q) => { SFX.deny(); const el = document.querySelector(q); el?.classList.remove('shake'); void el?.offsetWidth; el?.classList.add('shake'); };
+    this.act('mslot', (s) => { if (tut && rec && !bought && GEAR[rec].slot !== s) return no(`.mk-tab[data-arg="${s}"]`); slot = this.marketSlot[seller] = s; sel = null; draw(); });
+    this.act('mpick', (id) => { if (locked(id)) return no(`.mk-card[data-arg="${id}"]`); if (id === rec) picked = true; sel = id; draw(); });
     this.act('mbuy', (id) => { if (g.buyGear(id)) { SFX.coin(); SFX.thunk?.(); g.touch(seller); bought = true; this.app.rebuildHost(); draw(); this.refreshTown(); this.shine(`[data-act=mpick][data-arg="${id}"]`); } else SFX.deny(); });
     draw();
   }
@@ -1179,6 +1186,41 @@ export class UI {
     const sp = $('#sp-' + id); if (sp) { sp.classList.remove('shake'); void sp.offsetWidth; sp.classList.add('shake'); }
     this.app.trainingFizzle?.(id);
   }
+  // the cooldown lesson: the world stops, the screen flashes red, the gift's icon burns: ON COOLDOWN
+  cooldownLesson(id) {
+    SFX.fizzle(); SFX.deny();
+    const el = document.createElement('div'); el.className = 'cd-lesson';
+    el.innerHTML = `<div class="cdl-ic">${SPELL_ICON[id] || ''}</div><div class="cdl-t">ON COOLDOWN</div>`;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
+    const sp = $('#sp-' + id); if (sp) { sp.classList.remove('cd-red'); void sp.offsetWidth; sp.classList.add('cd-red'); setTimeout(() => sp.classList.remove('cd-red'), 3200); }
+  }
+  // the tutorial badge: in a corner for the whole tutorial run, one pip per mission, and a way out
+  tutBadge(on) {
+    const r = this.game.run, want = on && !!r?.tutorial;
+    let el = document.getElementById('tut-badge');
+    if (!want) { el?.remove(); return; }
+    const N = Game.TUT_END, key = String(r.missionsDone);
+    if (el && el.dataset.k === key) return;
+    if (!el) {
+      el = document.createElement('div'); el.id = 'tut-badge'; document.body.appendChild(el);
+      el.addEventListener('click', (e) => { if (e.target.closest('.tb-skip')) this.confirmSkipTutorial(); });
+    }
+    el.dataset.k = key;
+    el.innerHTML = `<b>TUTORIAL</b><span class="tbp">${Array.from({ length: N }, (_, i) => `<i class="${i < r.missionsDone ? 'on' : ''}"></i>`).join('')}</span><button class="tb-skip">Skip ▸</button>`;
+  }
+  confirmSkipTutorial() {
+    if (document.querySelector('.tut-skip-ask')) return;
+    const el = document.createElement('div'); el.className = 'tut-skip-ask';
+    el.innerHTML = `<div class="tsa frame"><div class="tsa-t">Skip the tutorial?</div><div class="tc-btns"><button class="btn green" data-k="y">Skip</button><button class="btn" data-k="n">Keep learning</button></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => { const k = e.target.closest('button')?.dataset.k; if (!k && e.target !== el) return; el.remove(); if (k === 'y') this.app.skipTutorial(); });
+  }
+  // the tutorial is over: a full-screen beat, then the run simply goes on
+  tutorialComplete(done) {
+    SFX.lord();
+    this.over.innerHTML = `<div class="lord your-turn tut-done" data-act="tdNext"><div class="yt-k">Tutorial</div><div class="yt-t">COMPLETE</div><div class="yt-s">Everything is open. Your run goes on.</div><div class="lord-hint">${TAP}</div></div>`;
+    this.act('tdNext', () => { this.over.innerHTML = ''; done && done(); });
+  }
   // the practice yard's progress: the gift, one pip per clean cast, and (after a while) a quiet way out
   trainingBar(spell, n, goal, later = false) {
     let el = $('#train-bar');
@@ -1292,6 +1334,7 @@ export class UI {
       <div class="po-eye">${eyeSVG(1, won ? '#7fbf8a' : '#c43a3a')}</div>
       <h1>${head}</h1>
       <div class="rs">${esc(m.title)} — <i>${sub}</i></div>
+      ${rep.hostDied ? `<div class="r-died">☠ ${esc(rep.hostName || 'Your host')} ${{ battle: 'fell in battle', age: 'died of old age', wither: 'withered away', plague: 'died of the plague', heart: 'died: the heart burst' }[rep.cause] || 'died'}</div>` : ''}
       ${stake ? `<div class="po-table">
         <div class="po-stake"><div class="chips">${Array.from({ length: chips }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div><div class="po-lbl">Staked</div><div class="po-num">${stake}</div></div>
         <div class="po-reel"><div class="po-win"><div class="po-strip">${strip.map(s => `<div>${s}</div>`).join('')}</div></div><div class="po-lbl">The Lord's ${won ? 'favour' : 'judgement'}</div></div>
