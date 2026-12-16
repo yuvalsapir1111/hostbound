@@ -1,6 +1,7 @@
 // HOSTBOUND — rendering core: cel shader, ink outlines, side camera, picking helpers.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LOOK25 } from './sculpt/flag.js';
 
 export const R = {
   renderer: null, scene: null, camera: null, clock: null,
@@ -120,6 +121,13 @@ export function initRenderer(canvas) {
   key.position.set(-14, 22, 18);
   scene.add(key);
   R.keyLight = key;
+  if (LOOK25) { // the sculpted look: real shadows, a key light nearer the camera, bloom and a grade (js/sculpt/post.js)
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    key.position.set(-6, 22, 26); key.castShadow = true;
+    const sc = key.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 16; sc.bottom = -16; sc.near = 5; sc.far = 90;
+    key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+    import('./sculpt/post.js').then(m => { R.composer = m.makeComposer(renderer, scene, camera); resize(); });
+  }
   R.spellLight = new THREE.PointLight(0x7fbf8a, 0, 22, 1.4);
   R.spellLight.position.set(0, 4, 4);
   scene.add(R.spellLight);
@@ -135,6 +143,7 @@ export function initRenderer(canvas) {
 export function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   R.renderer.setSize(w, h, false);
+  R.composer?.setSize(w, h);
   R.camera.aspect = w / h;
   const targetWidth = 38, dist = 44;
   const vFov = 2 * Math.atan((targetWidth / R.camera.aspect) / 2 / dist) * 180 / Math.PI;
@@ -178,7 +187,10 @@ export function pxPerUnit() {
 export function tick(t, dt) {
   for (const a of R.animated) a(t, dt);
 }
-export function render() { R.renderer.render(R.scene, R.camera); }
+export function render() {
+  if (R.composer) { R.composer.grade.uniforms.uTime.value = performance.now() * 0.001 % 10; R.composer.render(); }
+  else R.renderer.render(R.scene, R.camera);
+}
 
 export function mulberry(a) {
   return function () {

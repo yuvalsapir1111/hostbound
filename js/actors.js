@@ -8,6 +8,7 @@ import { dressBody, PUPPET } from './puppet.js';
 import { dressBug, BUG_TINT } from './bugs.js';
 import { dressPuppetGear } from './gearlook.js';
 import { dressHostFrames, animateFrames } from './hostart.js';
+import { dress25, has25, stump25 } from './sculpt/dress25.js';
 
 const G = {};
 function geos() {
@@ -326,11 +327,17 @@ export class Body {
     if (name === 'torso') { this.attached.head = this.attached.head && true; this.attached.armL = false; this.attached.armR = false; }
     const parent = part.parent;
     // stump on the body
-    const stump = mesh(G.stump, G.meat, 0.2, 1, 0.2, part.position.x, part.position.y, part.position.z, false);
-    if (name.startsWith('arm')) stump.rotation.z = Math.PI / 2;
-    parent.add(stump);
-    // cap on the part
-    part.add(mesh(G.stump, G.meat, 0.18, 1, 0.18, 0, 0, 0, false));
+    let stump;
+    if (this.sculpted) { // sculpted bodies: a meat-and-bone cap on each side of the cut
+      stump = stump25(this, name, false); stump.position.copy(part.position); parent.add(stump);
+      part.add(stump25(this, name, true));
+    } else {
+      stump = mesh(G.stump, G.meat, 0.2, 1, 0.2, part.position.x, part.position.y, part.position.z, false);
+      if (name.startsWith('arm')) stump.rotation.z = Math.PI / 2;
+      parent.add(stump);
+      // cap on the part
+      part.add(mesh(G.stump, G.meat, 0.18, 1, 0.18, 0, 0, 0, false));
+    }
     const wp = new THREE.Vector3(); part.getWorldPosition(wp);
     const v = vel.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 3, (Math.random() - 0.5) * 2));
     addGib(part, v, new THREE.Vector3((Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin), name === 'torso' ? 0.35 * this.scale : 0.18 * this.scale, 2.0);
@@ -553,7 +560,7 @@ export function makeEnemyBody(type, world, extra = {}) {
   }
   if (BUG_TINT[type] && !PUPPET.has(type)) o.tint = BUG_TINT[type];
   const body = new Body({ ...o, ...extra });
-  dressBody(body, type);
+  if (!dress25(body, type, { weapon: body.o.weapon, shield: body.o.shield })) dressBody(body, type); // 2.5D sculpts behind ?look=25d
   if (BUG_TINT[type]) dressBug(body, type, PUPPET.has(type));
   return body;
 }
@@ -571,7 +578,8 @@ export function makeHostBody(host, world, parasite) {
     parasite,
   });
   // frame-by-frame painting when the art exists (docs/host-art-spec.md), otherwise the cut-out puppet
-  if (dressHostFrames(b, host)) { const an = b.animate.bind(b); b.animate = (dt, st) => { an(dt, st); animateFrames(b, dt, st); }; }
+  if (has25('host')) dress25(b, 'host', { weapon: host.weapon });
+  else if (dressHostFrames(b, host)) { const an = b.animate.bind(b); b.animate = (dt, st) => { an(dt, st); animateFrames(b, dt, st); }; }
   else { dressBody(b, 'host'); dressPuppetGear(b, host); }
   return b;
 }
@@ -628,6 +636,10 @@ export function makeBossBody(id, world) {
     b.setEyes('red');
   }
   b.boss = true;
-  dressBody(b, id);
+  if (has25(id)) { // the sculpt carries its own props: hide everything the build added but the parasite
+    const keep = new Set(); b.wormTail?.traverse(o => keep.add(o));
+    b.inner.traverse(o => { if (o.isMesh && !keep.has(o)) o.visible = false; });
+    dress25(b, id, { boss: true });
+  } else dressBody(b, id);
   return b;
 }

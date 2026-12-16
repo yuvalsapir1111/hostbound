@@ -14,7 +14,9 @@ def fp(path):
         return hashlib.sha1(f.read()).hexdigest()[:10]
 
 def main():
-    js = sorted(f for f in os.listdir(os.path.join(ROOT, 'js')) if f.endswith('.js'))
+    # every module under js/, sub-folders included (js/sculpt/...), as paths relative to js/
+    js = sorted(os.path.relpath(os.path.join(d, f), os.path.join(ROOT, 'js')).replace(os.sep, '/')
+                for d, _, fs in os.walk(os.path.join(ROOT, 'js')) for f in fs if f.endswith('.js'))
     imports = {
         'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
         'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/',

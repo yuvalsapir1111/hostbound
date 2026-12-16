@@ -264,7 +264,7 @@ function floor(p, w = 160, tint = 1) {
   const t = cobbles().clone(); t.needsUpdate = true; t.repeat.set(w / 6, 30 / 6);
   const fm = toon(new THREE.Color(p.ground).multiplyScalar(1.7 * tint), { map: t, rimStr: 0.05 });
   const f = new THREE.Mesh(new THREE.BoxGeometry(w, 2, 40), fm);
-  f.position.set(0, -1, -6);
+  f.position.set(0, -1, -6); f.receiveShadow = true;
   R.world.add(f);
   // wet sheen: a few long translucent streaks catching the window light
   const sheenMat = new THREE.MeshBasicMaterial({ color: p.accent, transparent: true, opacity: 0.08, depthWrite: false, blending: THREE.AdditiveBlending });

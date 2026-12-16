@@ -550,7 +550,7 @@ walk behind them instead of through them.
   still show only the clock icon.
 
 ## Open questions and playtests
-- **2.5D remake of the in-game graphics** - every body, weapon, prop and boss rebuilt as sculpted 3D models with dismemberment, in front of the painted backdrops. A sample is waiting for approval: see [25d-remake-plan.md](25d-remake-plan.md).
+- **2.5D remake of the in-game graphics** - every body, weapon, prop and boss rebuilt as sculpted 3D models with dismemberment, in front of the painted backdrops. The sample was approved on December 16. The first models now play in real fights behind `?look=25d` (host, militia, Templar, ghoul, brute, Bell Abbot), with shadows, bloom, a colour grade and a closer camera. Painted portraits stay on cards and menus; every bought weapon and armour piece must show on the 3D host; the new town painting will be rebuilt as a 3D town. See [25d-remake-plan.md](25d-remake-plan.md).
 
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
   on different enemies.

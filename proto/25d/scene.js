@@ -1,8 +1,8 @@
 // HOSTBOUND 2.5D prototype — sample scenes. ?view=battle | boss | lineup
 import * as THREE from 'three';
-import { CAST, PROPS, abbotFlames, glowSprite } from './models.js';
-import { sculptMat, U } from './look.js';
-import { fbm } from './sdf.js';
+import { CAST, PROPS, abbotFlames, glowSprite } from '../../js/sculpt/models.js';
+import { sculptMat, U } from '../../js/sculpt/look.js';
+import { fbm } from '../../js/sculpt/sdf.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';

@@ -2,6 +2,7 @@
 import { nearMiss } from './teach.js';
 import * as THREE from 'three';
 import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
+import { LOOK25 } from './sculpt/flag.js';
 import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool, metalSparkFx, graspFx, hurlTrailFx, leechDropFx, leechSipFx, boilFx, stepDustFx, groundShockFx, bossAuraFx, bossDeathFx, ambientFx } from './fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
 import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
@@ -359,7 +360,7 @@ export class Battle {
 
     // camera follows the action loosely
     const focusX = this.host.dead ? this.host.pos.x : this.host.pos.x * 0.45 + (this.grab ? this.grab.actors[0].pos.x * 0.25 : 0);
-    R.camTargetX = clamp(focusX, -4, 4);
+    R.camTargetX = LOOK25 ? clamp(this.host.dead ? focusX : focusX * 1.35, -7, 7) : clamp(focusX, -4, 4); // the closer 2.5D camera follows further
 
     // animate all bodies and sync roots
     this.animateActor(this.host, dt);

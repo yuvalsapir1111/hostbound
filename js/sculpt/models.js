@@ -169,6 +169,25 @@ function weapon(kind) {
       .add({ t: 'ell', at: [0.75, 0, 0], r: [0.14, 0.12, 0.12], c: C.bronze, pat: 'metal', k: 0.02 })
       .add({ t: 'tor', at: [0.66, 0, 0], R: 0.1, r: 0.016, c: C.bronze, pat: 'metal', k: 0.01, rot: [0, 0, Math.PI / 2] });
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; W.sub({ t: 'sph', at: [0.79, Math.cos(a) * 0.1, Math.sin(a) * 0.1], r: 0.02, c: 0x2a1a08, k: 0.006 }); }
+  } else if (kind === 'axe') { // a woodsman's axe: ash haft, a bearded iron head
+    W.add({ t: 'cyl', at: [0.28, 0, 0], r: 0.02, h: 0.4, e: 0.008, c: C.wood, pat: 'wood', k: 0.01, rot: [0, 0, Math.PI / 2] })
+      .add({ t: 'cyl', at: [-0.04, 0, 0], r: 0.024, h: 0.07, e: 0.008, c: C.leather, pat: 'rope', k: 0.01, rot: [0, 0, Math.PI / 2] })
+      .add({ t: 'fn', bounds: [[0.52, -0.02, -0.02], [0.72, 0.24, 0.02]], c: (x, y) => y > 0.19 ? C.steel : C.steelDark, pat: 'metal', k: 0.004,
+        f: (x, y, z) => { const t = Math.max(0, Math.min(1, (y - 0.0) / 0.22)); const hw = 0.035 + 0.06 * t * t; return Math.max(Math.abs(x - 0.6 - 0.015 * t) - hw, Math.abs(z) - 0.012 * (1 - t * 0.7), -y, y - 0.22) * 0.85; } });
+  } else if (kind === 'spear') { // a long ash spear with a leaf blade
+    W.add({ t: 'cyl', at: [0.45, 0, 0], r: 0.019, h: 0.85, e: 0.006, c: C.wood, pat: 'wood', k: 0.01, rot: [0, 0, Math.PI / 2] })
+      .add({ t: 'fn', bounds: [[1.28, -0.05, -0.02], [1.6, 0.05, 0.02]], c: C.steel, pat: 'metal', k: 0.003,
+        f: (x, y, z) => { const t = Math.max(0, Math.min(1, (x - 1.3) / 0.28)); const hw = 0.045 * Math.sin(Math.PI * Math.pow(t, 0.7)) + 0.001; return Math.max(Math.abs(y) - hw, Math.abs(z) - 0.008, 1.3 - x, x - 1.58) * 0.85; } })
+      .add({ t: 'cyl', at: [1.29, 0, 0], r: 0.024, h: 0.035, e: 0.006, c: C.steelDark, pat: 'metal', k: 0.005, rot: [0, 0, Math.PI / 2] });
+  } else if (kind === 'flail') { // a short haft, a chain, a spiked iron ball
+    W.add({ t: 'cyl', at: [0.16, 0, 0], r: 0.022, h: 0.24, e: 0.008, c: C.wood, pat: 'wood', k: 0.01, rot: [0, 0, Math.PI / 2] });
+    for (let i = 0; i < 4; i++) W.add({ t: 'tor', at: [0.43 + i * 0.045, -i * 0.02, 0], R: 0.022, r: 0.007, c: C.steelDark, pat: 'metal', k: 0.003, rot: [i % 2 ? Math.PI / 2 : 0, 0, 0] });
+    W.add({ t: 'sph', at: [0.68, -0.1, 0], r: 0.085, c: C.steelDark, pat: 'metal', k: 0.01, rough: [0.004, 20] });
+    for (let i = 0; i < 10; i++) { const a = i * 2.4, b = Math.acos(1 - 2 * (i + 0.5) / 10); const d = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; W.add({ t: 'cap', a: [0.68 + d[0] * 0.07, -0.1 + d[1] * 0.07, d[2] * 0.07], b: [0.68 + d[0] * 0.13, -0.1 + d[1] * 0.13, d[2] * 0.13], r1: 0.016, r2: 0.002, c: C.steel, pat: 'metal', k: 0.004 }); }
+  } else if (kind === 'staff') { // a gnarled staff, held mid-shaft
+    W.add({ t: 'cap', a: [-0.75, 0, 0], b: [0.85, 0, 0], r1: 0.026, r2: 0.022, c: C.wood, pat: 'wood', k: 0.01, rough: [0.006, 18] })
+      .add({ t: 'sph', at: [0.88, 0, 0], r: 0.05, c: C.wood, pat: 'wood', k: 0.02, rough: [0.01, 14] })
+      .add({ t: 'cyl', at: [0, 0, 0], r: 0.03, h: 0.07, e: 0.008, c: C.leather, pat: 'rope', k: 0.01, rot: [0, 0, Math.PI / 2] });
   } else if (kind === 'shield') { // heater shield: face +z, held on the forearm
     W.add({ t: 'fn', bounds: [[-0.24, -0.3, -0.08], [0.24, 0.3, 0.08]], c: (x, y, z) => { const e = heater(x, y); return e > -0.025 ? C.steelDark : C.steel; }, pat: 'metal', k: 0.004,
       f: (x, y, z) => { const d2 = heater(x, y); const bz = z + 0.32 * x * x; return Math.max(d2, Math.abs(bz) - 0.012 + Math.min(0, d2) * 0.0) * 0.9; } })
@@ -271,10 +290,20 @@ export function glowSprite(color, size) {
 }
 
 // ---------- the cast ----------
+// each entry calls MAKE(spec, dress, opts): normally that builds a Rig, but defOf() captures the arguments instead,
+// so the game can sculpt the same parts onto its own body rig (js/sculpt/dress25.js)
+let MAKE = (spec, dress, opts) => new Rig(spec, dress, opts);
+export function defOf(kind) {
+  const prev = MAKE; let out = null;
+  MAKE = (spec, dress, opts) => (out = { spec: Object.assign({}, BASE, spec), dress, opts: opts || {} });
+  try { CAST[kind]?.(); } finally { MAKE = prev; }
+  return out;
+}
+export { anatomy, weapon as sculptWeapon, stumpCap, C as PAINT };
 export const CAST = {
   // the player's body: a broad guard, possessed (green eyes), mail under a dark surcoat
   host() {
-    return new Rig({ skin: 0xa98a70, eyes: 0x9dff9d, eyeGlow: true, chest: [0.16, 0.18, 0.215], arm: [0.078, 0.06, 0.062, 0.046], face: { jaw: 1.1, brow: 1.2 } }, (S, sp) => {
+    return MAKE({ skin: 0xa98a70, eyes: 0x9dff9d, eyeGlow: true, chest: [0.16, 0.18, 0.215], arm: [0.078, 0.06, 0.062, 0.046], face: { jaw: 1.1, brow: 1.2 } }, (S, sp) => {
       D.torsoCoat(S, sp, C.mail, 'mail', 0.018);
       D.sleeve(S.uaN, sp, sp.ua, sp.arm[0] + 0.016, C.mail, 'mail'); D.sleeve(S.uaF, sp, sp.ua, sp.arm[0] + 0.016, C.mail, 'mail');
       D.sleeve(S.faN, sp, sp.fa * 0.5, sp.arm[2] + 0.014, C.mail, 'mail'); D.sleeve(S.faF, sp, sp.fa * 0.5, sp.arm[2] + 0.014, C.mail, 'mail');
@@ -295,7 +324,7 @@ export const CAST = {
   },
   // Militia: kettle hat, quilted gambeson, red ragged tabard, short sword
   grunt() {
-    return new Rig({ skin: C.skin, face: { nose: 1.1 } }, (S, sp) => {
+    return MAKE({ skin: C.skin, face: { nose: 1.1 } }, (S, sp) => {
       D.torsoCoat(S, sp, C.gamb, 'quilt', 0.028);
       for (const [U, F] of [[S.uaN, S.faN], [S.uaF, S.faF]]) { D.sleeve(U, sp, sp.ua, sp.arm[0] + 0.024, C.gamb, 'quilt'); D.sleeve(F, sp, sp.fa - 0.02, sp.arm[2] + 0.02, C.gamb, 'quilt'); }
       S.torso.paint({ t: 'box', at: [0.13, 0.22, 0], h: [0.12, 0.32, 0.12], c: C.red, pat: 'cloth' })
@@ -309,7 +338,7 @@ export const CAST = {
   },
   // Templar: great helm, mail, red surcoat with a gold cross, steel shield
   knight() {
-    return new Rig({ skin: C.skin, scale: 1.12, chest: [0.16, 0.18, 0.21], gloves: C.steelDark, eyes: 0x000000 }, (S, sp) => {
+    return MAKE({ skin: C.skin, scale: 1.12, chest: [0.16, 0.18, 0.21], gloves: C.steelDark, eyes: 0x000000 }, (S, sp) => {
       D.torsoCoat(S, sp, C.mail, 'mail', 0.02);
       for (const [U, F] of [[S.uaN, S.faN], [S.uaF, S.faF]]) { D.sleeve(U, sp, sp.ua, sp.arm[0] + 0.018, C.mail, 'mail'); D.sleeve(F, sp, sp.fa - 0.02, sp.arm[2] + 0.016, C.mail, 'mail'); U.add({ t: 'ell', at: [0, -0.02, 0], r: [0.1, 0.07, 0.1], c: C.steel, pat: 'metal', k: 0.01, above: -0.04 }); }
       const cross = (x, y, z) => (Math.abs(z) < 0.028 && y > 0.06 && y < 0.42) || (Math.abs(y - 0.3) < 0.028 && Math.abs(z) < 0.1) ? C.gold : C.red;
@@ -329,7 +358,7 @@ export const CAST = {
   },
   // Ghoul: starved grey-green body, ribs, a skull face with too many teeth, long claws, a rag
   ghoul() {
-    return new Rig({ skin: C.ghoul, scale: 0.92, eyes: 0xe8f0c8, eyeGlow: true, chest: [0.12, 0.15, 0.16], belly: [0.09, 0.12, 0.11], pelvis: [0.1, 0.09, 0.13],
+    return MAKE({ skin: C.ghoul, scale: 0.92, eyes: 0xe8f0c8, eyeGlow: true, chest: [0.12, 0.15, 0.16], belly: [0.09, 0.12, 0.11], pelvis: [0.1, 0.09, 0.13],
       arm: [0.045, 0.034, 0.036, 0.027], leg: [0.06, 0.042, 0.042, 0.03], ua: 0.34, fa: 0.33, th: 0.46, sh: 0.45, neck: 0.04, face: { jaw: 1.25, nose: 0.6, brow: 1.5 } }, (S, sp) => {
       for (let i = 0; i < 4; i++) for (const zs of [1, -1]) S.torso.add({ t: 'cap', a: [0.06, 0.38 - i * 0.055, 0.02 * zs], b: [-0.03, 0.36 - i * 0.06, 0.15 * zs], r1: 0.017, c: C.ghoul, pat: 'skin', k: 0.02 });
       S.torso.sub({ t: 'ell', at: [0.12, 0.1, 0], r: [0.04, 0.08, 0.07], c: lerpC(C.ghoul, 0x000000, 0.3), k: 0.04 });
@@ -347,7 +376,7 @@ export const CAST = {
   },
   // Brute: a giant in a black hood, stitched pale skin, chains across the chest, a maul
   brute() {
-    return new Rig({ skin: C.brute, scale: 1.3, eyes: 0xff4a3a, eyeGlow: true, chest: [0.2, 0.22, 0.27], belly: [0.19, 0.19, 0.22], pelvis: [0.15, 0.12, 0.2], sw: 0.29, hw: 0.12,
+    return MAKE({ skin: C.brute, scale: 1.3, eyes: 0xff4a3a, eyeGlow: true, chest: [0.2, 0.22, 0.27], belly: [0.19, 0.19, 0.22], pelvis: [0.15, 0.12, 0.2], sw: 0.29, hw: 0.12,
       arm: [0.105, 0.085, 0.085, 0.065], leg: [0.11, 0.085, 0.085, 0.06], ua: 0.32, fa: 0.3, neck: 0.08, hand: 1.4, foot: 1.2, hipY: 0.92 }, (S, sp) => {
       // stitches
       const stitch = (P, a, b) => P.paint({ t: 'cap', a, b, r1: 0.008, c: 0x2a1810, pat: 'none' });
@@ -367,7 +396,7 @@ export const CAST = {
   },
   // The Bell Abbot: a towering hooded abbot in a mitre, a huge bronze bell on its back, candles, a censer-mace
   bellAbbot() {
-    return new Rig({ skin: 0x8a7a6a, scale: 2.0, eyes: 0xff3a2a, eyeGlow: true, chest: [0.17, 0.2, 0.24], sw: 0.25, res: 0.012, hand: 1.3 }, (S, sp) => {
+    return MAKE({ skin: 0x8a7a6a, scale: 2.0, eyes: 0xff3a2a, eyeGlow: true, chest: [0.17, 0.2, 0.24], sw: 0.25, res: 0.012, hand: 1.3 }, (S, sp) => {
       const robe = 0x3a1517, stole = (x, y, z) => (Math.abs(y - 0.25) < 0.02 && Math.abs(x - 0.16) < 0.03) || (Math.abs(x - 0.16) < 0.012 && Math.abs(y - 0.25) < 0.06) ? C.gold : 0x6e1a17;
       D.torsoCoat(S, sp, robe, 'cloth', 0.035);
       S.torso.paint({ t: 'box', at: [0.14, 0.2, 0.08], h: [0.1, 0.35, 0.05], c: stole, pat: 'cloth' }).paint({ t: 'box', at: [0.14, 0.2, -0.08], h: [0.1, 0.35, 0.05], c: stole, pat: 'cloth' });

@@ -1,6 +1,7 @@
 // HOSTBOUND — boot, state machine, frame loop, input routing, town walking.
 import * as THREE from 'three';
 import { R, initRenderer, updateCamera, tick, render, screenToWorld, worldToScreen } from './render.js';
+import { BATTLE_ZOOM, LOOK25 } from './sculpt/flag.js';
 import { SCENE, buildArena, buildTown, buildVoid, clearWorld } from './scenes.js';
 import { initFX, clearFX, updateFX, ring, blood, possessFx } from './fx.js';
 import { makeHostBody } from './actors.js';
@@ -79,7 +80,7 @@ class App {
     this.state = 'battle';
     this.teardownTown();
     clearFX(); buildArena(g.world);
-    R.camX = R.camTargetX = 0; R.camZoom = 1.12; R.camY = -0.5;
+    R.camX = R.camTargetX = 0; R.camZoom = BATTLE_ZOOM; R.camY = -0.5;
     const b = this.battle = new Battle(g, mission);
     b.stake = 0;
     b.host.hp = b.host.hpMax * 0.55; // already bleeding
@@ -192,7 +193,7 @@ class App {
     this.teardownTown();
     this.ui.clear();
     clearFX(); buildArena(g.world);
-    R.camX = R.camTargetX = 0; R.camZoom = 1.12; R.camY = -0.5;
+    R.camX = R.camTargetX = 0; R.camZoom = BATTLE_ZOOM; R.camY = -0.5;
     const b = this.battle = new Battle(g, mission);
     b.stake = 0;
     b.nextWave = () => {}; // the yard never runs out
@@ -460,7 +461,7 @@ class App {
     this.teardownTown();
     clearFX();
     buildArena(g.world);
-    R.camX = R.camTargetX = 0; R.camZoom = 1.12; R.camY = -0.5;
+    R.camX = R.camTargetX = 0; R.camZoom = BATTLE_ZOOM; R.camY = -0.5;
     this.battle = new Battle(g, mission);
     this.battle.stake = stake;
     this.battle.contract = contract ? { ...contract, got: 0, eliteDead: false } : null;

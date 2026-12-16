@@ -208,7 +208,24 @@ Each step is playable and pushed. The old look stays available until the new one
 | 3 | **Effects retune** (section 7) and **dismemberment parity** (torso split, every joint). | Every spell, cut and death looks right on the new bodies. |
 | 4 | **All 10 host classes** and **every armour and weapon piece**; the 3D shop view. | Every buyable piece shows on every build. |
 | 5 | **Bug-humans** and **bosses** (and the champion). | Every enemy and boss is in. |
+| 5b | **The 3D town:** the new town painting (`assets/town/hamlet3.jpg`) rebuilt as a sculpted 3D scene in the same look: the same buildings in the same places, clickable the same way. Built after the battle models. | The town reads like the painting and every place opens. |
 | 6 | **Props, polish, performance:** Low graphics, mobile check, removing the old puppet and frame-sheet art and code. | The old art is gone, and a full run plays at 60 fps on a mid laptop. |
+
+### Progress
+
+- **Step 0, December 16:** approved ("this direction is great. keep going with this").
+- **Step 1, December 16 (in progress):** in the game behind `?look=25d`.
+  - The sculpt code lives in `js/sculpt/` (`sdf.js`, `look.js`, `models.js`); `proto/25d` now imports it from there.
+  - Instead of a new `Body25` class, `js/sculpt/dress25.js` dresses the existing `Body`: it hides the old block
+    meshes and hangs a sculpted part on every joint, adding elbow and knee joints and moving the joints to the
+    sculpt's proportions. Animation, sever, explode, flashes and grasp keep working unchanged; cuts show the
+    meat-and-bone caps. A `fit` group under `inner` sizes the sculpts to the game, so elite and boss scaling still works.
+  - Dressed so far: the host (guard), militia, Templar, ghoul, brute and the Bell Abbot. Other kinds fall back to the
+    painted puppets. Weapons: sword, longsword, axe, spear, maul, flail, staff, censer and the heater shield.
+  - Renderer (`js/sculpt/post.js`, `js/render.js`): PCF soft shadows from the key light, bloom, and the grade
+    (less colour, teal shadows, contrast, vignette, grain). Camera: battle zoom 1.55 instead of 1.12 (characters
+    about 40% taller on screen), and it follows the host further (±7 m).
+  - Still to do: the bake tool, since sculpting at load takes about 4–6 s per kind; then gear on the host.
 
 ## 11. Risks
 
@@ -222,6 +239,8 @@ Each step is playable and pushed. The old look stays available until the new one
 
 ## 12. Questions for you
 
-1. Is this the direction, or do you want it darker and grittier, or more stylized and cartoony?
-2. Is the closer camera OK (section 8)?
-3. Should the painted portraits (hosts, enemies, bosses) stay for menus and cards? My suggestion is yes.
+1. ~~Is this the direction?~~ **Yes** (December 16).
+2. ~~Is the closer camera OK?~~ **Yes, it can be closer than the original.**
+3. ~~Should the painted portraits stay for menus and cards?~~ **Yes, keep the painted art for cards and menus.**
+4. Added by you: **every piece of character customisation (weapons, armour and so on) must show on the 3D
+   character** (step 4). And the new town painting should become a 3D town in this look (step 5b).
