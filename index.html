@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@700;900&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=bc939c8cb4">
+<link rel="stylesheet" href="style.css?v=fa37563879">
 <!-- HB-VERSIONS -->
 <script type="importmap">
 {
@@ -18,17 +18,17 @@
   "./js/art.js": "./js/art.js?v=80c745d8f5",
   "./js/audio.js": "./js/audio.js?v=5f5d8a8dd7",
   "./js/bugs.js": "./js/bugs.js?v=ab7ec14ebb",
-  "./js/combat.js": "./js/combat.js?v=c5ccf5ff62",
-  "./js/data.js": "./js/data.js?v=4b6d28fb7b",
+  "./js/combat.js": "./js/combat.js?v=13bf50fb93",
+  "./js/data.js": "./js/data.js?v=479183ce51",
   "./js/dev.js": "./js/dev.js?v=fd6ae48029",
   "./js/doll.js": "./js/doll.js?v=c2288ca7e3",
   "./js/fx.js": "./js/fx.js?v=beff7ee9c2",
-  "./js/game.js": "./js/game.js?v=b0e9051e5f",
+  "./js/game.js": "./js/game.js?v=7b0ae16333",
   "./js/gearlook.js": "./js/gearlook.js?v=0db23ab21c",
   "./js/glyphs.js": "./js/glyphs.js?v=ce2a40604e",
   "./js/hostart.js": "./js/hostart.js?v=9bf089f3b5",
   "./js/icons.js": "./js/icons.js?v=528c55b245",
-  "./js/main.js": "./js/main.js?v=6fdb9cc573",
+  "./js/main.js": "./js/main.js?v=9788e19f39",
   "./js/portraits.js": "./js/portraits.js?v=d352602eb3",
   "./js/puppet.js": "./js/puppet.js?v=a4c03302f6",
   "./js/render.js": "./js/render.js?v=267eae46d8",
@@ -37,7 +37,7 @@
   "./js/spellscenes.js": "./js/spellscenes.js?v=0aaa8e1d5a",
   "./js/teach.js": "./js/teach.js?v=bba181465a",
   "./js/textures.js": "./js/textures.js?v=145afc2500",
-  "./js/ui.js": "./js/ui.js?v=58e0c5c978"
+  "./js/ui.js": "./js/ui.js?v=8d971146af"
  }
 }
 </script>
@@ -75,13 +75,14 @@
     say('The game can’t run when index.html is opened straight from the folder: your browser blocks its scripts.<br><br>Close this tab and double-click <b>Play HOSTBOUND.bat</b> in the hostbound folder instead.');
     return;
   }
-  // the 3D view needs WebGL; Chrome turns it off when "Use graphics acceleration" is off or the GPU is blocklisted
-  function hasWebGL() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
-  if (!hasWebGL()) {
-    say('Your browser has 3D graphics (WebGL) switched off, so the game can’t draw.<br><br>In Chrome: open <b>Settings → System</b>, turn on <b>Use graphics acceleration when available</b>, and restart Chrome. Or play in Edge or Firefox.');
-    window.HB_FAIL = function () {}; // keep this explanation on screen when the game script then fails
-    return;
-  }
+  // The 3D view needs WebGL. A quick probe can fail even with graphics acceleration on (Chrome blocks 3D for a site
+  // for a while after a graphics hiccup, or the GPU is busy), so the probe never stops the game: the game always tries,
+  // and this explanation shows only if its own 3D view really cannot start.
+  var GLMSG = 'The game could not start its 3D graphics (WebGL).<br><br>' +
+    '<b>1.</b> Close <b>every</b> Chrome window and open Chrome again (after a graphics hiccup Chrome blocks 3D for a site until it restarts).<br>' +
+    '<b>2.</b> Open <b>chrome://gpu</b>: next to <i>WebGL</i> it should say <i>Hardware accelerated</i>. If it does not, check <b>Settings → System → Use graphics acceleration when available</b> and update your graphics driver.<br>' +
+    '<b>3.</b> Or play in Edge or Firefox.<br><br><a href="#" onclick="location.reload();return false" style="color:#9dffb0">Try again</a>';
+  window.HB_GLFAIL = function () { say(GLMSG); window.HB_FAIL = function () {}; };
   // last resort when the game won't start: clear this game's saves and cached copy, then reload
   window.HB_RESET = function () {
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('hostbound') === 0) localStorage.removeItem(k); }); } catch (e) {}
@@ -95,6 +96,6 @@
   setTimeout(function () { window.HB_FAIL(errs.slice(0, 3).join('<br>')); }, 15000);
 })();
 </script>
-<script type="module" src="js/main.js?v=6fdb9cc573"></script>
+<script type="module" src="js/main.js?v=9788e19f39"></script>
 </body>
 </html>

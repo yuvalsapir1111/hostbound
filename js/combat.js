@@ -840,6 +840,18 @@ export class Battle {
     const sp = e.vel.length();
     // collide with other actors (bonecrash)
     // (bodies spinning in a Vortex only jostle: they don't crash into each other, or it becomes a blender)
+    // a stone or keg let go without Hurl still hurts whoever it lands on (a falling rock is a rock), it just knocks no one down
+    if (e.prop && e.weakToss && !e.spent && sp > 2.5) {
+      for (const o of this.enemies) {
+        if (o === e || o.grabbed || o.dead || o.champion || (o.ally > 0)) continue;
+        const r = 0.75 * (e.scale + o.scale), dx = o.pos.x - e.pos.x, dy = (o.pos.y + 1 * o.scale) - (e.pos.y + 1 * e.scale);
+        if (Math.abs(o.pos.z - e.pos.z) > 1.8 + o.scale || dx * dx + dy * dy >= r * r) continue;
+        if (e.prop === 'keg') { this.kegBlast(e); return; }
+        this.damage(o, Math.max(14, sp * 2.2) * this.spellMul(), { cause: 'crash', dir: V(Math.sign(e.vel.x) || 1, 0.3, 0), source: 'spell' });
+        o.body.setFlash?.(0.6, 0xffffff); SFX.thud(0.6); dustFx(o.center, 3, 1);
+        e.spent = true; e.vel.x *= -0.3; break;
+      }
+    }
     if (sp > 7 && !e.weakToss && !e.spent && !(this.t - (e.whirlT ?? -9) < 0.3)) {
       const eHeavy = e.weight === 'heavy';
       for (const o of this.enemies) {
@@ -931,7 +943,7 @@ export class Battle {
 
   meteor(p) {
     ring(V(p.x, 0.1, p.z), 0x9dffb0, 5, 0.4);
-    for (const o of this.enemies) if (!o.dead && !o.grabbed && Math.abs(o.pos.x - p.x) < 2.6 && o !== this.host) this.damage(o, 20 * this.spellMul(), { cause: 'impact', dir: V(Math.sign(o.pos.x - p.x), 1, 0), source: 'spell' });
+    for (const o of this.enemies) if (!o.dead && !o.grabbed && Math.abs(o.pos.x - p.x) < 2.6 && o !== this.host && !o.champion) this.damage(o, 20 * this.spellMul(), { cause: 'impact', dir: V(Math.sign(o.pos.x - p.x), 1, 0), source: 'spell' });
   }
 
   launch(e, v) {
@@ -1432,7 +1444,7 @@ export class Battle {
       const dmgK = (this.mods.vortexDmg || 1) * this.spellMul() * fury;
       v.shredT -= dt;
       for (const e of this.enemies) {
-        if (e.grabbed || e === this.host) continue;
+        if (e.grabbed || e === this.host || e.champion) continue; // the rescuer in the opening story is never caught in his own spell
         if (e.dead && !e.corpse) continue;
         const c = e.center;
         const d = c.distanceTo(v.pos);
@@ -1468,7 +1480,7 @@ export class Battle {
       if (v.t >= v.dur) {
         if (v.tier >= 3) {
           ring(v.pos, 0x9dffb0, v.radius * 2.5, 0.6, false);
-          for (const e of this.enemies) if (!e.dead && e !== this.host && e.center.distanceTo(v.pos) < v.radius * 1.8) {
+          for (const e of this.enemies) if (!e.dead && e !== this.host && !e.champion && e.center.distanceTo(v.pos) < v.radius * 1.8) {
             if (e.weight !== 'colossal') { this.launch(e, e.center.sub(v.pos).normalize().multiplyScalar(26)); }
             this.damage(e, 20 * dmgK, { cause: 'vortex', dir: V(0, 1, 0), source: 'spell' });
             e.stun = Math.max(e.stun || 0, 2.5);
@@ -1642,7 +1654,7 @@ export class Battle {
     const hits = [];
     for (const e of this.enemies) {
       if (e.grabbed && false) continue;
-      if (e === this.host || (e.dead && !e.corpse)) continue;
+      if (e === this.host || e.champion || (e.dead && !e.corpse)) continue;
       // line height at the actor's x
       if (Math.abs(dir.x) < 0.05) { if (Math.abs(e.pos.x - a.x) > 0.6 * e.scale) continue; }
       const yAt = Math.abs(dir.x) < 0.05 ? e.pos.y + 1.2 * e.scale : a.y + (e.pos.x - a.x) * dir.y / dir.x;

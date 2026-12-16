@@ -657,7 +657,10 @@ export class Game {
   // ---------- tutorial: the hamlet opens one place at a time ----------
   // missions finished before each part of the hamlet opens
   static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, weaponsmith: 2, armourer: 3, apothecary: 6, advisors: 4, ledger: 4, leave: 6 };
+  // places taken out of the game for now (the advisors may return at the body choice)
+  static HIDDEN = new Set(['advisors']);
   isOpen(id) {
+    if (Game.HIDDEN.has(id)) return false;
     const r = this.run;
     if (!r?.tutorial) return true;
     const at = Game.TUT_OPEN[id];
@@ -768,7 +771,7 @@ export class Game {
     if (s.puppets >= 40) un('crown');
     if (s.fastWin) un('spineLeech');
     if (s.wagerProfit >= 400) un('gutMother');
-    if (s.advisorUses >= 15) un('eyeSwarm');
+    if ((s.hosts?.length || 0) >= 8) un('eyeSwarm');
     m.runs++;
     if (result.win) m.wins++;
     // dying early does not skip the lessons: the next run opens the hamlet one place at a time again,

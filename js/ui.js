@@ -130,7 +130,7 @@ export class UI {
       <button class="btn close" data-act="closeOver">✕</button>
       <h2>The Worm's Catechism</h2><div class="sub">You are a parasite in service of a god. You have 250 years.</div>
       <div class="kv">
-        <div class="k">The gamble</div><div>Pick a world by its whispers, then a body by its omen. You only see faint truths. Whispers can lie; paid advisors never do.</div>
+        <div class="k">The gamble</div><div>Pick a world by its whispers, then a body by its omen. You only see faint truths. Whispers can lie.</div>
         <div class="k">Life essence</div><div>Your only currency. Possessing costs essence, riding a host costs essence every year, and you can wager essence on missions. At zero, you are dragged to eternal torment.</div>
         <div class="k">Missions</div><div>Your host fights on its own. You fight with your mind: the mouse is telekinesis. Win, and the Lord's satisfaction grows, multiplied by your wager.</div>
         <div class="k">Aging</div><div>Every mission costs years. Hosts grow, peak and decline, then die of age. No host lasts more than about 15 minutes of play. Leave a host in town, at the Black Well, for a partial refund.</div>
@@ -534,7 +534,7 @@ export class UI {
       weaponsmith: [SELLERS.weaponsmith.name, SELLERS.weaponsmith.verb], armourer: [SELLERS.armourer.name, SELLERS.armourer.verb], apothecary: [SELLERS.apothecary.name, SELLERS.apothecary.verb],
       advisors: ['Advisor Shrine', 'Pay the dead for truths'], ledger: ['The Scriptorium', 'Your goal'],
     };
-    const SPOTS = Object.entries(LAY.spots).filter(([id]) => TXT[id]).map(([id, p]) => ({ id, l: p.rect[0], t: p.rect[1], w: p.rect[2], h: p.rect[3], lx: p.label[0], ly: p.label[1], name: TXT[id][0], verb: TXT[id][1] }));
+    const SPOTS = Object.entries(LAY.spots).filter(([id]) => TXT[id] && !g.constructor.HIDDEN?.has(id)).map(([id, p]) => ({ id, l: p.rect[0], t: p.rect[1], w: p.rect[2], h: p.rect[3], lx: p.label[0], ly: p.label[1], name: TXT[id][0], verb: TXT[id][1] }));
     const TW = LAY.tower || DEFAULT_TOWN.tower;
     // tutorial: places the worm doesn't need yet stay shut in fog; newly opened ones pulse until used
     const TAG = { missions: 'Fight', worm: 'Learn', weaponsmith: 'Weapons', armourer: 'Armour', apothecary: 'Potions', advisors: 'Ask', ledger: 'Goal', leave: 'Leave', host: 'Body' };
@@ -939,7 +939,6 @@ export class UI {
     this.panel(`<h2>Your Goal: ${esc(d.name)}</h2>
       ${this.goalTrack()}
       <div class="section-h">Hosts</div><div class="log">${hosts}</div>
-      ${this.bestiaryHTML()}
       <div class="section-h">Chronicle</div><div class="log">${r.log.map(l => `<div><span class="y">Y${l.year}</span>${esc(l.text)}</div>`).join('')}</div>`);
   }
 
@@ -1374,7 +1373,7 @@ export class UI {
       <h1>${win ? 'THE LORD IS PLEASED' : 'ETERNAL TORMENT'}</h1>
       <div class="rsub">${why}</div>
       <div class="rsub" style="font-size:16px">Year ${Math.min(RULES.runYears, Math.floor(run.year))} · ${run.hostsUsed} ${run.hostsUsed === 1 ? "host" : "hosts"} · ${run.stats.kills} slain · satisfaction ${Math.round(run.satPeak)} at its peak</div>
-      ${unlocks.length ? `<div class="section-h" style="width:600px">New parasites</div><div class="unlock-list">${unlocks.map(u => `<div class="unlock frame">${parasiteSVG(u)}<div class="un">${PARASITES[u].name}</div><div class="ud">${PARASITES[u].style}</div></div>`).join('')}</div>` : '<div class="rsub" style="font-size:15px">No new parasite stirs. Try other paths: old age, rending, puppets, wagers, advisors, speed.</div>'}
+      ${unlocks.length ? `<div class="section-h" style="width:600px">New parasites</div><div class="unlock-list">${unlocks.map(u => `<div class="unlock frame">${parasiteSVG(u)}<div class="un">${PARASITES[u].name}</div><div class="ud">${PARASITES[u].style}</div></div>`).join('')}</div>` : '<div class="rsub" style="font-size:15px">No new parasite stirs. Try other paths: old age, rending, puppets, wagers, many bodies, speed.</div>'}
       ${decrees.length ? `<div class="rsub" style="color:var(--gold)">A new Decree is unsealed: ${decrees.map(d => DECREES.find(x => x.id === d).name).join(', ')}</div>` : ''}
       <button class="btn big green" data-act="again">Return to the dark</button>
     </div>`;

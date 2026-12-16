@@ -197,7 +197,7 @@ bought helmet switches the puppet to its helmed head. Other pieces don't show in
 **Before (for reference)** - The Smith sold 9 upgrades with 17 ranks in total (`UPGRADES` in `js/data.js`): +15% damage,
 +15% health, -10% damage taken, +15% attack speed, slower aging, a plague cure, thorns, lifesteal and an extra
 target per swing. They're paid with essence and lost when the host dies. With the Cathedral (10 spells × 3 tiers, 6 passives
-with 17 ranks) and 4 advisors, a late run offers about 60 purchases in two currencies.
+with 17 ranks) and 4 advisors (the advisors are out of the game since December 16), a late run offers about 60 purchases in two currencies.
 
 ### Guiding progression
 
@@ -396,7 +396,7 @@ the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard fo
 | 1 | Host, Cathedral, a second poster | The payout introduces XP. |
 | 2 | Weaponsmith | WEAPONS card. The payout introduces essence. |
 | 3 | Armourer | ARMOUR and BODIES GET OLD cards. |
-| 4 | Advisors, Goal | GREEN FIRE and THE DEAD KNOW cards. The payout introduces favour. Hurl's yard if Hurl was learned. |
+| 4 | Goal | GREEN FIRE card. The payout introduces favour. Hurl's yard if Hurl was learned. |
 | 5 | Contracts, a Hard poster | DANGER FOR YOU (the three colours) and CONTRACTS cards. Contracts offer one simple Request only until mission 7. Boons come as favour crosses each 90. |
 | 6 | Apothecary, leaving a body | POTIONS and LEAVE A BODY cards. The Ground yard, then the heavy-into-heavy yard. |
 | 8 | - | BOSS card. The board's advice line says when the host may be ready for the Great One. |
@@ -506,6 +506,17 @@ walk behind them instead of through them.
 | GROUND IT unlock | Learning Ground shows a big card: "Now you can lift heavy enemies." Its description says the same. |
 | Lord's contracts text too small | Bigger cards and text. |
 | A black flashing box around one character | Waiting for the tester to name the character. |
+
+### Fixes and cuts (December 16)
+
+| Feedback | What changed |
+|---|---|
+| A player with graphics acceleration on got the "WebGL is off" screen and could not play | The boot no longer runs its own WebGL test and blocks the game. The game just starts; only if the 3D view really cannot be made does a screen appear, with real steps (restart Chrome fully, check `chrome://gpu`, or use Edge or Firefox). If the browser loses the 3D view mid-game, a Reload overlay appears instead of a frozen screen. |
+| In the opening story the rescuer flies, caught by his own magic | The champion is never hit by his own Vortex, Sever, thrown kegs or crash impacts. |
+| A thrown stone does no damage | A stone dropped or tossed without Hurl now hurts the foe it lands on (at least 14 damage, more when faster). A dropped keg bursts. Thrown stones already did damage. |
+| The bestiary is not important | Removed from the Scriptorium. |
+| The advisors are not relevant for now | The Advisor Shrine is removed from the town, the menu, the body choice and the tutorial cards (`Game.HIDDEN`). It may return later at the body choice. The Eye Swarm parasite now unlocks by wearing 8 hosts in one run. |
+| New town painting | `docs/town-art-spec.md` and `assets/town/hamlet2-layout.json` describe a town with separate Weaponsmith and Armourer, a remade Tower, and no shrine or bestiary. |
 
 ## Implementation gaps
 

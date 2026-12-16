@@ -374,8 +374,8 @@ export const PARASITES = {
     unlock: 'Earn 400 LE from wagers in one run.', mods: { killHeal: 4, killLE: 2, vortexDmg: 1.25 },
   },
   eyeSwarm: {
-    name: 'Eye Swarm', where: 'Behind the eyes', style: 'Whispers are always true and advisors cost half. Host health -20%.',
-    unlock: 'Consult advisors 15 times in one run.', mods: { trueWhispers: true, advisorCost: 0.5, hostHp: 0.8 },
+    name: 'Eye Swarm', where: 'Behind the eyes', style: 'Whispers are always true. Host health -20%.',
+    unlock: 'Wear 8 hosts in one run.', mods: { trueWhispers: true, advisorCost: 0.5, hostHp: 0.8 },
   },
 };
 export const PARASITE_ORDER = ['vermis', 'heartwyrm', 'graftedHand', 'crown', 'spineLeech', 'gutMother', 'eyeSwarm'];

@@ -401,7 +401,7 @@ class App {
     for (const n of news) if (n.lord) lines.push(n.lord);
     const cards = [];
     if (r.tutorial) {
-      const at = { 1: ['years'], 2: ['weaponsmith'], 3: ['armourer', 'aging'], 4: ['essence', 'advisors'], 5: ['ready', 'wager'], 6: ['apothecary', 'leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
+      const at = { 1: ['years'], 2: ['weaponsmith'], 3: ['armourer', 'aging'], 4: ['essence'], 5: ['ready', 'wager'], 6: ['apothecary', 'leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
       for (const k of at) if (!seen['town_' + k]) { seen['town_' + k] = true; cards.push(k); }
       if (cards.length) g.saveMeta();
     }
@@ -686,7 +686,15 @@ function clampN(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 async function boot() {
-  initRenderer(document.getElementById('gl'));
+  try { initRenderer(document.getElementById('gl')); }
+  catch (e) { window.HB_GLFAIL?.(); throw e; } // no 3D view: say why and what to do
+  // the browser can drop the 3D view mid-game (driver hiccup): say so and offer a reload instead of a frozen screen
+  document.getElementById('gl').addEventListener('webglcontextlost', (ev) => {
+    ev.preventDefault();
+    const d = document.createElement('div'); d.className = 'gl-lost';
+    d.innerHTML = 'The browser lost the game’s 3D view.<br><a href="#" onclick="location.reload();return false">Reload</a> (your run is saved from the last time you were in town)';
+    document.body.appendChild(d);
+  });
   initFX();
   await ART.load();
   await HOSTART.load(); // frame-by-frame host sheets, if any have been painted

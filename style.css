@@ -1156,3 +1156,8 @@ body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cu
   background: linear-gradient(115deg, transparent 38%, rgba(255, 250, 215, 0.7) 50%, transparent 62%) no-repeat;
   background-size: 260% 100%; background-position: 160% 0; mix-blend-mode: screen; animation: shineSweep 1.6s ease-out 0.4s infinite; }
 .hspot.coach::after { animation-duration: 2.4s; animation-delay: 0.2s; }
+
+/* shown if the browser drops the 3D view mid-game */
+.gl-lost { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; background: rgba(5, 8, 6, 0.92); color: #d4ccb6; font-size: 22px; text-align: center; }
+.gl-lost a { color: #9dffb0; }
