@@ -1213,6 +1213,9 @@ body.practice [id^="sp-"].tr-off { display: none !important; }
 .tut-skip-ask { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); }
 .tut-skip-ask .tsa { padding: 22px 30px; text-align: center; background: #120f0c; }
 .tut-skip-ask .tsa-t { font-family: var(--f-head); font-size: 22px; margin-bottom: 14px; color: var(--gold2); }
+.practice-ask .pa-ic { width: 54px; height: 54px; margin: 0 auto 8px; color: var(--gold2); }
+.practice-ask .pa-ic svg { width: 100%; height: 100%; }
+.practice-ask .pa-s { font-size: 14px; opacity: 0.75; margin: -6px 0 14px; }
 .tut-skip-ask .tc-btns { display: flex; gap: 10px; justify-content: center; }
 .mk-card.locked, .mk-tab.locked { filter: brightness(0.25) grayscale(1); cursor: not-allowed; }
 .mk-card.locked:hover { transform: none; }

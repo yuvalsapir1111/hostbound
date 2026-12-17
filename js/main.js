@@ -193,7 +193,7 @@ class App {
     if (!passed) this.ui.toast(`${trainName(tr.spell)}: practise it any time in the Cathedral`, 3500);
     // a gift that completes a set opens its advanced yard straight away (Ground after Hurl: heavy into heavy)
     const adv = passed && this.nextTraining(true);
-    if (adv) { this.game.run.trainOffered[adv] = true; this.ui.lordSpeech(['NOW, A HARDER LESSON.'], () => this.startTraining(adv, tr.done)); return; }
+    if (adv) { this.game.run.trainOffered[adv] = true; const back = () => (tr.done ? tr.done() : this.town()); this.ui.askPractice(adv, () => this.startTraining(adv, tr.done), back, `A harder lesson: ${trainName(adv)}?`); return; }
     tr.done ? tr.done() : this.town();
   }
   // the next yard this worm should see: an owned gift never practised, or an advanced yard whose gifts are all owned
@@ -214,7 +214,7 @@ class App {
     const s = this.nextTraining();
     if (!s) return false;
     r.trainOffered[s] = true; g.saveRun();
-    this.ui.lordSpeech([`FIRST, PRACTISE ${trainName(s).toUpperCase()}.`], () => this.startTraining(s, () => this.town()));
+    this.ui.askPractice(s, () => this.startTraining(s, () => this.town()), null, `Practise ${trainName(s)}?`);
     return true;
   }
 

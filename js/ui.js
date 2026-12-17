@@ -949,7 +949,7 @@ export class UI {
       ${r.tutorial && r.missionsDone < 4 ? '' : `<div class="pas-col frame"><div class="pas-h">Passives <small>last the whole run</small></div><div class="pas-list">${pasHtml()}</div></div>`}</div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; refresh(); });
     // (a gift is chosen by clicking it, never by passing the mouse over it)
-    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => this.app.startTraining(s, () => this.app.town())); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
+    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => this.askPractice(s, () => this.app.startTraining(s, () => this.app.town()), () => this.panelWorm())); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
     this.act('practice', (s) => { this.over.innerHTML = ''; this.app.startTraining(s, () => this.app.town()); });
     this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); } });
     this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); this.shine(document.querySelector(`[data-act=pas][data-arg="${id}"]`)?.closest('.pas') || `[data-act=pas][data-arg="${id}"]`); } });
@@ -1217,6 +1217,23 @@ export class UI {
     }
     el.dataset.k = key;
     el.innerHTML = `<b>TUTORIAL</b><span class="tbp">${Array.from({ length: N }, (_, i) => `<i class="${i < r.missionsDone ? 'on' : ''}"></i>`).join('')}</span><button class="tb-skip">Skip ▸</button>`;
+  }
+  // after a new gift: practise it now in the safe yard, or not. "Not now" is fine: the Cathedral has a Practice button
+  askPractice(spell, yes, no, title) {
+    document.querySelector('.practice-ask')?.remove();
+    const el = document.createElement('div'); el.className = 'tut-skip-ask practice-ask';
+    el.innerHTML = `<div class="tsa frame">${SPELL_ICON[spell] ? `<div class="pa-ic">${SPELL_ICON[spell]}</div>` : ''}
+      <div class="tsa-t">${esc(title || `Practise ${SPELLS[spell]?.name || 'this gift'}?`)}</div>
+      <div class="pa-s">A safe yard: nothing can hurt you, and no years pass.</div>
+      <div class="tc-btns"><button class="btn green" data-k="y">▶ Practise</button><button class="btn" data-k="n">Not now</button></div></div>`;
+    document.body.appendChild(el);
+    SFX.lord?.();
+    el.addEventListener('click', (e) => {
+      const k = e.target.closest('button')?.dataset.k; if (!k) return;
+      el.remove();
+      if (k === 'y') yes && yes();
+      else { this.toast('Practise it any time in the Cathedral', 3000); no && no(); }
+    });
   }
   confirmSkipTutorial() {
     if (document.querySelector('.tut-skip-ask')) return;
