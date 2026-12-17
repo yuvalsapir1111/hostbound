@@ -767,12 +767,14 @@ export class UI {
     let slot = slots.some(([s]) => s === this.marketSlot[seller]) ? this.marketSlot[seller] : slots[0][0];
     const goods = (s) => Object.keys(GEAR).filter(id => GEAR[id].slot === s && (!GEAR[id].starter || g.gearOf(h)[s] === id));
     let sel = null;
-    // First run: point at the best piece this body can afford here (the dearest one not already worn)
+    // First run: point at a sensible buy, not the dearest: of the upgrades this body can afford here, the one in the
+    // middle of the price range (playtest: the most expensive piece as BEST BUY felt wrong)
     const tut = g.run.tutorial;
-    const rec = !tut ? null : Object.keys(GEAR).filter(id => S.slots.includes(GEAR[id].slot) && !GEAR[id].starter && GEAR[id].cost <= r.le
+    const recs = !tut ? [] : Object.keys(GEAR).filter(id => S.slots.includes(GEAR[id].slot) && !GEAR[id].starter && GEAR[id].cost <= r.le
       && g.gearOf(h)[GEAR[id].slot] !== id && !(GEAR[id].slot === 'potion' && (h.potion || (GEAR[id].stats.cure && h.cured)))
       && (GEAR[id].slot === 'potion' || (GEAR[g.gearOf(h)[GEAR[id].slot]]?.cost || 0) < GEAR[id].cost))
-      .sort((a, b) => GEAR[b].cost - GEAR[a].cost)[0] || null;
+      .sort((a, b) => GEAR[a].cost - GEAR[b].cost);
+    const rec = recs[Math.floor((recs.length - 1) / 2)] || null;
     if (tut && !rec) g.touch(seller); // nothing affordable: don't keep pointing here
     if (rec) { slot = GEAR[rec].slot; sel = rec; } // first run: the shop opens on the best buy, the rest is locked
     let bought = false, picked = false;
