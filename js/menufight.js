@@ -89,6 +89,8 @@ export class MenuFight {
     try { this.battle.dispose(); } catch (e) { console.warn(e); }
     this.battle = null; this.script = null;
     R.shakeMul = 1;
+    // a stroke the demo was still drawing (or one fading out) must not stay on screen after the menu closes
+    const ui = this.app.ui; ui.liveStroke = null; ui.trails.length = 0;
   }
 
   update(dt) {

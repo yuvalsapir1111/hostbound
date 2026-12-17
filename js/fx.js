@@ -425,7 +425,10 @@ export function metalSparkFx(pos, dir, k = 1) {
 // ---------- Spell dressing ----------
 // Grasp: a green glow on each held body, with motes that run along the tendril from the hand
 export function graspFx(at, hand) {
-  sprite('glow', at, { size: 2.2, color: 0x9dffb0, life: 0.12, grow: 0, opacity: 0.35, fadeIn: 0.01 });
+  // a soft green halo on the held body. It used to be added every frame at full size, and the overlapping copies
+  // burned into a big white ball: now a small, faint one at most every 70 ms, whatever the frame rate (about 3 overlap)
+  const now = performance.now();
+  if (now - (graspFx.last || 0) > 70) graspFx.last = now, sprite('glow', at, { size: 1.1, color: 0x50ff82, life: 0.2, grow: 0, opacity: 0.16, fadeIn: 0.03 });
   if (Math.random() < 0.5) {
     const u = Math.random(), p = hand.clone().lerp(at, u);
     const v = at.clone().sub(hand).normalize().multiplyScalar(3 + Math.random() * 3);
@@ -600,7 +603,7 @@ export function castSigilFx(pos, color = G, size = 1.5) {
 }
 // Grasp takes a body: a hard ring snaps shut around it, a seven-point sigil under its feet
 export function graspStartFx(c, floor) {
-  sprite('ringHard', c, { size: 3.2, color: G, life: 0.3, grow: -0.6, opacity: 0.85, fadeIn: 0.01 });
+  sprite('ringHard', c, { size: 2.2, color: G, life: 0.3, grow: -0.6, opacity: 0.6, fadeIn: 0.01 });
   sprite('arcB', c, { size: 2.2, color: G2, life: 0.18, grow: 0.2, flicker: 1, rot: Math.random() * 6, fadeIn: 0.01 });
   floorFx('sigil7', floor, { size: 2.6, color: G, life: 0.9, grow: 0.15, spin: 2, opacity: 0.6 });
 }
