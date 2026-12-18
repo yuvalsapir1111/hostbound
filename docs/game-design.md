@@ -630,6 +630,9 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
   with profit and more favour, fail and the stake is gone (the mission still pays if won); No contract is free; Elite
   cards add one big foe instead (`explainContracts` in `js/ui.js`, `meta.seenTips.contractHow`). A "?" next to "The
   Lord's contracts" reopens it any time, and How to Play has a Contracts line.
+- **Lifespan always shown:** it was hidden (†?) until the Mourner told it, and the Mourner left with the advisors.
+  Every body now shows the age it dies at on its card, age bar and host page (`knowsFate` is true from the start, and
+  for bodies in older saves).
 
 ## Implementation gaps
 

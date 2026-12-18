@@ -494,7 +494,7 @@ export class UI {
         }).join('');
         const fateAge = h.fate.cause === 'age' ? h.lifespan : h.fate.age;
         const lifeEst = h.knowsFate ? fateAge : lifeMid;
-        const life = lifeLevel(lifeEst) === 0 ? '' : tile(beard(lifeEst), lifeLevel(lifeEst), { guess: !h.knowsFate, num: h.knowsFate ? '†' + fateAge : '', tip: h.knowsFate ? `dies at ${fateAge}` : 'ask the Mourner', cls: 'k-life', key: 'life' });
+        const life = lifeLevel(lifeEst) === 0 ? '' : tile(beard(lifeEst), lifeLevel(lifeEst), { guess: !h.knowsFate, num: h.knowsFate ? '†' + fateAge : '', tip: h.knowsFate ? `dies at ${fateAge}` : 'lifespan unknown', cls: 'k-life', key: 'life' });
         // the life line: how much of their life is already spent
         const spent = Math.min(100, h.age / lifeEst * 100);
         const chips = [
@@ -549,7 +549,7 @@ export class UI {
   }
 
   // ---------- age, drawn ----------
-  // the life the host has: known if the Mourner told you, otherwise a guess from its world
+  // the life the host has (always known since December 18; older saves may still hold a guess from its world)
   lifeOf(h) {
     const w = WORLDS.find(x => x.id === h.worldId) || this.game.world;
     if (h.knowsFate) return { age: h.fate.cause === 'age' ? h.lifespan : h.fate.age, known: true };
@@ -559,7 +559,7 @@ export class UI {
   ageFilter(h) { const k = Math.min(1, Math.max(0, (h.age / this.lifeOf(h).age - 0.45) / 0.55)); return `grayscale(${(k * 0.85).toFixed(2)}) sepia(${(k * 0.45).toFixed(2)}) brightness(${(1 - k * 0.15).toFixed(2)})`; }
   ageBar(h) {
     const L = this.lifeOf(h), spent = Math.min(100, h.age / L.age * 100);
-    return `<div class="lifeline dark ${L.known ? '' : 'est'} ${spent > 80 ? 'late' : ''}" title="${L.known ? `Age ${h.age}. Dies at ${L.age}.` : `Age ${h.age}. When they die is hidden: ask the Mourner.`}"><span class="la">${beard(L.age)}${h.age}</span><div class="lb"><i style="width:${spent}%"></i></div><span class="ld">${L.known ? '†' + L.age : '†?'}</span></div>`;
+    return `<div class="lifeline dark ${L.known ? '' : 'est'} ${spent > 80 ? 'late' : ''}" title="${L.known ? `Age ${h.age}. Dies at ${L.age}.` : `Age ${h.age}. A guess from their world.`}"><span class="la">${beard(L.age)}${h.age}</span><div class="lb"><i style="width:${spent}%"></i></div><span class="ld">${L.known ? '†' + L.age : '†?'}</span></div>`;
   }
 
   // ---------- town ----------
@@ -954,7 +954,7 @@ export class UI {
     this.panel(`<div class="cols"><div><div class="big-portrait"><img src="${img}" style="filter:${this.ageFilter(h)}"></div></div><div>
       <h2>${esc(h.name)}</h2><div class="sub">${h.title} of ${w.name} · ridden since year ${Math.floor(h.possessedYear)}</div>
       <div class="kv">
-        <div class="k">Age</div><div>${h.age} · ${g.agePhase()} ${lifeKnown ? `· dies of ${h.fate.cause === 'age' ? 'old age' : h.fate.cause} near ${fateAge}` : '· lifespan unknown (ask the Mourner)'}<div class="age-bar"><i style="width:${ageFrac * 100}%"></i></div></div>
+        <div class="k">Age</div><div>${h.age} · ${g.agePhase()} ${lifeKnown ? `· dies of ${h.fate.cause === 'age' ? 'old age' : h.fate.cause} near ${fateAge}` : '· lifespan unknown'}<div class="age-bar"><i style="width:${ageFrac * 100}%"></i></div></div>
         <div class="k">Body time</div><div>${mins} of 15 minutes before the body withers</div>
         <div class="k">In battle</div><div>${Math.round(eff.hpMax)} health · ${Math.round(eff.dmg)} damage · ${eff.atkSpeed.toFixed(2)} blows a second · ${Math.round(eff.crit * 100)}% critical</div>
         <div class="k">Upkeep</div><div>${g.upkeepPerYear().toFixed(1)} LE a year</div>

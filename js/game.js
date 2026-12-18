@@ -61,6 +61,7 @@ export class Game {
       const s = JSON.parse(localStorage.getItem(RUN_KEY));
       if (!s || !s.run || !s.host || !s.run.spells) return false; // missing or from a much older version
       this.run = s.run; this.host = s.host; this.world = WORLDS.find(w => w.id === s.worldId) || WORLDS[0];
+      if (this.host) this.host.knowsFate = true; // saved before December 18: the lifespan is shown now
       if (this.run.mediumWins == null) this.run.hardOpen = true; // a run saved before hard jobs were gated keeps them
       return true;
     } catch (e) { return false; }
@@ -168,7 +169,7 @@ export class Game {
         archetype: arche,
         worldId: w.id, age, startAge: age, lifespan, stats, traits, fate, cost,
         omen: pick(OMENS),
-        revealed: { [tend.show || 'might']: true }, revealedTraits: [], knowsFate: false, knowsPast: false, knowsAffinity: false,
+        revealed: { [tend.show || 'might']: true }, revealedTraits: [], knowsFate: true, /* December 18: the Mourner is gone, so the lifespan is always shown */ knowsPast: false, knowsAffinity: false,
         affinity: { best, worst },
         plunder: 0, upgrades: {}, look: randi(0, 63), weapon: pick(['sword', 'axe', 'sword', 'spear']),
         realTime: 0, missions: 0, kills: 0, possessedYear: 0,
