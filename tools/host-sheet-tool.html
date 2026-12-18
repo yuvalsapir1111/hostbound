@@ -57,13 +57,13 @@
   <div class="hint" id="status"></div>
 </main>
 <script type="module">
-// The same numbers as js/hostart.js
+// The same numbers as js/art/hostart.js
 const CELL = { w: 256, h: 384, feet: 372 }, COLS = 6, ROWS = 6, BODY_PX = 300;
 const ANIMS = [['idle', 4, 6, true], ['walk', 6, 10, true], ['attack', 4, 12, false], ['cast', 3, 8, true], ['hurt', 2, 6, true], ['death', 4, 8, false]];
 const FIRST = []; { let n = 0; for (const a of ANIMS) { FIRST.push(n); n += a[1]; } }
 const ORDER = ['feet', 'legs', 'chest', 'shoulders', 'head'];
 let GEAR = {};
-try { ({ GEAR } = await import('../js/data.js')); } catch (e) { /* opened without the game: piece order is by name */ }
+try { ({ GEAR } = await import('../js/game/data.js')); } catch (e) { /* opened without the game: piece order is by name */ }
 
 const $ = (id) => document.getElementById(id);
 const imgs = {};      // name → HTMLImageElement

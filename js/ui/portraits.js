@@ -1,8 +1,8 @@
 // PARAXITICAL — portraits of hosts, rendered from their actual 3D cel-shaded bodies (or painted art if present).
 import * as THREE from 'three';
-import { R } from './render.js';
-import { makeHostBody } from './actors.js';
-import { ART } from './art.js';
+import { R } from '../engine/render.js';
+import { makeHostBody } from '../battle/actors.js';
+import { ART } from '../art/art.js';
 
 const cache = new Map();
 let scene = null, cam = null, rt = null, canvas = null;

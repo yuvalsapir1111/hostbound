@@ -1,7 +1,7 @@
 // PARAXITICAL — gore and spell effects: blood, ground splats, gibs, organs, rings, lines, spikes.
 import * as THREE from 'three';
 import { R, toon, inked, worldToScreen, addShake } from './render.js';
-import { TUNE } from './data.js';
+import { TUNE } from '../game/data.js';
 import { GFX } from './gfx.js';
 
 const MAX_BLOOD = 2400, MAX_DECALS = 900, MAX_GIBS = 160;

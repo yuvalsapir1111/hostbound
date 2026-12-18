@@ -1,18 +1,18 @@
 // PARAXITICAL — all screens and the battle HUD (DOM over the WebGL canvas).
-import { statEstimate, Game } from "./game.js";
-import { TUNE, RULES, WORLDS, STAT_KEYS, STAT_NAMES, STAT_DESC, TRAITS, SPELLS, SPELL_ORDER, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, LORD, MISSION_TYPES, BOSSES, ATTRS, SKILL_TREE } from './data.js';
+import { statEstimate, Game } from "../game/game.js";
+import { TUNE, RULES, WORLDS, STAT_KEYS, STAT_NAMES, STAT_DESC, TRAITS, SPELLS, SPELL_ORDER, PASSIVES, UPGRADES, ADVISORS, PARASITES, PARASITE_ORDER, DECREES, LORD, MISSION_TYPES, BOSSES, ATTRS, SKILL_TREE } from '../game/data.js';
 import { spellScene, lessonScene } from './spellscenes.js';
 import { SPELL_ICON, eyeSVG, planetSVG, posterPic, advisorFace, vinesSVG, spiresSVG, parasiteSVG, WHISPER_ICON } from './icons.js';
 import { portrait } from './portraits.js';
-import { worldToScreen } from './render.js';
-import { SCENE, townRects, townHover } from './scenes.js';
-import { SFX, AUDIO, setVolumes } from './audio.js';
-import { ART } from './art.js';
-import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS, SELLERS, BOONS } from './data.js';
+import { worldToScreen } from '../engine/render.js';
+import { SCENE, townRects, townHover } from '../world/scenes.js';
+import { SFX, AUDIO, setVolumes } from '../engine/audio.js';
+import { ART } from '../art/art.js';
+import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SLOTS, GEAR_WORDS, SELLERS, BOONS } from '../game/data.js';
 import { itemSVG } from './doll.js';
 import { showHost } from './shopview.js';
 import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
-import { GFX } from './gfx.js';
+import { GFX } from '../engine/gfx.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1208,7 +1208,7 @@ export class UI {
     const H = { watch: 'WATCH', grasp: 'HOLD', hurl: 'HOLD, FLICK, LET GO', ground: 'SWIPE DOWN', vortex: 'DRAW A CIRCLE', rend: 'HOLD + SHAKE', sever: 'SLASH', leech: 'SWIPE UP', smite: 'ZIGZAG', boil: 'CLICK ×5', puppet: 'SPIRAL' }[id];
     if (!H) return;
     if (id === 'watch') { this.hint(`<b>${H}</b>`, 5, `<div class="hwatch">${GLYPH.might}</div>`); this.hintFor = id; return; }
-    // the shape to trace, drawn in gold on the foe itself (js/teach.js); nothing slows here
+    // the shape to trace, drawn in gold on the foe itself (js/tutorial/teach.js); nothing slows here
     const T = this.app.teach; if (!T) return;
     T.clear(); T.hintId = id; T.show(id, T.targetFor(id)); T.words(`<b>${H}</b>`);
     this.hintFor = id;

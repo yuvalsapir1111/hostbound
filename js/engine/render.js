@@ -1,7 +1,7 @@
 // PARAXITICAL — rendering core: cel shader, ink outlines, side camera, picking helpers.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LOOK25 } from './sculpt/flag.js';
+import { LOOK25 } from '../sculpt/flag.js';
 import { GFX } from './gfx.js';
 
 export const R = {
@@ -128,7 +128,7 @@ export function initRenderer(canvas) {
     const sc = key.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 16; sc.bottom = -16; sc.near = 5; sc.far = 90;
     key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
     // bloom and the grade cost a full-screen pass each: Low skips them (made on demand if the player turns High on)
-    R.makeComposer = () => import('./sculpt/post.js').then(m => { R.composer = R.composer || m.makeComposer(renderer, scene, camera); resize(); });
+    R.makeComposer = () => import('../sculpt/post.js').then(m => { R.composer = R.composer || m.makeComposer(renderer, scene, camera); resize(); });
     if (!GFX.low) R.makeComposer();
   }
   GFX.onChange(applyGfx);

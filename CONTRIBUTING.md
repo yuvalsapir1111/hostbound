@@ -97,16 +97,16 @@ Then finish the merge with `git commit`. (On Windows, use `python` or `py` if `p
 
 ## Who works where
 
-The big files (`js/combat.js`, `js/ui.js`, `js/main.js`, `style.css`) are touched by almost everything. Two people
+The big files (`js/battle/combat.js`, `js/ui/ui.js`, `js/main.js`, `style.css`) are touched by almost everything. Two people
 editing the same part of one of them at the same time is the main source of conflicts, so split the work by area and
 say on Trello what you are on:
 
 | Area | Main files |
 | --- | --- |
-| Fights, spells, enemies, bosses | `js/combat.js`, `js/actors.js`, `js/bugs.js`, `js/fx.js` |
-| Town, shops, menus, HUD | `js/ui.js`, `js/scenes.js`, `js/shopview.js`, `style.css` |
-| Run rules, economy, missions, data | `js/game.js`, `js/data.js` |
-| Tutorial and opening | `js/teach.js`, `js/rescue.js`, `js/main.js` |
+| Fights, spells, enemies, bosses | `js/battle/combat.js`, `js/battle/actors.js`, `js/battle/bugs.js`, `js/engine/fx.js` |
+| Town, shops, menus, HUD | `js/ui/ui.js`, `js/world/scenes.js`, `js/ui/shopview.js`, `style.css` |
+| Run rules, economy, missions, data | `js/game/game.js`, `js/game/data.js` |
+| Tutorial and opening | `js/tutorial/teach.js`, `js/tutorial/rescue.js`, `js/main.js` |
 | 3D models and art | `js/sculpt/`, `tools/art3d/`, `assets/` |
 
 ## The automatic check

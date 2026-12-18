@@ -1,9 +1,9 @@
 // PARAXITICAL — environments: gothic cathedral interiors, outdoor arenas, and the town street.
 import * as THREE from 'three';
-import { R, toon, inked, mulberry } from './render.js';
-import { grunge, stoneBlocks, cobbles, emblem, stainedGlass, wood, parchment, glow, lordEye } from './textures.js';
-import { ART } from './art.js';
-import { GFX } from './gfx.js';
+import { R, toon, inked, mulberry } from '../engine/render.js';
+import { grunge, stoneBlocks, cobbles, emblem, stainedGlass, wood, parchment, glow, lordEye } from '../engine/textures.js';
+import { ART } from '../art/art.js';
+import { GFX } from '../engine/gfx.js';
 
 const G = {};
 function geo() {

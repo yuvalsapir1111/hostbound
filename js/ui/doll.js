@@ -1,6 +1,6 @@
 // PARAXITICAL — pictures of each piece of gear for the market stall cards: the piece drawn in its own shape,
-// cropped to its part of a ghost body. (The figure at the counter is the real host body: js/shopview.js.)
-import { GEAR } from './data.js';
+// cropped to its part of a ghost body. (The figure at the counter is the real host body: js/ui/shopview.js.)
+import { GEAR } from '../game/data.js';
 
 // crop boxes for item pictures, per slot
 const CROP = { head: '62 14 116 116', shoulders: '30 96 180 90', chest: '58 100 124 210', legs: '66 236 108 180', feet: '66 330 108 100', potion: '0 0 100 100' };

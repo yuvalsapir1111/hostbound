@@ -3,7 +3,7 @@
 // insect parts drawn here on canvas: wings, mandibles, compound eyes, antennae, scythes, a carapace, a striped abdomen.
 // Dropping a sheet named after the kind into assets/puppets replaces the borrowed body (see puppet.js, BUG_BASE).
 import * as THREE from 'three';
-import { spriteMat } from './puppet.js';
+import { spriteMat } from '../art/puppet.js';
 
 const INK = '#15120e';
 const cache = {};

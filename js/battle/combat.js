@@ -1,15 +1,15 @@
 // PARAXITICAL — the autobattle: host and enemy AI, telekinesis gestures, gore physics, bosses.
-import { nearMiss } from './teach.js';
+import { nearMiss } from '../tutorial/teach.js';
 import * as THREE from 'three';
-import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from './render.js';
-import { LOOK25 } from './sculpt/flag.js';
-import { propMesh } from './sculpt/dress25.js';
-import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool, metalSparkFx, graspFx, hurlTrailFx, leechDropFx, leechSipFx, boilFx, stepDustFx, groundShockFx, bossAuraFx, bossDeathFx, ambientFx, castSigilFx, graspStartFx, graspHoldFx, hurlReleaseFx, hurlImpactFx, rendFx, groundFx, stompFx, vortexOpenFx, vortexTickFx, leechMarkFx, leechDrinkFx, smiteMarkFx, smiteStrikeFx, severFx, boilGlowFx, boilBurstFx, puppetFx, puppetMarkFx } from './fx.js';
+import { R, R as R_, screenToWorld, worldToScreen, pxPerUnit, addShake, toon, inked } from '../engine/render.js';
+import { LOOK25 } from '../sculpt/flag.js';
+import { propMesh } from '../sculpt/dress25.js';
+import { FX, blood, decal, guts, organs, ring, line, spikes, timed, floatText, activeSpikesNear, hitFx, hurtFx, dustFx, boltFx, magicFx, swirlFx, kegFx, fuseFx, bloodSpray, bloodMist, bloodPool, metalSparkFx, graspFx, hurlTrailFx, leechDropFx, leechSipFx, boilFx, stepDustFx, groundShockFx, bossAuraFx, bossDeathFx, ambientFx, castSigilFx, graspStartFx, graspHoldFx, hurlReleaseFx, hurlImpactFx, rendFx, groundFx, stompFx, vortexOpenFx, vortexTickFx, leechMarkFx, leechDrinkFx, smiteMarkFx, smiteStrikeFx, severFx, boilGlowFx, boilBurstFx, puppetFx, puppetMarkFx } from '../engine/fx.js';
 import { Body, makeEnemyBody, makeHostBody, makeBossBody } from './actors.js';
-import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from './data.js';
+import { TUNE, RULES, ENEMIES, BOSSES, SPELLS, CONTRACT_KINDS } from '../game/data.js';
 const hasRelic = (run, k) => !!run.relics?.includes(k);
-import { SFX } from './audio.js';
-import { glow, lordEye } from './textures.js';
+import { SFX } from '../engine/audio.js';
+import { glow, lordEye } from '../engine/textures.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -302,7 +302,7 @@ export class Battle {
     if (this.result && this.endT > 2.4) return;
     let dt = rawDt * TUNE.gameSpeed;
     if (this.slowmo > 0) { this.slowmo -= rawDt; dt *= 0.25; }
-    // while a new gift is being taught the world slows, so the gesture can be tried calmly (js/teach.js decides when)
+    // while a new gift is being taught the world slows, so the gesture can be tried calmly (js/tutorial/teach.js decides when)
     if (this.lessonSlow) dt *= this.lessonSlow;
     if (this.hitstop > 0) { this.hitstop -= rawDt; dt *= 0.05; }
     dt = Math.min(dt, 0.05);

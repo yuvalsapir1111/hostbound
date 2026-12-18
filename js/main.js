@@ -1,26 +1,26 @@
 // PARAXITICAL — boot, state machine, frame loop, input routing, town walking.
 import * as THREE from 'three';
-import { R, initRenderer, updateCamera, tick, render, screenToWorld, worldToScreen } from './render.js';
+import { R, initRenderer, updateCamera, tick, render, screenToWorld, worldToScreen } from './engine/render.js';
 import { BATTLE_ZOOM, LOOK25 } from './sculpt/flag.js';
 import { BAKED } from './sculpt/dress25.js';
-import { SCENE, buildArena, buildTown, buildVoid, clearWorld, buildTown3D, townDisplay } from './scenes.js';
-import { initFX, clearFX, updateFX, ring, blood, possessFx } from './fx.js';
-import { makeHostBody, makeEnemyBody } from './actors.js';
-import { Battle } from './combat.js';
-import { Game } from './game.js';
-import { UI } from './ui.js';
-import { ART } from './art.js';
-import { PUPPET } from './puppet.js';
-import { HOSTART } from './hostart.js';
-import { initAudio, playMusic, SFX } from './audio.js';
-import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES, TOWER, TRAINING, trainName } from './data.js';
-import { SPELL_ICON } from './icons.js';
-import { initDev } from './dev.js';
-import { Teacher, exportLog, log, GESTURE } from './teach.js';
-import { glow } from './textures.js';
-import { rescueDue, startRescue, updateRescue } from './rescue.js';
-import { MenuFight } from './menufight.js';
-import { GFX } from './gfx.js';
+import { SCENE, buildArena, buildTown, buildVoid, clearWorld, buildTown3D, townDisplay } from './world/scenes.js';
+import { initFX, clearFX, updateFX, ring, blood, possessFx } from './engine/fx.js';
+import { makeHostBody, makeEnemyBody } from './battle/actors.js';
+import { Battle } from './battle/combat.js';
+import { Game } from './game/game.js';
+import { UI } from './ui/ui.js';
+import { ART } from './art/art.js';
+import { PUPPET } from './art/puppet.js';
+import { HOSTART } from './art/hostart.js';
+import { initAudio, playMusic, SFX } from './engine/audio.js';
+import { WORLDS, LORD, SPELL_ORDER, DEV_BUILD, RULES, SPELLS, TRAITS, STAT_NAMES, TOWER, TRAINING, trainName } from './game/data.js';
+import { SPELL_ICON } from './ui/icons.js';
+import { initDev } from './dev/dev.js';
+import { Teacher, exportLog, log, GESTURE } from './tutorial/teach.js';
+import { glow } from './engine/textures.js';
+import { rescueDue, startRescue, updateRescue } from './tutorial/rescue.js';
+import { MenuFight } from './battle/menufight.js';
+import { GFX } from './engine/gfx.js';
 // the 3D hamlet's camera: the whole square in view, the eye in the sky over the cathedral
 const TOWN_ZOOM = 0.7, TOWN_CAMY = 5.5, TOWN_LOOK = 6.6;
 
@@ -34,7 +34,7 @@ class App {
     this.ui = new UI(this);
     this.game.ui = this.ui;
     this.battle = null;
-    this.teach = new Teacher(this); // gesture lessons, struggle hints, the playtest log (js/teach.js)
+    this.teach = new Teacher(this); // gesture lessons, struggle hints, the playtest log (js/tutorial/teach.js)
 
     this.t = 0;
     this.keys = {};
@@ -49,7 +49,7 @@ class App {
     R.camTargetX = R.camX = 0; R.camZoom = 1; R.camY = 0;
     this.setMusic('menu');
     this.ui.title();
-    // behind the menu, a silent fight that never ends (js/menufight.js)
+    // behind the menu, a silent fight that never ends (js/battle/menufight.js)
     this.menuFight = this.menuFight || new MenuFight(this);
     if (!this.menuFight.alive) this.menuFight.start();
     document.body.classList.add('menu-fight');
@@ -73,7 +73,7 @@ class App {
   }
 
   // ---------- the opening ----------
-  // The saviour scene now plays at the end of the first fight (js/rescue.js): the body is overrun, falls, and one of
+  // The saviour scene now plays at the end of the first fight (js/tutorial/rescue.js): the body is overrun, falls, and one of
   // the Lord's great casters descends in a green beam, kills every foe, heals the body and walks it to the hamlet.
 
   // ---------- the practice yard: right after a gift is learned, cast it until it sticks ----------

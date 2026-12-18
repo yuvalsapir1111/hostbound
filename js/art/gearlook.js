@@ -3,7 +3,7 @@
 // chest pieces over the torso, pauldrons over each shoulder, boots on each foot; leggings tint the legs.
 // The helmet already swaps the puppet's head (actors.js), and the weapon is the puppet's own.
 import * as THREE from 'three';
-import { GEAR } from './data.js';
+import { GEAR } from '../game/data.js';
 import { spriteMat } from './puppet.js';
 
 const cache = {};

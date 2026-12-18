@@ -5,7 +5,7 @@
 // The parts are hung as flat planes on the body's existing joints, so every animation, swing and
 // dismemberment keeps working; the 3D meshes are hidden.
 import * as THREE from 'three';
-import { BUG_BASE } from './bugs.js';
+import { BUG_BASE } from '../battle/bugs.js';
 
 // the bug-humans' own painted sheets: add a name here once assets/puppets/{name}.png exists (docs/enemy-art-ask.md)
 const OPTIONAL = [];

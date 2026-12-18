@@ -6,10 +6,10 @@
 //  - hint(): the same path without slowing, for struggling players (two misses in a row, or 8 s of nothing).
 //  - near misses say what was wrong ("CLOSE THE LOOP"), a click on a foe says the body swings by itself.
 //  - a small local log of how learning went, exported with Shift+L for playtests.
-import { SPELLS, SPELL_ORDER } from './data.js';
-import { worldToScreen } from './render.js';
-import { floatText } from './fx.js';
-import { SFX } from './audio.js';
+import { SPELLS, SPELL_ORDER } from '../game/data.js';
+import { worldToScreen } from '../engine/render.js';
+import { floatText } from '../engine/fx.js';
+import { SFX } from '../engine/audio.js';
 
 const GOLD = '#f0c860';
 // path in a 90x70 box; anchor = the point that sits on the foe; words = what the prompt says

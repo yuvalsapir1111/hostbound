@@ -7,7 +7,7 @@ while art is missing:
   chestpiece and leggings recolour the body with their own pattern, and pauldrons and boots are drawn on.
 - A painted body with a missing piece shows the body without that piece.
 
-Code: `js/hostart.js` (painted sheets), `js/gearlook.js` (the puppet fallback). Tool: `tools/host-sheet-tool.html`.
+Code: `js/art/hostart.js` (painted sheets), `js/art/gearlook.js` (the puppet fallback). Tool: `tools/host-sheet-tool.html`.
 
 ## Status: painted art is in the game
 

@@ -1135,7 +1135,7 @@ body .hlabel .hn.plaque { font-size: inherit; } #ui .hspot ~ .hlabel .hn { font-
 /* the worm cursor (drawn on the trail canvas) replaces the arrow in a fight; buttons keep a hand */
 body.worm-cursor, body.worm-cursor #gl { cursor: none; }
 body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cursor: pointer; }
-/* the shape to trace: gold, on the foe (js/teach.js) */
+/* the shape to trace: gold, on the foe (js/tutorial/teach.js) */
 .trace-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 0.25s; filter: drop-shadow(0 0 6px rgba(240, 200, 96, 0.9)); }
 .trace-ghost svg { display: block; }
 .hint .trace-words { text-align: center; }
@@ -1174,7 +1174,7 @@ body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cu
 .vinfo .gtiles { justify-content: center; gap: 10px; min-height: 58px; align-items: center; }
 .vinfo .g-avg { color: var(--dim); font-style: italic; font-size: 14px; }
 
-/* ---------- the saviour scene (js/rescue.js) ---------- */
+/* ---------- the saviour scene (js/tutorial/rescue.js) ---------- */
 .rescue-red { position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; transition: opacity 0.15s linear;
   background: radial-gradient(ellipse at 50% 55%, rgba(120, 0, 0, 0.25) 0%, rgba(110, 0, 0, 0.7) 55%, rgba(30, 0, 0, 0.96) 100%); mix-blend-mode: multiply; }
 .rescue-say { position: fixed; z-index: 42; transform: translate(-50%, -100%) scale(0.9); opacity: 0; pointer-events: none; max-width: 340px; text-align: center;

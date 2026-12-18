@@ -300,7 +300,7 @@ export class Game {
   // ---------- readiness: how dangerous a mission is for THIS host ----------
   // A rough duel on paper: how long the host lasts against the worst wave versus how long it takes to clear it.
   // Counts the host's stats and age, gear, the worm's spells and tiers, passives and relics. ratio > 1 means the host
-  // should outlast the wave. Enemy numbers mirror Battle.enemyStats / spawnBoss in js/combat.js.
+  // should outlast the wave. Enemy numbers mirror Battle.enemyStats / spawnBoss in js/battle/combat.js.
   readiness(m) {
     const r = this.run, e = this.hostEffective();
     const spells = Object.entries(r.spells).filter(([, t]) => t > 0);

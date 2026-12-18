@@ -1,5 +1,5 @@
 // PARAXITICAL — developer tuning panel. Toggle with the backtick key (`). Changes apply live.
-import { TUNE, TUNE_DEFAULTS, TUNE_SPEC, BOSSES, SPELL_ORDER, STAT_KEYS } from './data.js';
+import { TUNE, TUNE_DEFAULTS, TUNE_SPEC, BOSSES, SPELL_ORDER, STAT_KEYS } from '../game/data.js';
 
 const PRESET_KEY = 'hostbound_dev_presets';
 

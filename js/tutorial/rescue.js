@@ -6,12 +6,12 @@
 // body and heals it (+100 HP), it rises, he says "You will one day be as strong as me, worm." / "For now, bide
 // your time.", and the two walk off to the hamlet. Skippable from the fall onward.
 import * as THREE from 'three';
-import { R } from './render.js';
-import { ring, blood, magicFx, floatText } from './fx.js';
-import { SFX } from './audio.js';
-import { glow } from './textures.js';
-import { Battle } from './combat.js';
-import { worldToScreen } from './render.js';
+import { R } from '../engine/render.js';
+import { ring, blood, magicFx, floatText } from '../engine/fx.js';
+import { SFX } from '../engine/audio.js';
+import { glow } from '../engine/textures.js';
+import { Battle } from '../battle/combat.js';
+import { worldToScreen } from '../engine/render.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // December 18: a bigger ambush, with bug-men and two Great Ones (the Great Ones fall to one blow: this is a show)

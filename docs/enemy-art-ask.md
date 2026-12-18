@@ -37,5 +37,5 @@ Upload `assets/puppets/ghoul.png` as the style reference.
 
 ## When they're in
 
-Add the id to `OPTIONAL` in `js/puppet.js` and the painted sheet replaces the borrowed body. The code-drawn insect
+Add the id to `OPTIONAL` in `js/art/puppet.js` and the painted sheet replaces the borrowed body. The code-drawn insect
 parts are then left off, except the wasp's wings, which keep flapping.

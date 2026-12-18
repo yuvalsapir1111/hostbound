@@ -17,10 +17,10 @@ age or wounds, find a new one. See the [README](../README.md) for controls and h
 
 **Boons (agreed)** - When favour crosses a threshold, the Lord appears and offers a **choice of gifts**
 (proposal: 3). The player picks one. This replaces the silent tithe as the main reward for favour. Candidate gifts: a relic
-(the existing `RELICS` in `js/data.js`), an essence windfall, years taken off the host's age.
+(the existing `RELICS` in `js/game/data.js`), an essence windfall, years taken off the host's age.
 
-**Built** - The tithe is gone (`addSat`, `boonOffers`, `takeBoon` in `js/game.js`; `BOONS` in `js/data.js`; `boonChoice` in
-`js/ui.js`).
+**Built** - The tithe is gone (`addSat`, `boonOffers`, `takeBoon` in `js/game/game.js`; `BOONS` in `js/game/data.js`; `boonChoice` in
+`js/ui/ui.js`).
 - Every 90 favour (`RULES.boonEvery`), a boon becomes pending and the payout lines say "The Lord is pleased".
 - Back in town, before any lesson cards, the eye opens: "YOU PLEASE ME, WORM. CHOOSE ONE GIFT." There are three cards and the
   player must take one. The screen repeats if more than one boon is pending.
@@ -39,7 +39,7 @@ Young players are in the target audience: the tutorial has been tuned from child
 that they can repeat a gesture on purpose rather than land it once by luck.
 
 **Full screen** (December 18): a small button in the top-right corner of every screen, the F key, and a
-"Full screen" toggle in Settings all switch it (`toggleFullscreen` / `initFullscreen` in `js/ui.js`). The HUD's
+"Full screen" toggle in Settings all switch it (`toggleFullscreen` / `initFullscreen` in `js/ui/ui.js`). The HUD's
 top-right parts sit 60px in from the edge to leave the button room; a click on it never starts a cast.
 
 ## Mechanics and progression
@@ -58,14 +58,14 @@ can cast it **several times** (not just once) and shows how it **affects differe
 - **Passing** takes 3 successful casts. Practice is safe: the host can't die and no years pass.
 
 **Current behaviour** - The spell is bought in the Cathedral, which shows a small looping scene and a
-one-line gesture description (`js/ui.js` spell details, `js/spellscenes.js`). Teaching happens in the
+one-line gesture description (`js/ui/ui.js` spell details, `js/ui/spellscenes.js`). Teaching happens in the
 next live battle: a one-or-two-word hint, a ghost gesture over the nearest enemy, the spell icon
-pulsing and the world slowed to 40% (`js/ui.js` `tutorialHint`, `js/combat.js` update loop).
+pulsing and the world slowed to 40% (`js/ui/ui.js` `tutorialHint`, `js/battle/combat.js` update loop).
 
 ### The advanced yard: heavy into heavy
 
-**Built** - `TRAINING.heavyHurl` in `js/data.js`; steps in `updateTraining` and chaining in `endTraining`/`nextTraining` in
-`js/main.js`; counted in the thrown-body collision in `js/combat.js`.
+**Built** - `TRAINING.heavyHurl` in `js/game/data.js`; steps in `updateTraining` and chaining in `endTraining`/`nextTraining` in
+`js/main.js`; counted in the thrown-body collision in `js/battle/combat.js`.
 - It opens straight after a yard is passed once Grasp, Hurl and Ground are all owned. On the usual path that is right after
   the Ground yard. The Lord says "NOW, A HARDER LESSON." and then "ONLY A HEAVY CAN DROP A HEAVY. SMASH ONE DOWN, LIFT IT,
   THROW IT AT THE OTHERS."
@@ -84,7 +84,7 @@ The icon visibly drains, the attempt fails with a short word ("WAIT"), and once 
 The player meets the cooldown on purpose, in safety, before it can confuse them in a real fight.
 
 **Current behaviour** - Casting too early shows a draining clock under the cursor and shakes the icon, with
-no words (`js/ui.js` `onCooldown`). The README and tutorial never mention cooldowns.
+no words (`js/ui/ui.js` `onCooldown`). The README and tutorial never mention cooldowns.
 
 ### Grasp and Hurl
 
@@ -101,10 +101,10 @@ no words (`js/ui.js` `onCooldown`). The README and tutorial never mention cooldo
   becomes possible.
 
 **Current behaviour** - Without Hurl, a flick-release still throws the foe at 25% of the flick
-speed (`js/combat.js` `releaseGrab`), and thrown bodies hit other foes. That release also marks the Hurl
+speed (`js/battle/combat.js` `releaseGrab`), and thrown bodies hit other foes. That release also marks the Hurl
 tip as seen (`tutorialDone('hurl')` fires on any release faster than 10, Hurl or not).
 A flying body crashes into at most **one** foe, then loses 55% of its speed and stops checking (`break` in
-the airborne collision loop, `js/combat.js`). Light foes it hits are knocked flying. Heavy foes are
+the airborne collision loop, `js/battle/combat.js`). Light foes it hits are knocked flying. Heavy foes are
 only knocked if already stunned. The weak toss can reach crash speed (up to ~12 vs. the 7 threshold),
 so it can also knock foes over today.
 
@@ -124,7 +124,7 @@ The bet changes how the player plays that fight.
   other foes into them". If the mission is won but the request isn't met, **the stake is lost**. Surviving
   alone doesn't win a style contract.
 - Every kill already records its cause in the code (`crash`, `impact`, `spikes`, `rend`, `sever`,
-  `vortex`, `leech`, `boil`, `smite`, `puppet`, `melee` in `js/combat.js`). Draft requests, each offered only once
+  `vortex`, `leech`, `boil`, `smite`, `puppet`, `melee` in `js/battle/combat.js`). Draft requests, each offered only once
   its spell is owned:
   - Grasp: "Slam 3 foes into the ground" (impact)
   - Hurl: "Kill 3 foes by flinging other foes into them" (crash)
@@ -138,8 +138,8 @@ The bet changes how the player plays that fight.
 - *(Proposed)* Bets no longer add generic extra foes or scale enemy stats. The contract supplies the
   difficulty (an elite, or a demanding request).
 
-**Built** - The stake slider and its tiers are gone (`makeContracts`/`contractMet` in `js/game.js`, `CONTRACT_STYLES` and
-`CONTRACT_KINDS` in `js/data.js`, cards in `panelMissions`, counting in `contractKill` in `js/combat.js`).
+**Built** - The stake slider and its tiers are gone (`makeContracts`/`contractMet` in `js/game/game.js`, `CONTRACT_STYLES` and
+`CONTRACT_KINDS` in `js/game/data.js`, cards in `panelMissions`, counting in `contractKill` in `js/battle/combat.js`).
 - Each mission offers up to three cards, plus "No contract". The stake is fixed by the card and paid when the fight starts.
   - **Request** (from the first wager, mission 1, or mission 5 on the first run): a style kill. Stake is 35% of the mission's
     essence reward (min 15). Pays stake +60% and favour ×1.5.
@@ -168,7 +168,7 @@ an item, not stacking percentages.
   the stats the Smith used to sell (damage, health, armour, swing speed, speed, thorns, lifesteal, cleave, crit, reach,
   slower aging, plague cure) and **appears on the host**.
 - **At the counter**, the host stands beside the stall **wearing the selected item** over what it already wears.
-  **Built:** this is the actual in-game body, not a portrait (`js/shopview.js`, a small live 3D view built with the
+  **Built:** this is the actual in-game body, not a portrait (`js/ui/shopview.js`, a small live 3D view built with the
   same `makeHostBody` as battle).
   - It breathes in its idle pose, and now and then swings its weapon. Picking a new weapon plays a swing at once.
   - It shows the painted frames once that art exists, and until then the puppet with drawn-on gear.
@@ -178,12 +178,12 @@ an item, not stacking percentages.
   better gear, is the one that can take on harder missions. *(Creator's current vision. Revisit after more
   playtesting.)*
 
-**Built** - The Smith is replaced by the Market (`panelMarket` in `js/ui.js`, `GEAR` in `js/data.js`, rules in `js/game.js`
-`buyGear`/`gearStat`, item pictures in `js/doll.js`). 27 pieces and 4 potions across 7 stalls. Each shows a picture, a line
+**Built** - The Smith is replaced by the Market (`panelMarket` in `js/ui/ui.js`, `GEAR` in `js/game/data.js`, rules in `js/game/game.js`
+`buyGear`/`gearStat`, item pictures in `js/ui/doll.js`). 27 pieces and 4 potions across 7 stalls. Each shows a picture, a line
 of words and up/down marks, never numbers. Buying puts the piece on at once and throws away what it replaces. A potion lasts the next
 mission. The Tonic cures plague for good.
 
-**Three sellers, not seven stalls (creator's call)** - The town has three shops (`SELLERS` in `js/data.js`):
+**Three sellers, not seven stalls (creator's call)** - The town has three shops (`SELLERS` in `js/game/data.js`):
 - **The Weaponsmith** (the forge, left half of the smithy) sells weapons. It opens after mission 3, one mission after the Armourer (December 18: armour comes first, so the first host is not sent out bare).
 - **The Armourer** (the right half of the smithy) sells all armour, with tabs: Helmets, Pauldrons, Chestplates, Leggings, Footwear.
   It opens after mission 3.
@@ -191,7 +191,7 @@ mission. The Tonic cures plague for good.
 Each one shows a picture card the first time it opens on the first run.
 
 **The town in 3D (December 16)** - The hamlet is now a 3D scene built from the town painting (`buildTown3D` in
-`js/scenes.js`), with the same places in the same order: the Black Well, the Mission Board, the Apothecary, the
+`js/world/scenes.js`), with the same places in the same order: the Black Well, the Mission Board, the Apothecary, the
 Cathedral under the Lord's eye, the Weaponsmith's forge, the Armourer's stall (a sculpted Templar on display), and
 the chained Tower (the Scriptorium was removed on December 18) on its crag. You click the buildings themselves; their places and labels are worked
 out from where each building falls on screen, and a hovered building glows. The painting below is the classic look
@@ -205,7 +205,7 @@ swords, helmet, flask) drawn by the game, so the three sellers read apart.
 the host's strength when missions scale. In battle, the bought weapon shows (the puppet already draws each weapon kind) and a
 bought helmet switches the puppet to its helmed head. Other pieces don't show in battle yet (see the question about gear art).
 
-**Before (for reference)** - The Smith sold 9 upgrades with 17 ranks in total (`UPGRADES` in `js/data.js`): +15% damage,
+**Before (for reference)** - The Smith sold 9 upgrades with 17 ranks in total (`UPGRADES` in `js/game/data.js`): +15% damage,
 +15% health, -10% damage taken, +15% attack speed, slower aging, a plague cure, thorns, lifesteal and an extra
 target per swing. They're paid with essence and lost when the host dies. With the Cathedral (10 spells × 3 tiers, 6 passives
 with 17 ranks) and 4 advisors (the advisors are out of the game since December 16), a late run offers about 60 purchases in two currencies.
@@ -221,11 +221,11 @@ for example green (you'll manage), amber (a real fight), red (this will likely k
 so a player can see when they're ready to push a harder tier or take on the first boss. The estimate has to account for
 this host's stats, owned spells and gear. Today's `power()` counts only spells, passives and Smith ranks.
 
-**Built** - `Game.readiness(m)` in `js/game.js` runs a rough duel on paper. For each wave it compares how long the host
+**Built** - `Game.readiness(m)` in `js/game/game.js` runs a rough duel on paper. For each wave it compares how long the host
 lasts (health, armour, lifesteal against the three hardest-hitting foes) with how long the host takes to clear the wave.
 Clearing speed counts damage, swing speed, cleave and crit, times a spell factor: +0.4 per owned spell, +0.15 per tier and
 a little per passive. The worst wave decides the result. Bosses count at 80% health, and an elite contract adds its elite.
-- Thresholds (`READY` in `js/game.js`): a ratio of 1.4 or more shows green "You'll manage". 0.65 or more shows amber
+- Thresholds (`READY` in `js/game/game.js`): a ratio of 1.4 or more shows green "You'll manage". 0.65 or more shows amber
   "A real fight". Below that shows red "Likely death".
 - A line under the posters gives advice:
   - When the Decree is up: "Not ready for the Great One" or "You may be ready".
@@ -256,7 +256,7 @@ The town already points at the newly opened building. Later runs show all three.
 the Lord's casters and not an enemy.
 
 **Remade December 16 (your brief)** - The saviour scene now happens at the **end of the first level**, not before it.
-Built in `js/rescue.js` (`rescueDue`, `startRescue`, `updateRescue`), triggered from the first fight in `js/main.js`.
+Built in `js/tutorial/rescue.js` (`rescueDue`, `startRescue`, `updateRescue`), triggered from the first fight in `js/main.js`.
 - **The first level plays normally**, with its lessons (watch, move, hold, drop, rest, clear them).
 - **The ambush:** when the last wave is out and at most one foe still stands, "AMBUSH". Ten foes far beyond the body
   (Templars and brutes with red eyes, three times the damage) pour in from both sides: "TOO MANY". The host cannot die.
@@ -276,7 +276,7 @@ Built in `js/rescue.js` (`rescueDue`, `startRescue`, `updateRescue`), triggered 
 - The old pre-fight version (`rescueIntro`) is removed.
 
 **Current behaviour (missions)** - Missions offered: mission 1 is a single small chapel job, Easy + Medium until mission 5, then
-Easy + Medium + Hard (`makeMissions` in `js/game.js`). Difficulty is shown as skulls, an absolute number. It already rises with the
+Easy + Medium + Hard (`makeMissions` in `js/game/game.js`). Difficulty is shown as skulls, an absolute number. It already rises with the
 player's power (`power()`: spells, passives, Smith ranks) and with years passed, but nothing tells the player whether *this
 host* is ready for it. A Decree boss appears once favour reaches 50 / 140 / 260. That threshold is about favour,
 not strength, so it can appear before the player is ready.
@@ -286,7 +286,7 @@ not strength, so it can appear before the player is ready.
 **Design (agreed)** - A mouse stroke that casts nothing gives a **visible fizzle**: the trail turns grey,
 breaks up and hisses. Players can see that aimless dragging does nothing.
 
-**Built** - `trailFizzle` in `js/ui.js`, checked after every stroke in `pointerUp` (`js/combat.js`). A cast
+**Built** - `trailFizzle` in `js/ui/ui.js`, checked after every stroke in `pointerUp` (`js/battle/combat.js`). A cast
 blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (Ground, Leech, Sever) only count if drawn in under
 0.52 s (`classifyStroke`). A slow swipe now fizzles visibly, which may show whether that limit is too strict for young players.
 
@@ -323,13 +323,13 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
   as the source), and a fight waits for them (at most 15 s) instead of starting with the 3D bodies.
 
 **Built (engine side)**
-- `js/hostart.js` plays layered frame sheets from `assets/hosts/`: body, then feet, legs, chest, shoulders, head,
+- `js/art/hostart.js` plays layered frame sheets from `assets/hosts/`: body, then feet, legs, chest, shoulders, head,
   then the near arm, the pieces' front parts, and the weapon.
 - The older whole-body sheets (rags, mail, plate) still work as a fallback.
 - It was checked in a headless browser with placeholder sheets.
 - `tools/host-sheet-tool.html` is the artist's checker. It shows layer toggles, plays the animations, draws feet and
   head guides, shows onion skin, sets hand points by clicking, and checks each sheet.
-- Until sheets exist, the **puppet wears the gear** (`js/gearlook.js`):
+- Until sheets exist, the **puppet wears the gear** (`js/art/gearlook.js`):
   - The chestpiece and leggings repaint the puppet's own body with a pattern for each kind: quilt, chain, plate,
     barbs or splints.
   - Pauldrons and boots are drawn on.
@@ -339,7 +339,7 @@ blocked by a cooldown keeps its own clock icon instead. Note: straight swipes (G
 ### Hit and spell effects (built, December 15)
 
 Playtesters asked for hit upgrades to show. Sprite effects from Kenney's free Particle Pack (CC0, 16 sprites in
-`assets/vfx/kenney-particles.png`) now sit on top of the blood and rings (`sprite`, `hitFx` and the others in `js/fx.js`).
+`assets/vfx/kenney-particles.png`) now sit on top of the blood and rings (`sprite`, `hitFx` and the others in `js/engine/fx.js`).
 - **Every blow shows how hard the body hits.** `hostEffective().dmgBoost` (Whetted Steel ranks, weapon damage, Berserker)
   picks one of four looks: a pale arc for a plain body (below ×1.2), gold for ×1.2 or more, orange with a burst for
   ×1.5 or more, and a big flare with a shockwave ring for ×1.9 or more. Critical hits add a white star and sparks.
@@ -392,7 +392,7 @@ pack (CC0) now supplies the keg fire and smoke.
 ### The tutorial choice (built, December 15)
 
 Every new run starts with a popup, "THE TUTORIAL", with **Play the tutorial** (the big button) and **Skip tutorial**
-(`tutorialChoice` in `js/ui.js`, `startRun` in `js/main.js`). Playing clears everything the tutorial remembers
+(`tutorialChoice` in `js/ui/ui.js`, `startRun` in `js/main.js`). Playing clears everything the tutorial remembers
 (`Game.resetTutorial`: the story, picture cards, yards, gesture counts), so the whole tutorial plays again from the
 start: the story at the first mission, the scripted first fight, the lessons and the step-by-step hamlet. Skipping
 starts a normal run with 15 XP and turns off the slowed lessons in fights (`meta.skipLessons`). Before this, the
@@ -402,7 +402,7 @@ tutorial played only until the first run was won or reached 6 missions, and coul
 
 - **The name** is now **PARAXITICAL** everywhere the player sees it (tab title, loading screen, title, HUD, the
   launcher `Play PARAXITICAL.bat`). Save keys keep their old `hostbound_*` names, so existing saves still load.
-- **The title screen is alive** (`js/menufight.js`): behind the menu a silent fight never stops. A worm-ridden body in
+- **The title screen is alive** (`js/battle/menufight.js`): behind the menu a silent fight never stops. A worm-ridden body in
   fine armour holds the middle of an arena, foes walk in from both sides a few at a time (sometimes a heavy one), and
   the worm draws its own gifts as real strokes through the real gesture reader: Hurl, Slam, Rend, Ground, Vortex,
   Leech, Sever, Smite, Boil and Puppet, one every 1.6-3.2 s. It uses its own game object that never saves, a stub
@@ -412,7 +412,7 @@ tutorial played only until the first run was won or reached 6 missions, and coul
 - **Loading screens**: the boot screen has a turning double ring around the Eye, the green-lettered name, a thin
   moving bar and lines that change while it loads ("Flesh is cheap.", "The Eye opens."). The same ring shows as a
   short veil while enemies or 3D models are still loading before a fight (`ui.loading`).
-- **The gifts, in the 3D look** (`js/fx.js`, a new spell atlas `assets/vfx/kenney-spells.png` from Kenney's Particle
+- **The gifts, in the 3D look** (`js/engine/fx.js`, a new spell atlas `assets/vfx/kenney-spells.png` from Kenney's Particle
   Pack, CC0; the other links checked earlier are paid or video libraries): every cast shows a turning sigil where it
   takes hold; Grasp snaps a ring shut and lays a seven-point circle under the body, with crackles while held; Hurl
   throws a crescent of force and lands with a shock band; Rend tears red crescents; Ground drops a column of light and
@@ -429,7 +429,7 @@ wrong weapon and did not understand an old-age death. Fixed with as little new t
 
 - **The choice** now reads "PARAXITICAL · The tutorial is played inside your real run", with **Play with tutorial** and
   **Play without tutorial**.
-- **Tutorial badge** (`tutBadge` in `js/ui.js`): a "TUTORIAL" tag in the top-left for the whole tutorial, one diamond
+- **Tutorial badge** (`tutBadge` in `js/ui/ui.js`): a "TUTORIAL" tag in the top-left for the whole tutorial, one diamond
   per mission (`Game.TUT_END` = 8), and a **Skip ▸** button with a Skip / Keep learning confirm
   (`App.skipTutorial`, `Game.endTutorial(true)`). After mission 8 a full-screen **TUTORIAL COMPLETE** beat says
   everything is open and the run goes on (`tutorialComplete`, called from `showNews`).
@@ -484,7 +484,7 @@ tier of everything stays cheap; everything past it costs much more.
   100 / 280 / 500, Drown the Saints 110 / 310 / 550. Favour fades 1.0 a year (was 0.6). A boon comes every 90 favour
   (was 60).
 - **Spells:** learning a gift costs the same as before. Deepening it is priced from the gift's own cost:
-  tier 2 = 250 + 2× its cost, tier 3 = 600 + 4× its cost (`tierPrice` in `js/data.js`). For example, Grasp is 280 /
+  tier 2 = 250 + 2× its cost, tier 3 = 600 + 4× its cost (`tierPrice` in `js/game/data.js`). For example, Grasp is 280 /
   660, Leech 530 / 1160 and Smite 890 / 1880 (the flat prices were 120 / 260).
 - **Passives and host upgrades:** the first rank keeps its price; rank 2 costs 3× and rank 3 costs 6× the first.
 - **Gear:** pieces up to 100 essence keep their price; pieces above that cost 1.6× more. The cleaver is 150, so the
@@ -549,7 +549,7 @@ in number. In a test run: missions 5–8 had 0–3 bugs per job, missions 12–1
 | **Wasp-Cantor** | 35 / 7 | Flies at about 3.6 m, out of sword reach, and spits arcing acid globs. Every 5–8 s it swoops to 1.1 m for about 2 s to sting: that is when the host can hit it. Grasp, Hurl, Smite and the Vortex reach it at any height, and when stunned it drops to the ground. The host doesn't chase it while it is high. At most 1 per wave (2 from year 80). |
 | **Carapace Brother** | 70 / 12 | Heavy. Its shell cuts melee blows from the front to 30%: hit its back, knock it down (Ground), or use spells. |
 
-The art is borrowed for now: human enemy sheets tinted like chitin, plus insect parts drawn in code (`js/bugs.js`).
+The art is borrowed for now: human enemy sheets tinted like chitin, plus insect parts drawn in code (`js/battle/bugs.js`).
 The painted sheets are requested in `docs/enemy-art-ask.md`.
 
 ### Battle props
@@ -561,7 +561,7 @@ walk behind them instead of through them.
 
 | Feedback | What changed |
 |---|---|
-| Dying early in the first run unlocked every building at once | The first run only counts as done once it was won or reached 6 missions (`endRun` in `js/game.js`). Until then the next run is the guided one again, without replaying the story. Since the tutorial choice, every run asks instead. |
+| Dying early in the first run unlocked every building at once | The first run only counts as done once it was won or reached 6 missions (`endRun` in `js/game/game.js`). Until then the next run is the guided one again, without replaying the story. Since the tutorial choice, every run asks instead. |
 | Sounds repeated when opening a menu like the Weaponsmith | Each click played its sound twice (the global click sound plus the button's own), and the shop redrawing under a still cursor played the hover tick again. Clicks now play one sound; the hover tick follows what is under the cursor, not the page element, and waits 250 ms after a click. |
 | Stones mostly could not be lifted | Stones and kegs are drawn a step toward the camera, but the click was tested against where they stand. Clicks now aim at the drawn prop, a click on a prop beats a foe walking behind it, and a lifted prop moves into the fighters' plane so what it seems to hit is what it hits. |
 | Passing the mouse over the Cathedral tree changed the chosen gift | A gift is chosen by clicking only. |
@@ -611,7 +611,7 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
 **December 18 playtest, second round:**
 - **Favour bar:** bigger in the fight HUD (420 px wide). The results screen has its own favour bar that grows from
   before to after the mission, then says what is next: "Next unlock: The Hook-Choir at 90 favour (20 more)", or
-  "GREAT ONE UNLOCKED: The Hook-Choir" when the goal is reached (`rep.satBefore`, `results` in `js/ui.js`).
+  "GREAT ONE UNLOCKED: The Hook-Choir" when the goal is reached (`rep.satBefore`, `results` in `js/ui/ui.js`).
 - **Bodies stuck in the air:** two thrown bodies could knock each other up again and again and hang out of reach (it
   locked a practice yard). Now the body that knocked another can't be knocked straight back for 0.6 s, a body already
   knocked twice in one flight is only hurt, and anything aloft over 4 s drops (bodies held by a Vortex excepted).
@@ -628,14 +628,14 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
 - **Contracts explained:** the first time contracts are on the Mission Board, a box explains them in words, using a
   real card on the board as the example: pick a card, pay its stake now, do what it asks and win to get the stake back
   with profit and more favour, fail and the stake is gone (the mission still pays if won); No contract is free; Elite
-  cards add one big foe instead (`explainContracts` in `js/ui.js`, `meta.seenTips.contractHow`). A "?" next to "The
+  cards add one big foe instead (`explainContracts` in `js/ui/ui.js`, `meta.seenTips.contractHow`). A "?" next to "The
   Lord's contracts" reopens it any time, and How to Play has a Contracts line.
 - **Lifespan always shown:** it was hidden (†?) until the Mourner told it, and the Mourner left with the advisors.
   Every body now shows the age it dies at on its card, age bar and host page (`knowsFate` is true from the start, and
   for bodies in older saves).
 
 ### Graphics quality and download size (Dec 18)
-- **Settings → Graphics: Auto / High / Low**, saved in the browser (`js/gfx.js`). Low: no antialiasing, 0.8× resolution (at most 1× the screen), no shadows, no bloom or grade pass, one lantern light in town instead of four, under half the blood, sprites and gibs, less ambient ash and mist, no film grain or blur filters in the menus. Switching takes effect at once (antialiasing on the next load).
+- **Settings → Graphics: Auto / High / Low**, saved in the browser (`js/engine/gfx.js`). Low: no antialiasing, 0.8× resolution (at most 1× the screen), no shadows, no bloom or grade pass, one lantern light in town instead of four, under half the blood, sprites and gibs, less ambient ash and mist, no film grain or blur filters in the menus. Switching takes effect at once (antialiasing on the next load).
 - **Auto** starts on Low when the computer looks weak (2 or fewer cores, 2 GB or less memory, or software rendering), and drops to Low by itself after about 6 seconds of a fight below 30 fps, with a toast saying so.
 - **Smaller download:** the 3D look no longer fetches the old 2D body paintings (host sheets and puppets, about 9 MB); they still load with `?look=classic`. Portraits, boss and enemy paintings and backgrounds are WebP (portraits at 768 px): 45 MB of PNG became 1.4 MB. A first fight now downloads about 8 MB instead of 21 MB, and the title shows in about half the time.
 
@@ -644,13 +644,13 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
 ### Spell teaching ends after one success
 - **Intended:** the player can reliably cast a new spell and knows its effect on different foes.
 - **Actual:** the first successful cast of any kind, even an accidental one, ends the lesson for
-  good (`tutorialDone` in `js/ui.js` marks `seenTips[id]`). There is no practice space, and teaching
+  good (`tutorialDone` in `js/ui/ui.js` marks `seenTips[id]`). There is no practice space, and teaching
   happens mid-fight with enemies attacking.
 - **Player impact (creator's observation):** players manage a spell once, then can't
   pull it off a second time.
 - **Status:** built, awaiting playtest. Practice yards now exist (`startTraining` in `js/main.js`, `TRAINING` in
-  `js/data.js`). They are offered, never forced (December 17): after learning a spell in the Cathedral, on the way into town for any owned spell not yet
-  practised (once per run), and before an advanced yard, a "Practise [gift]?" box asks, with Practise and Not now (`askPractice` in `js/ui.js`). Not now says the Cathedral's Practice button can run it any time. Passing takes 3 clean casts.
+  `js/game/data.js`). They are offered, never forced (December 17): after learning a spell in the Cathedral, on the way into town for any owned spell not yet
+  practised (once per run), and before an advanced yard, a "Practise [gift]?" box asks, with Practise and Not now (`askPractice` in `js/ui/ui.js`). Not now says the Cathedral's Practice button can run it any time. Passing takes 3 clean casts.
   **Combined practice (December 18):** gifts waiting for their yard are offered in one box ("Practise Hurl and Vortex?")
   and practised one after another in a single session (`startPractice`; the bar reads "PRACTICE 1/2 · HURL"). Gifts
   learned in the Cathedral are held until the player closes it, or until nothing more can be learned, then offered
@@ -664,10 +664,10 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
 - **Intended:** Grasp tosses weakly. Hurl launches a foe that knocks down everyone it hits. Only heavies drop heavies.
 - **Status:** built and checked in a headless browser. A weak toss knocked down nobody. A hurled Militia knocked down a
   whole row of light foes. A hurled Militia hit a Templar, which staggered and stopped it. A hurled Templar knocked down a
-  Ghoul, a Templar and a Brute. The Hurl tip only counts when Hurl is owned. (`updateAirborne` / `releaseGrab` in `js/combat.js`.)
+  Ghoul, a Templar and a Brute. The Hurl tip only counts when Hurl is owned. (`updateAirborne` / `releaseGrab` in `js/battle/combat.js`.)
 
 ### Cooldowns are never explained
-- **Actual:** only a wordless clock icon (`js/ui.js` `onCooldown`).
+- **Actual:** only a wordless clock icon (`js/ui/ui.js` `onCooldown`).
 - **Player impact (observed):** a player didn't understand that spells are on a cooldown.
 - **Status:** partly built. In every practice yard, casting too early shows "WAIT: every gift must rest after it is
   used", followed by "NOW!" when it's ready. The Grasp yard asks for a second grab right away so the player hits it. Real fights
@@ -681,7 +681,7 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
 - **Training scene content per spell** - which foes and setup each spell's scene uses to show its effect
   on different enemies.
 - **Boon list and thresholds** - which gifts are offered and how often. The tithe it replaces fires every 40 favour
-  for +70 essence (`addSat` in `js/game.js`, `RULES` in `js/data.js`).
+  for +70 essence (`addSat` in `js/game/game.js`, `RULES` in `js/game/data.js`).
 - **The grand plan** - what the Lord is building, and how each Decree hints at it.
 - **Gear in battle** - every piece is unique and should show on the host. With frame-by-frame art, that means each
   piece needs drawing in every pose. *(Under discussion.)*

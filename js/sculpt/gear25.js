@@ -1,4 +1,4 @@
-// PARAXITICAL 2.5D — every buyable armour piece (GEAR in js/data.js), sculpted as separate shells over the base host
+// PARAXITICAL 2.5D — every buyable armour piece (GEAR in js/game/data.js), sculpted as separate shells over the base host
 // (CAST.hostBase in models.js). A piece is a set of part sculpts named like the body's parts (torso, pelvis, head,
 // uaN/uaF upper arms, faN/faF forearms, thN/thF thighs, shN/shF shins with the feet); the game hangs each on the
 // same joint as the part it covers, so any mix of gear shows, animates and is cut off with the limb.

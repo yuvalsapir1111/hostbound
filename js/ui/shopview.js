@@ -1,10 +1,10 @@
 // PARAXITICAL — the market counter: the actual in-game host body, alive and moving, wearing what is picked.
 // Built with the same makeHostBody the battle uses, so it shows painted frames when the art exists
-// (docs/host-art-spec.md) and the cut-out puppet with drawn-on gear (js/gearlook.js) until then.
+// (docs/host-art-spec.md) and the cut-out puppet with drawn-on gear (js/art/gearlook.js) until then.
 import * as THREE from 'three';
-import { GFX } from './gfx.js';
-import { makeHostBody } from './actors.js';
-import { GEAR } from './data.js';
+import { GFX } from '../engine/gfx.js';
+import { makeHostBody } from '../battle/actors.js';
+import { GEAR } from '../game/data.js';
 
 const W = 300, H = 420;
 let V = null; // { renderer, scene, cam, canvas }

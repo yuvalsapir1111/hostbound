@@ -21,7 +21,7 @@ def main():
         'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
         'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/',
     }
-    # every game module, addressed the way the modules import each other (./data.js from js/ resolves to ./js/data.js)
+    # every game module, addressed the way the modules import each other (./data.js from js/ resolves to ./js/game/data.js)
     for f in js:
         imports[f'./js/{f}'] = f'./js/{f}?v={fp("js/" + f)}'
     block = '<script type="importmap">\n' + json.dumps({'imports': imports}, indent=1) + '\n</script>'

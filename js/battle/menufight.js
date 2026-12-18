@@ -3,15 +3,15 @@
 // (real strokes through the real gesture reader, so the trails are the ones a player draws). No sound, no HUD,
 // gentle camera, and every few minutes a fresh arena in another land so the blood never piles up.
 import * as THREE from 'three';
-import { R, worldToScreen, screenToWorld } from './render.js';
-import { BATTLE_ZOOM } from './sculpt/flag.js';
-import { BAKED, loadBaked } from './sculpt/dress25.js';
-import { buildArena } from './scenes.js';
-import { clearFX } from './fx.js';
+import { R, worldToScreen, screenToWorld } from '../engine/render.js';
+import { BATTLE_ZOOM } from '../sculpt/flag.js';
+import { BAKED, loadBaked } from '../sculpt/dress25.js';
+import { buildArena } from '../world/scenes.js';
+import { clearFX } from '../engine/fx.js';
 import { Battle } from './combat.js';
-import { Game } from './game.js';
-import { AUDIO } from './audio.js';
-import { WORLDS } from './data.js';
+import { Game } from '../game/game.js';
+import { AUDIO } from '../engine/audio.js';
+import { WORLDS } from '../game/data.js';
 
 // a game that never touches the player's saves
 class DemoGame extends Game {

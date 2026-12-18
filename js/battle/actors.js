@@ -1,14 +1,14 @@
 // PARAXITICAL — procedural cel-shaded bodies made of severable parts.
 import * as THREE from 'three';
-import { R, toon, inked } from './render.js';
-import { addGib, blood, organs, guts, decal } from './fx.js';
-import { TUNE } from './data.js';
-import { emblem, rag } from './textures.js';
-import { dressBody, PUPPET } from './puppet.js';
+import { R, toon, inked } from '../engine/render.js';
+import { addGib, blood, organs, guts, decal } from '../engine/fx.js';
+import { TUNE } from '../game/data.js';
+import { emblem, rag } from '../engine/textures.js';
+import { dressBody, PUPPET } from '../art/puppet.js';
 import { dressBug, BUG_TINT } from './bugs.js';
-import { dressPuppetGear } from './gearlook.js';
-import { dressHostFrames, animateFrames } from './hostart.js';
-import { dress25, has25, stump25 } from './sculpt/dress25.js';
+import { dressPuppetGear } from '../art/gearlook.js';
+import { dressHostFrames, animateFrames } from '../art/hostart.js';
+import { dress25, has25, stump25 } from '../sculpt/dress25.js';
 
 const G = {};
 function geos() {

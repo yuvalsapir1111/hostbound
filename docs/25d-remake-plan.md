@@ -222,7 +222,7 @@ stays available with `?look=classic` until step 6 removes it.
     meat-and-bone caps. A `fit` group under `inner` sizes the sculpts to the game, so elite and boss scaling still works.
   - Dressed so far: the host (guard), militia, Templar, ghoul, brute and the Bell Abbot. Other kinds fall back to the
     painted puppets. Weapons: sword, longsword, axe, spear, maul, flail, staff, censer and the heater shield.
-  - Renderer (`js/sculpt/post.js`, `js/render.js`): PCF soft shadows from the key light, bloom, and the grade
+  - Renderer (`js/sculpt/post.js`, `js/engine/render.js`): PCF soft shadows from the key light, bloom, and the grade
     (less colour, teal shadows, contrast, vignette, grain). Camera: battle zoom 1.55 instead of 1.12 (characters
     about 40% taller on screen), and it follows the host further (±7 m).
   - **Bake tool** (`tools/art3d/bake.mjs`; `npm install` then `npm run bake` in that folder): runs the same sculpt
@@ -255,7 +255,7 @@ stays available with `?look=classic` until step 6 removes it.
     own sculpts on a pivot (`opts.attach`), flapped by `dress25`. The old painted bug parts are skipped on sculpted bodies.
   - **Props:** the powder keg (with a painted skull and a red band that glows) and four mossy boulders are sculpted
     and baked (`assets/models/props.bin`); the rubble that circles a grasped body uses the same boulders.
-  - **The 3D town** (`buildTown3D` in `js/scenes.js`): the town painting rebuilt as a scene, left to right as painted:
+  - **The 3D town** (`buildTown3D` in `js/world/scenes.js`): the town painting rebuilt as a scene, left to right as painted:
     the Black Well with green vapour, the Mission Board with its notices, the half-timbered Apothecary with its flask
     sign and a bubbling cauldron, the Cathedral with the green rose window, spires, steps and banners under the Lord's
     eye, the Weaponsmith's open forge (fire light, smoke, anvil, rack of blades), the Armourer's stall with a sculpted
