@@ -10,6 +10,10 @@ Easy, Medium and Hard: harder jobs pay more essence, favour and XP, but cost you
 Stake essence before a hunt to multiply the payout, or lose it. Spend XP in the Cathedral's skill
 tree to learn new gesture spells. When your host dies of age or wounds, find a new one.
 
+## Working on it together
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): one branch per task, merged into `main` (the live site) by pull request.
+
 ## Run it locally
 
 Double-click `Play PARAXITICAL.bat`, or run:

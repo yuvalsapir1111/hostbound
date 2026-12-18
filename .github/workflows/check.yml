@@ -1,0 +1,23 @@
+# Runs on every pull request and every push to main: every script must parse, and index.html must be stamped.
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every script parses
+        run: |
+          fail=0
+          for f in $(git ls-files 'js/*.js' 'js/**/*.js'); do node --input-type=module --check < "$f" || { echo "::error file=$f::syntax error"; fail=1; }; done
+          exit $fail
+      - name: index.html is stamped
+        run: |
+          python3 tools/stamp_version.py
+          git diff --exit-code index.html || { echo "::error::index.html is out of date. Run: python3 tools/stamp_version.py, then commit index.html"; exit 1; }

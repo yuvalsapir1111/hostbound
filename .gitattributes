@@ -1,0 +1,5 @@
+# Same line endings on every computer, so Windows and Mac never rewrite whole files (and cause huge conflicts)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+assets/vfx/LICENSE-* -text
