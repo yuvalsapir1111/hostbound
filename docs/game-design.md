@@ -597,6 +597,9 @@ says "ready" only on green, "a close fight" on amber.
 chasing a foe it could not reach. Now a foe the host chases for 2.5 seconds without closing in is skipped for 4 seconds
 and pulled back inside the field, a body let go mid-air always falls, and the host's walk stays inside the field.
 
+**HINTS LIE card removed** (December 18, player's request): the card that popped up on the body choice after
+mission 6 is gone. Hints still start lying from mission 6 (`Game.gate('lies')`); only the warning card is removed.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success

@@ -242,7 +242,7 @@ class App {
     this.offers = g.offerWorlds();
     if (!g.canAffordAny(this.offers) && g.run.le < 100) return this.endRun({ win: false, cause: 'host' });
     this.ui.chart(this.offers);
-    if (g.run.tutorial && g.run.missionsDone === 6 && !g.meta.seenTips.lies) { g.meta.seenTips.lies = true; g.saveMeta(); this.ui.teachCards(['lies'], () => {}); }
+    // (the HINTS LIE card that popped up here was removed on December 18 at the player's request)
   }
   backToChart() { this.state = 'chart'; this.ui.chart(this.offers); buildVoid(MENU_PALETTE); }
 
