@@ -78,6 +78,13 @@ class App {
   // ---------- the practice yard: right after a gift is learned, cast it until it sticks ----------
   // Safe: the host can't fall, no years pass, nothing is paid or lost. Foes are kept topped up, light and heavy,
   // so the player sees what the gift does to each. The first yard (Grasp) also teaches that gifts must recharge.
+  // Several gifts to practise (December 18): one session runs their yards back to back, and Skip ends it at any time.
+  startPractice(list, done) {
+    list = [...new Set(list)].filter(s => TRAINING[s]);
+    if (!list.length) return done && done();
+    this.trainSet = { list, i: 0, done };
+    this.startTraining(list[0], null);
+  }
   startTraining(spell, done) {
     const g = this.game, T = TRAINING[spell];
     if (!T || !g.host || this.battle) return done && done();
@@ -115,11 +122,11 @@ class App {
     for (const el of document.querySelectorAll('[id^="sp-"]')) if (!allow.has(el.id.slice(3))) el.classList.add('tr-off');
     document.getElementById('wpips')?.replaceChildren();
     this.setMusic('battle');
-    this.training = { spell, T, n: 0, t: 0, quietT: 0, spawnT: 0, done, laterShown: false, wait: false, ended: false };
-    this.ui.trainingBar(spell, 0, T.goal);
+    this.training = { spell, T, n: 0, t: 0, quietT: 0, spawnT: 0, done, laterShown: true, wait: false, ended: false };
+    this.ui.trainingBar(spell, 0, T.goal, true, this.setPos());
     this.ui.act('trainLater', () => this.endTraining(false));
     T.foes.forEach((type, i) => b.spawnQueue.push({ t: 0.2 + i * 0.15, type, side: 1 }));
-    this.ui.waveText('PRACTICE');
+    this.ui.waveText(this.trainSet?.list.length > 1 ? `PRACTICE ${this.trainSet.i + 1} / ${this.trainSet.list.length}` : 'PRACTICE');
     setTimeout(() => { if (this.training?.spell === spell) this.ui.lordSay(T.say); }, 1200);
   }
   updateTraining(dt) {
@@ -146,7 +153,7 @@ class App {
         else if (step === 'grab') this.ui.hint('<b>HOLD</b> the fallen big one', 999, `<div class="hspell">${SPELL_ICON.grasp}</div>`);
         else this.ui.hint('<b>THROW</b> it at another big one', 999, `<div class="hspell">${SPELL_ICON.hurl}</div>`);
       }
-      if (!tr.laterShown && tr.t > 25) { tr.laterShown = true; this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, true); }
+      if (!tr.laterShown && tr.t > 25) { tr.laterShown = true; this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, true, this.setPos()); }
       return;
     }
     // the gesture is shown again whenever the player has gone quiet for a few seconds
@@ -155,13 +162,13 @@ class App {
     // after a recharge lesson, say clearly when the gift is ready again
     if (tr.wait && b.ready(tr.spell, true)) { tr.wait = false; this.ui.waveText('NOW!'); this.ui.shine('#sp-' + tr.spell); }
     // the way out is offered, never led with
-    if (!tr.laterShown && tr.t > 25) { tr.laterShown = true; this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, true); }
+    if (!tr.laterShown && tr.t > 25) { tr.laterShown = true; this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, true, this.setPos()); }
   }
   trainingCast(id) {
     const tr = this.training; if (!tr || tr.ended || id !== tr.spell) return;
     tr.n++; tr.quietT = 0;
     SFX.coin();
-    this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, tr.laterShown);
+    this.ui.trainingBar(tr.spell, tr.n, tr.T.goal, true, this.setPos());
     if (tr.n >= tr.T.goal) {
       tr.ended = true;
       this.game.meta.trained = this.game.meta.trained || {};
@@ -190,11 +197,33 @@ class App {
     if (b) { b.dispose(); this.battle = null; }
     document.body.classList.remove('dying', 'victory');
     clearFX();
-    if (!passed) this.ui.toast(`${trainName(tr.spell)}: practise it any time in the Cathedral`, 3500);
+    const set = this.trainSet;
+    if (!passed) { // Skip: the whole session ends here
+      this.trainSet = null;
+      this.ui.toast(`Practice skipped. Practise any gift in the Cathedral`, 3500);
+      const d = set ? set.done : tr.done; return d ? d() : this.town();
+    }
     // a gift that completes a set opens its advanced yard straight away (Ground after Hurl: heavy into heavy)
-    const adv = passed && this.nextTraining(true);
+    const adv = this.nextTraining(true);
+    if (set) {
+      if (adv && !set.list.includes(adv)) { this.game.run.trainOffered[adv] = true; set.list.push(adv); }
+      if (++set.i < set.list.length) { const nx = set.list[set.i]; this.ui.toast(`Next: ${trainName(nx)}`, 1800); setTimeout(() => { if (this.trainSet === set) this.startTraining(nx, null); }, 500); return; }
+      this.trainSet = null;
+      return set.done ? set.done() : this.town();
+    }
     if (adv) { this.game.run.trainOffered[adv] = true; const back = () => (tr.done ? tr.done() : this.town()); this.ui.askPractice(adv, () => this.startTraining(adv, tr.done), back, `A harder lesson: ${trainName(adv)}?`); return; }
     tr.done ? tr.done() : this.town();
+  }
+  setPos() { const t = this.trainSet; return t && t.list.length > 1 ? `${t.i + 1}/${t.list.length}` : ''; }
+  // the Cathedral: gifts learned there are practised together once the player is done learning
+  queuePractice(s) { (this.pendingPractice = this.pendingPractice || []).includes(s) || this.pendingPractice.push(s); }
+  panelClosed() { this.askPending(); }
+  askPending() {
+    const list = (this.pendingPractice || []).filter(s => TRAINING[s]); this.pendingPractice = [];
+    if (!list.length || this.training) return false;
+    const r = this.game.run; r.trainOffered = r.trainOffered || {}; for (const s of list) r.trainOffered[s] = true;
+    this.ui.askPractice(list, () => this.startPractice(list, () => this.town()), null);
+    return true;
   }
   // the next yard this worm should see: an owned gift never practised, or an advanced yard whose gifts are all owned
   nextTraining(advancedOnly = false) {
@@ -211,10 +240,16 @@ class App {
     // a gift already cast a few times in real fights needs no yard (the Cathedral can still run one)
     const T = this.teach, used = (id) => T ? (T.stats(id).prompted + T.stats(id).unprompted) >= 3 : false;
     for (let s0 = this.nextTraining(); s0 && !TRAINING[s0].needs && used(s0); s0 = this.nextTraining()) r.trainOffered[s0] = true;
-    const s = this.nextTraining();
-    if (!s) return false;
-    r.trainOffered[s] = true; g.saveRun();
-    this.ui.askPractice(s, () => this.startTraining(s, () => this.town()), null, `Practise ${trainName(s)}?`);
+    // every gift waiting for its yard is offered in one go, practised one after another
+    const list = [];
+    for (let s = this.nextTraining(); s; s = this.nextTraining()) {
+      if (!TRAINING[s].needs && used(s)) { r.trainOffered[s] = true; continue; }
+      r.trainOffered[s] = true; list.push(s);
+      if (TRAINING[s].needs) break; // an advanced yard comes last
+    }
+    if (!list.length) return false;
+    g.saveRun();
+    this.ui.askPractice(list, () => this.startPractice(list, () => this.town()), null);
     return true;
   }
 

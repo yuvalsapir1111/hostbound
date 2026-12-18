@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@700;900&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3cc28c04b2">
+<link rel="stylesheet" href="style.css?v=120c0d3718">
 <!-- HB-VERSIONS -->
 <script type="importmap">
 {
@@ -28,7 +28,7 @@
   "./js/glyphs.js": "./js/glyphs.js?v=f9a4061a52",
   "./js/hostart.js": "./js/hostart.js?v=d58a5f284f",
   "./js/icons.js": "./js/icons.js?v=dc63f4f2f2",
-  "./js/main.js": "./js/main.js?v=d9cb33648b",
+  "./js/main.js": "./js/main.js?v=3c34050aba",
   "./js/menufight.js": "./js/menufight.js?v=021b027942",
   "./js/portraits.js": "./js/portraits.js?v=c269c13d31",
   "./js/puppet.js": "./js/puppet.js?v=332d0d9635",
@@ -48,7 +48,7 @@
   "./js/spellscenes.js": "./js/spellscenes.js?v=be74cb70c8",
   "./js/teach.js": "./js/teach.js?v=674fd19473",
   "./js/textures.js": "./js/textures.js?v=b56cc49d06",
-  "./js/ui.js": "./js/ui.js?v=8a7bdc86a7"
+  "./js/ui.js": "./js/ui.js?v=95a274bff4"
  }
 }
 </script>
@@ -111,6 +111,6 @@
   var cyc = setInterval(function () { var b = document.getElementById('boot'); if (!b || b.classList.contains('gone')) return clearInterval(cyc); var s = b.querySelector('.boot-sub'); if (!s || s.style.cssText) return clearInterval(cyc); li = (li + 1) % LINES.length; s.style.opacity = 0; setTimeout(function () { s.textContent = LINES[li]; s.style.opacity = ''; }, 300); }, 2200);
 })();
 </script>
-<script type="module" src="js/main.js?v=d9cb33648b"></script>
+<script type="module" src="js/main.js?v=3c34050aba"></script>
 </body>
 </html>

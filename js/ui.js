@@ -989,8 +989,8 @@ export class UI {
       ${r.tutorial && r.missionsDone < 4 ? '' : `<div class="pas-col frame"><div class="pas-h">Passives <small>last the whole run</small></div><div class="pas-list">${pasHtml()}</div></div>`}</div>`);
     this.act('spick', (s) => { if (s === pick) return; pick = s; refresh(); });
     // (a gift is chosen by clicking it, never by passing the mouse over it)
-    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => this.askPractice(s, () => this.app.startTraining(s, () => this.app.town()), () => this.panelWorm())); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
-    this.act('practice', (s) => { this.over.innerHTML = ''; this.app.startTraining(s, () => this.app.town()); });
+    this.act('learn', (s) => { if (g.learnSpell(s)) { SFX.tithe(); SFX.coin(); this.toast(`${SPELLS[s].name}: ${SPELLS[s].gesture}`, 3000); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); this.app.tutorialTouch?.('learn'); setTimeout(() => { this.over.innerHTML = ''; const demo = () => this.spellDemo(s, () => { this.app.queuePractice(s); if (Object.keys(SKILL_TREE).some(k => g.skillState(k) === 'ready')) { this.panelWorm(); this.toast('Learn more if you like. Practice comes when you close the Cathedral', 3500); } else if (!this.app.askPending()) this.panelWorm(); }); if (s === 'ground') this.powerPopup({ icon: SPELL_ICON.ground, title: 'GROUND IT', lines: ['<b>Now you can lift heavy enemies.</b>', 'Swipe down on a heavy foe to smash it into the earth. While it is down, grab it and throw it like any other.'] }, demo); else demo(); }, 600); } });
+    this.act('practice', (s) => { this.over.innerHTML = ''; this.app.startPractice([s], () => this.app.town()); });
     this.act('tier', (s) => { if (g.upgradeSpell(s)) { SFX.coin(); refresh(); this.shine(`[data-act=spick][data-arg="${s}"]`); } });
     this.act('pas', (id) => { if (g.buyPassive(id)) { SFX.coin(); refresh(); this.shine(document.querySelector(`[data-act=pas][data-arg="${id}"]`)?.closest('.pas') || `[data-act=pas][data-arg="${id}"]`); } });
   }
@@ -1259,11 +1259,16 @@ export class UI {
     el.innerHTML = `<b>TUTORIAL</b><span class="tbp">${Array.from({ length: N }, (_, i) => `<i class="${i < r.missionsDone ? 'on' : ''}"></i>`).join('')}</span><button class="tb-skip">Skip ▸</button>`;
   }
   // after a new gift: practise it now in the safe yard, or not. "Not now" is fine: the Cathedral has a Practice button
+  // spell: one gift, or a list of gifts practised together, one yard after another
   askPractice(spell, yes, no, title) {
     document.querySelector('.practice-ask')?.remove();
+    const list = Array.isArray(spell) ? spell : [spell];
+    const names = list.map(s => TRAINING[s]?.name || SPELLS[s]?.name || 'this gift');
+    const said = names.length < 2 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    const icons = list.map(s => SPELL_ICON[TRAINING[s]?.icon || s]).filter(Boolean).map(ic => `<div class="pa-ic">${ic}</div>`).join('');
     const el = document.createElement('div'); el.className = 'tut-skip-ask practice-ask';
-    el.innerHTML = `<div class="tsa frame">${SPELL_ICON[spell] ? `<div class="pa-ic">${SPELL_ICON[spell]}</div>` : ''}
-      <div class="tsa-t">${esc(title || `Practise ${SPELLS[spell]?.name || 'this gift'}?`)}</div>
+    el.innerHTML = `<div class="tsa frame">${icons ? `<div class="pa-ics">${icons}</div>` : ''}
+      <div class="tsa-t">${esc(title || `Practise ${said}?`)}</div>${list.length > 1 ? `<div class="pa-s">One after another. Skip any time.</div>` : ''}
       <div class="pa-s">A safe yard: nothing can hurt you, and no years pass.</div>
       <div class="tc-btns"><button class="btn green" data-k="y">▶ Practise</button><button class="btn" data-k="n">Not now</button></div></div>`;
     document.body.appendChild(el);
@@ -1289,12 +1294,12 @@ export class UI {
     this.act('tdNext', () => { this.over.innerHTML = ''; done && done(); });
   }
   // the practice yard's progress: the gift, one pip per clean cast, and (after a while) a quiet way out
-  trainingBar(spell, n, goal, later = false) {
+  trainingBar(spell, n, goal, later = false, pos = '') {
     let el = $('#train-bar');
     if (!el) { el = document.createElement('div'); el.id = 'train-bar'; $('#ui').appendChild(el); }
     const pips = Array.from({ length: goal }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
-    el.innerHTML = `<div class="tb-t">${SPELL_ICON[TRAINING[spell]?.icon || spell] || ''}<span>PRACTICE · ${esc((TRAINING[spell]?.name || SPELLS[spell].name).toUpperCase())}</span></div>
-      <div class="tb-p">${pips}</div>${later ? '<button class="btn tb-later" data-act="trainLater">Later ▸</button>' : ''}`;
+    el.innerHTML = `<div class="tb-t">${SPELL_ICON[TRAINING[spell]?.icon || spell] || ''}<span>PRACTICE${pos ? ' ' + pos : ''} · ${esc((TRAINING[spell]?.name || SPELLS[spell].name).toUpperCase())}</span></div>
+      <div class="tb-p">${pips}</div>${later ? '<button class="btn tb-later" data-act="trainLater">Skip ▸</button>' : ''}`;
   }
   trainingBarRemove() { $('#train-bar')?.remove(); }
 

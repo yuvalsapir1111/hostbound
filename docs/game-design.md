@@ -619,8 +619,12 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
   pull it off a second time.
 - **Status:** built, awaiting playtest. Practice yards now exist (`startTraining` in `js/main.js`, `TRAINING` in
   `js/data.js`). They are offered, never forced (December 17): after learning a spell in the Cathedral, on the way into town for any owned spell not yet
-  practised (once per run), and before an advanced yard, a "Practise [gift]?" box asks, with Practise and Not now (`askPractice` in `js/ui.js`). Not now says the Cathedral's Practice button can run it any time. Passing takes 3 clean casts. "Later" appears after
-  25 seconds. Cooldowns other than Grasp's are cut to 35% in the yard. In-fight tips show until a spell has worked once in a real
+  practised (once per run), and before an advanced yard, a "Practise [gift]?" box asks, with Practise and Not now (`askPractice` in `js/ui.js`). Not now says the Cathedral's Practice button can run it any time. Passing takes 3 clean casts.
+  **Combined practice (December 18):** gifts waiting for their yard are offered in one box ("Practise Hurl and Vortex?")
+  and practised one after another in a single session (`startPractice`; the bar reads "PRACTICE 1/2 · HURL"). Gifts
+  learned in the Cathedral are held until the player closes it, or until nothing more can be learned, then offered
+  together. An advanced yard that the session unlocks joins the end of it. A **Skip** button is on the bar from the
+  first second and ends the whole session (it used to be "Later", shown only after 25 seconds). Cooldowns other than Grasp's are cut to 35% in the yard. In-fight tips show until a spell has worked once in a real
   fight, then never again on that profile (`meta.tipCasts`; it was 3 times until playtesters found the tip
   coming back run after run). The green hand floats small, just above the foe's head, so it never hides the foe.
 

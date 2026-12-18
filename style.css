@@ -1260,3 +1260,6 @@ body.menu-fight #fs-btn, #boot:not(.gone) ~ #fs-btn { opacity: 0.4; }
 .topbar, .hud-sat { right: 60px; }
 .fs-row { display: flex; align-items: center; gap: 8px; color: var(--dim); font-style: italic; cursor: pointer; }
 .fs-row input { width: 18px; height: 18px; accent-color: #4a9a5c; }
+/* several gifts practised together: their icons side by side */
+.practice-ask .pa-ics { display: flex; justify-content: center; gap: 10px; }
+#train-bar .tb-later { opacity: 0.9; }
