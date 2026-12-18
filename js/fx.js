@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { R, toon, inked, worldToScreen, addShake } from './render.js';
 import { TUNE } from './data.js';
+import { GFX } from './gfx.js';
 
 const MAX_BLOOD = 2400, MAX_DECALS = 900, MAX_GIBS = 160;
 export const FX = {
@@ -62,7 +63,7 @@ export function clearFX() {
 
 // ---------- Blood ----------
 export function blood(pos, n, dir = null, speed = 6, spread = 1) {
-  n = Math.round(n * TUNE.gore);
+  n = Math.round(n * TUNE.gore * GFX.fxMul); // Low graphics: fewer drops
   const d = FX.bloodData;
   for (let k = 0; k < n; k++) {
     const i = FX.bloodNext; FX.bloodNext = (FX.bloodNext + 1) % MAX_BLOOD;
@@ -121,7 +122,7 @@ function updateBlood(dt) {
 export function addGib(obj, vel, ang, radius = 0.2, bleed = 1.2) {
   if (obj.parent !== R.fx) R.fx.attach(obj);
   FX.gibs.push({ obj, vel: vel.clone(), ang: ang.clone(), radius, bleed, life: 0, rest: 0, bounced: 0 });
-  while (FX.gibs.length > MAX_GIBS) {
+  while (FX.gibs.length > (GFX.low ? 50 : MAX_GIBS)) {
     const g = FX.gibs.shift();
     g.obj.parent?.remove(g.obj);
   }
@@ -325,7 +326,7 @@ function makeSprite(a) {
 }
 // cell: a CELL name. o: size (or w/h), color, add (additive glow, default true), opacity, life, grow, rot, spin, vel, drag, gravity
 export function sprite(cell, pos, o = {}) {
-  if (!atlas || FX.sprites.length >= MAX_SPRITES) return null;
+  if (!atlas || FX.sprites.length >= (GFX.low ? 180 : MAX_SPRITES)) return null;
   const ci = cell === 'splat' ? 32 + Math.floor(Math.random() * 16) : CELL[cell] ?? 0, a = ci >> 4, i = ci & 15;
   const obj = SPRITE_POOL[a].pop() || makeSprite(a);
   const m = obj.material;
@@ -489,6 +490,7 @@ export function bossDeathFx(pos, scale = 1) {
 // ---------- The air of a place ----------
 // called each frame by the battle: embers and ash where it burns, low mist elsewhere. kind: 'fire' | 'mist'
 export function ambientFx(kind, dt, camX = 0) {
+  if (GFX.low) dt *= 0.3; // Low graphics: a little air, not a lot
   if (kind === 'fire') {
     if (Math.random() < dt * 9) { const v = new THREE.Vector3((Math.random() - 0.3) * 1.2, 1.2 + Math.random() * 1.6, 0); sprite('star', new THREE.Vector3(camX + (Math.random() - 0.5) * 34, Math.random() * 2, -2 + Math.random() * 5), { size: 0.18 + Math.random() * 0.2, color: Math.random() < 0.5 ? 0xff8a30 : 0xffc060, life: 3 + Math.random() * 2, grow: -0.6, vel: v, opacity: 0.9, flicker: 1, fadeIn: 0.1 }); }
     if (Math.random() < dt * 5) sprite('splat', new THREE.Vector3(camX + (Math.random() - 0.5) * 34, 9 + Math.random() * 3, -3 + Math.random() * 6), { size: 0.12 + Math.random() * 0.1, color: 0x8a8680, add: false, life: 6, grow: 0, opacity: 0.7, vel: new THREE.Vector3(0.6 + Math.random() * 0.6, -1.4 - Math.random(), 0), spin: 2, fadeIn: 0.1 });

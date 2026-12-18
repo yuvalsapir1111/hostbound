@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { R, toon, inked, mulberry } from './render.js';
 import { grunge, stoneBlocks, cobbles, emblem, stainedGlass, wood, parchment, glow, lordEye } from './textures.js';
 import { ART } from './art.js';
+import { GFX } from './gfx.js';
 
 const G = {};
 function geo() {
@@ -209,7 +210,7 @@ function lantern(x, y, z, green = true) {
   const ph = Math.random() * 6;
   // a real light that throws moving glow on the ground and walls, capped per scene
   let light = null;
-  if (LANTERN_LIGHTS.n < 4) {
+  if (LANTERN_LIGHTS.n < (GFX.low ? 1 : 4)) { // each light costs every pixel: Low keeps one
     LANTERN_LIGHTS.n++;
     light = new THREE.PointLight(green ? 0x9dffb0 : 0xffb060, 6, 8, 1.6);
     light.position.set(0, -0.2, 0.4); g.add(light);

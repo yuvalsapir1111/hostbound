@@ -1,0 +1,51 @@
+// PARAXITICAL — graphics quality. 'auto' starts on High unless the machine looks weak, and drops to Low
+// by itself if a fight runs slowly; 'high' and 'low' are fixed. Saved in localStorage, read before the renderer starts.
+const KEY = 'paraxitical.gfx';
+const read = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+
+function weakMachine() {
+  const cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
+  if (cores <= 2 || mem <= 2) return true;
+  try { // software rendering (no graphics card driver) is always slow
+    const gl = document.createElement('canvas').getContext('webgl');
+    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    if (/swiftshader|llvmpipe|software|microsoft basic/i.test(name)) return true;
+  } catch (e) { /* no answer: assume a normal machine */ }
+  return false;
+}
+
+export const GFX = {
+  pref: ['auto', 'high', 'low'].includes(read()) ? read() : 'auto',
+  low: false,
+  listeners: [],
+  // particle budget: Low keeps under half the sprites, blood drops and gibs
+  get fxMul() { return this.low ? 0.4 : 1; },
+  set(pref) {
+    this.pref = pref;
+    try { localStorage.setItem(KEY, pref); } catch (e) { /* private mode: this session only */ }
+    this.apply(pref === 'low' || (pref === 'auto' && this.autoLow));
+  },
+  apply(low) {
+    if (low === this.low) return;
+    this.low = low;
+    document.body?.classList.toggle('gfx-low', low);
+    for (const f of this.listeners) f(low);
+  },
+  onChange(f) { this.listeners.push(f); },
+  autoLow: false,
+  // Auto: watch the frame rate in fights and drop to Low after ~6 s below 30 fps
+  slowT: 0,
+  watch(dt, inFight) {
+    if (this.pref !== 'auto' || this.low || !inFight || dt <= 0 || dt > 0.5) return false;
+    this.slowT = dt > 1 / 30 ? this.slowT + dt : Math.max(0, this.slowT - dt * 0.5);
+    if (this.slowT < 6) return false;
+    this.autoLow = true; this.apply(true);
+    return true;
+  },
+};
+GFX.autoLow = GFX.pref === 'auto' && weakMachine();
+GFX.low = GFX.pref === 'low' || GFX.autoLow;
+if (GFX.low) document.addEventListener('DOMContentLoaded', () => document.body.classList.add('gfx-low'));
+if (GFX.low && document.body) document.body.classList.add('gfx-low');

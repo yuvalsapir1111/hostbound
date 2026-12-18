@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK25 } from './sculpt/flag.js';
+import { GFX } from './gfx.js';
 
 export const R = {
   renderer: null, scene: null, camera: null, clock: null,
@@ -104,8 +105,8 @@ export function inked(geo, mat, outline = true, thick = 0.03) {
 // ---------- Setup ----------
 export function initRenderer(canvas) {
   R.ramp = makeRamp();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !GFX.low, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(pixelRatio());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   R.renderer = renderer;
   const scene = new THREE.Scene();
@@ -123,11 +124,14 @@ export function initRenderer(canvas) {
   R.keyLight = key;
   if (LOOK25) { // the sculpted look: real shadows, a key light nearer the camera, bloom and a grade (js/sculpt/post.js)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    key.position.set(-6, 22, 26); key.castShadow = true;
+    key.position.set(-6, 22, 26); key.castShadow = !GFX.low;
     const sc = key.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 16; sc.bottom = -16; sc.near = 5; sc.far = 90;
     key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
-    import('./sculpt/post.js').then(m => { R.composer = m.makeComposer(renderer, scene, camera); resize(); });
+    // bloom and the grade cost a full-screen pass each: Low skips them (made on demand if the player turns High on)
+    R.makeComposer = () => import('./sculpt/post.js').then(m => { R.composer = R.composer || m.makeComposer(renderer, scene, camera); resize(); });
+    if (!GFX.low) R.makeComposer();
   }
+  GFX.onChange(applyGfx);
   R.spellLight = new THREE.PointLight(0x7fbf8a, 0, 22, 1.4);
   R.spellLight.position.set(0, 4, 4);
   scene.add(R.spellLight);
@@ -138,6 +142,15 @@ export function initRenderer(canvas) {
   resize();
   window.addEventListener('resize', resize);
   return R;
+}
+
+const pixelRatio = () => GFX.low ? Math.min(window.devicePixelRatio || 1, 1) * 0.8 : Math.min(window.devicePixelRatio || 1, 2);
+// switch quality without a reload: resolution, shadows and post-processing (antialiasing changes on the next load)
+function applyGfx(low) {
+  R.renderer.setPixelRatio(pixelRatio());
+  if (R.keyLight) R.keyLight.castShadow = LOOK25 && !low;
+  if (low) R.composer = null; else if (R.makeComposer) R.makeComposer();
+  resize();
 }
 
 export function resize() {

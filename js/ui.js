@@ -12,6 +12,7 @@ import { ENEMIES, CLASSES, MISSION_TIERS, TOWER, RELICS, TRAINING, GEAR, GEAR_SL
 import { itemSVG } from './doll.js';
 import { showHost } from './shopview.js';
 import { GLYPH, tile, level, beard, lifeLevel, whisperTile } from './glyphs.js';
+import { GFX } from './gfx.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -150,6 +151,8 @@ export class UI {
         <div class="k">Effects</div><input type="range" min="0" max="1" step="0.05" value="${AUDIO.sfx}" id="s-sfx">
         ${this.fsSupported() ? `<div class="k">Full screen</div><label class="fs-row"><input type="checkbox" id="s-fs" ${this.isFullscreen() ? 'checked' : ''}> <span>F key or the corner button</span></label>` : ''}
         <div class="k">Gore</div><select id="s-gore" class="btn" style="padding:6px"><option value="1">Full</option><option value="0.4">Reduced</option><option value="0">Off</option></select>
+        <div class="k">Graphics</div><div><select id="s-gfx" class="btn" style="padding:6px"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low (for slow computers)</option></select>
+          <div class="gfx-note" id="s-gfx-note"></div></div>
       </div>
       <p style="color:var(--dim);font-style:italic;margin-top:18px">PARAXITICAL contains explicit dismemberment. Recommended for ages 18 and over.</p>
     </div></div>`;
@@ -158,6 +161,9 @@ export class UI {
     $('#s-fs')?.addEventListener('change', (e) => { if (e.target.checked !== this.isFullscreen()) this.toggleFullscreen(); });
     const gs = $('#s-gore'); gs.value = TUNE.gore >= 1 ? '1' : TUNE.gore > 0 ? '0.4' : '0';
     gs.addEventListener('change', (e) => { TUNE.gore = +e.target.value; });
+    const gx = $('#s-gfx'), note = () => { $('#s-gfx-note').textContent = GFX.pref === 'auto' ? `Now: ${GFX.low ? 'Low' : 'High'}. Auto picks Low on slow computers, or when fights run slowly.` : GFX.low ? 'Lower resolution, no shadows or glow, fewer particles.' : 'Shadows, glow and full detail.'; };
+    gx.value = GFX.pref; note();
+    gx.addEventListener('change', (e) => { GFX.set(e.target.value); note(); });
   }
 
   howToPlay() {

@@ -20,6 +20,7 @@ import { Teacher, exportLog, log, GESTURE } from './teach.js';
 import { glow } from './textures.js';
 import { rescueDue, startRescue, updateRescue } from './rescue.js';
 import { MenuFight } from './menufight.js';
+import { GFX } from './gfx.js';
 // the 3D hamlet's camera: the whole square in view, the eye in the sky over the cathedral
 const TOWN_ZOOM = 0.7, TOWN_CAMY = 5.5, TOWN_LOOK = 6.6;
 
@@ -88,7 +89,7 @@ class App {
   startTraining(spell, done) {
     const g = this.game, T = TRAINING[spell];
     if (!T || !g.host || this.battle) return done && done();
-    if (!PUPPET.ready) return this.whenArt(() => this.startTraining(spell, done));
+    if (!LOOK25 && !PUPPET.ready) return this.whenArt(() => this.startTraining(spell, done));
     const offered = g.run.trainOffered = g.run.trainOffered || {}; offered[spell] = true; // "Later" is respected: no re-offer on the way back
     const mission = g.makeMission({ type: 'purge', tier: 'easy', difficulty: 1 });
     mission.waves = [[]]; mission.title = 'Practice';
@@ -407,14 +408,14 @@ class App {
   // except that an elite contract adds one elite foe to the last wave.
   // fights wait for the painted enemies: a fight that starts before they load builds the 3D bodies for good
   whenArt(fn) {
-    if (PUPPET.ready || this._artGaveUp) return fn();
+    if (LOOK25 || PUPPET.ready || this._artGaveUp) return fn();
     let done = false; const go = () => { if (done) return; done = true; this.ui.loading(false); fn(); };
     this.ui.loading(true, 'Gathering the enemy');
     PUPPET.load().then(go, go);
     setTimeout(() => { if (!done) { this._artGaveUp = true; go(); } }, 15000); // a slow line never blocks the game
   }
   embark(mission, contract = null) {
-    if (!PUPPET.ready) return this.whenArt(() => this.embark(mission, contract));
+    if (!LOOK25 && !PUPPET.ready) return this.whenArt(() => this.embark(mission, contract));
     if (!BAKED.ready) { this.ui.loading(true, 'Shaping the flesh'); BAKED.promise.then(() => { this.ui.loading(false); this.embark(mission, contract); }); return; } // the baked 3D models
     const g = this.game;
     const first = g.run.tutorial && g.run.missionsDone === 0 && !g.meta.skipLessons; // the scripted first fight (Part C, step 2)
@@ -674,8 +675,10 @@ async function boot() {
   });
   initFX();
   await ART.load();
-  await HOSTART.load(); // frame-by-frame host sheets, if any have been painted
-  PUPPET.load(); // painted cut-out bodies; battles fall back to 3D until they are ready
+  if (!LOOK25) { // the 2D paintings only dress the classic look; the 3D look never shows them (about 9 MB not downloaded)
+    await HOSTART.load(); // frame-by-frame host sheets, if any have been painted
+    PUPPET.load(); // painted cut-out bodies; battles fall back to 3D until they are ready
+  }
   const app = new App();
   window.HB = app; // handy for the console
   app.bindInput();
@@ -683,9 +686,10 @@ async function boot() {
   app.title();
   let last = performance.now();
   const loop = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw);
     last = now;
     try { app.frame(dt); } catch (err) { console.error(err); }
+    if (GFX.watch(raw, app.state === 'battle' && !document.hidden)) app.ui.toast('Fights were running slowly: graphics set to Low (Settings to change)', 4500);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

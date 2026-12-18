@@ -634,6 +634,11 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
   Every body now shows the age it dies at on its card, age bar and host page (`knowsFate` is true from the start, and
   for bodies in older saves).
 
+### Graphics quality and download size (Dec 18)
+- **Settings → Graphics: Auto / High / Low**, saved in the browser (`js/gfx.js`). Low: no antialiasing, 0.8× resolution (at most 1× the screen), no shadows, no bloom or grade pass, one lantern light in town instead of four, under half the blood, sprites and gibs, less ambient ash and mist, no film grain or blur filters in the menus. Switching takes effect at once (antialiasing on the next load).
+- **Auto** starts on Low when the computer looks weak (2 or fewer cores, 2 GB or less memory, or software rendering), and drops to Low by itself after about 6 seconds of a fight below 30 fps, with a toast saying so.
+- **Smaller download:** the 3D look no longer fetches the old 2D body paintings (host sheets and puppets, about 9 MB); they still load with `?look=classic`. Portraits, boss and enemy paintings and backgrounds are WebP (portraits at 768 px): 45 MB of PNG became 1.4 MB. A first fight now downloads about 8 MB instead of 21 MB, and the title shows in about half the time.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success

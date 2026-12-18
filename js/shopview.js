@@ -2,6 +2,7 @@
 // Built with the same makeHostBody the battle uses, so it shows painted frames when the art exists
 // (docs/host-art-spec.md) and the cut-out puppet with drawn-on gear (js/gearlook.js) until then.
 import * as THREE from 'three';
+import { GFX } from './gfx.js';
 import { makeHostBody } from './actors.js';
 import { GEAR } from './data.js';
 
@@ -14,8 +15,8 @@ function setup() {
   if (V) return V;
   const canvas = document.createElement('canvas');
   canvas.className = 'mk-host';
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !GFX.low, alpha: true });
+  renderer.setPixelRatio(GFX.low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(W, H, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
