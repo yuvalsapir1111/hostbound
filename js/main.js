@@ -472,7 +472,7 @@ class App {
     } else if (beat === 'use') {
       b.host.dmg = F.hostDmg;
       say('CLEAR THEM', 'the body fights, you grab');
-      setTimeout(() => { if (this.firstFight === F) T.words(null); }, 2500);
+      setTimeout(() => { if (this.firstFight === F) T.words(null); }, 4000);
       b.nextWave();
     }
   }
@@ -481,12 +481,12 @@ class App {
     if (b.result) { this.firstFight = null; b.inputLock = false; return; }
     F.t += dt;
     const foes = b.enemies.filter(e => !e.dead && !(e.ally > 0));
-    if (F.beat === 'watch') { if (F.watchFoe.dead && (F.done = (F.done || 0) + dt) > 1.2) this.firstBeat('move'); return; }
+    if (F.beat === 'watch') { if (F.watchFoe.dead && (F.done = (F.done || 0) + dt) > 2.2 && F.t > 4) this.firstBeat('move'); return; } // December 18: the words stay up longer
     if (F.beat === 'move') {
       const P = b.pointer, p = { x: P.x, y: P.y };
       if (F.lastP) F.moved += Math.hypot(p.x - F.lastP.x, p.y - F.lastP.y);
       F.lastP = p;
-      if (F.moved > 380 && F.t > 1.2) this.firstBeat('hold');
+      if (F.moved > 380 && F.t > 3.5) this.firstBeat('hold');
       return;
     }
     // keep two grabbable foes on the field while the lessons run
@@ -503,7 +503,7 @@ class App {
     if (F.beat === 'drop') { if (!b.grab) this.firstBeat('rest'); return; }
     if (F.beat === 'use' && rescueDue(this)) { startRescue(this); return; } // the fight is nearly won: the ambush
     if (F.beat === 'rest') {
-      if (b.ready('grasp', true) && !F.nowSaid) { F.nowSaid = true; T.words('<b>NOW — AGAIN</b><small>on your own</small>'); }
+      if (b.ready('grasp', true) && !F.nowSaid && F.t > 2.5) { F.nowSaid = true; T.words('<b>NOW — AGAIN</b><small>on your own</small>'); }
       if (b.grab && F.nowSaid) { T.words(null); this.firstBeat('use'); }
     }
   }

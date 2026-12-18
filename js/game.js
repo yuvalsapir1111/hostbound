@@ -503,6 +503,7 @@ export class Game {
     const won = battle.result?.win;
     const stake = contract?.stake || 0, met = this.contractMet(contract, battle);
     const rep = { won, mission, stake, contract, contractMet: met, lines: [], unlocks: [], tome: null, hostDied: false, cause: null, satGain: 0, leDelta: 0 };
+    rep.satBefore = this.run.sat; rep.stepBefore = this.run.decreeStep; // for the favour bar on the results screen
     const tier = met ? { name: contract.name, mult: contract.fav } : null;
     r.missionsDone++;
     if (won && mission.tier === 'medium') r.mediumWins = (r.mediumWins || 0) + 1;

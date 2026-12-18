@@ -167,7 +167,7 @@ export class UI {
       <button class="btn close" data-act="closeOver">✕</button>
       <h2>The Worm's Catechism</h2><div class="sub">You are a parasite in service of a god. You have 250 years.</div>
       <div class="kv">
-        <div class="k">The gamble</div><div>Pick a world by its whispers, then a body by its omen. You only see faint truths. Whispers can lie.</div>
+        <div class="k">The gamble</div><div>Pick a world by its whispers, then a body by its omen. You only see faint truths.</div>
         <div class="k">Life essence</div><div>Your only currency. Possessing costs essence, riding a host costs essence every year, and you can wager essence on missions. At zero, you are dragged to eternal torment.</div>
         <div class="k">Missions</div><div>Your host fights on its own. You fight with your mind: the mouse is telekinesis. Win, and the Lord's satisfaction grows, multiplied by your wager.</div>
         <div class="k">Aging</div><div>Every mission costs years. Hosts grow, peak and decline, then die of age. No host lasts more than about 15 minutes of play. Leave a host in town, at the Black Well, for a partial refund.</div>
@@ -221,8 +221,8 @@ export class UI {
     let i = 0;
     SFX.lord();
     const show = () => {
-      this.over.innerHTML = `<div class="lord" data-act="lordNext"><div class="lord-eye">${eyeSVG(1)}</div><div class="lord-line">${[...lines[i]].map((c, k) => `<span class="ch" style="animation-delay:${k * 0.035}s">${esc(c)}</span>`).join('')}</div><div class="lord-hint">${TAP}</div></div>`;
-      clearTimeout(this.autoT); const n0 = i; this.autoT = setTimeout(() => { if (i === n0 && this.over.querySelector('[data-act=lordNext]')) this.actions.lordNext(); }, lines[i].length * 35 + 2600);
+      this.over.innerHTML = `<div class="lord" data-act="lordNext"><div class="lord-eye">${eyeSVG(1)}</div><div class="lord-line">${[...lines[i]].map((c, k) => `<span class="ch" style="animation-delay:${k * 0.05}s">${esc(c)}</span>`).join('')}</div><div class="lord-hint">${TAP}</div></div>`;
+      clearTimeout(this.autoT); const n0 = i; this.autoT = setTimeout(() => { if (i === n0 && this.over.querySelector('[data-act=lordNext]')) this.actions.lordNext(); }, lines[i].length * 50 + 4000); // December 18: a little slower
     };
     this.act('lordNext', () => {
       clearTimeout(this.autoT); i++;
@@ -1401,6 +1401,17 @@ export class UI {
     const shows = (k) => !tut || n >= INTRO[k];
     const cell = (k, html) => !shows(k) ? '' : tut && n === INTRO[k] ? html.replace('class="rcell', 'class="rcell new') + `<div class="rnew">NEW · ${WHERE[k]}</div></div>` : html + '</div>';
     this.act('cont', () => { stop(); cont(); });
+    // the favour bar (December 18): fills from before to after, then names what comes next
+    const g0 = this.game, D0 = g0.decree, sameStep = (rep.stepBefore ?? r0?.decreeStep) === r0?.decreeStep;
+    const st0 = r0 && D0 ? D0.steps[Math.min(r0.decreeStep, D0.steps.length - 1)] : null;
+    const favFrom = sameStep ? Math.max(0, rep.satBefore ?? r0?.sat ?? 0) : 0, favTo = Math.max(0, r0?.sat ?? 0), goal = st0?.sat || 1;
+    const bossName = st0 ? st0.name : '';
+    const favNext = !st0 || (r0.decreeStep >= D0.steps.length) ? '' : favTo >= goal
+      ? `<b>GREAT ONE UNLOCKED:</b> ${esc(bossName)}${g0.gate('decree') ? '. Its mission is on the board.' : `. Its mission comes after mission ${5}.`}`
+      : `Next unlock: <b>${esc(bossName)}</b> at ${goal} favour (${Math.ceil(goal - favTo)} more)`;
+    const favBar = !st0 || !r0 ? '' : `<div class="po-fav ${favTo >= goal ? 'full' : ''}"><div class="pf-h"><span>${eyeSVG(1)} FAVOUR</span><b class="pf-n">${Math.round(favFrom)} / ${goal}</b></div>
+      <div class="pf-bar"><i class="pf-new" style="width:${Math.min(100, favFrom / goal * 100)}%"></i><i class="pf-old" style="width:${Math.min(100, favFrom / goal * 100)}%"></i></div>
+      <div class="pf-next">${favNext}</div></div>`;
     this.root.innerHTML = `<div class="panel-wrap payout-wrap ${won ? 'won' : 'lost'}"><div class="coinrain"></div>
       <div class="results simple payout parchment ${won ? 'won' : 'lost'} tier-${tier ? rep.contract.kind : 'none'}">
       <div class="po-eye">${eyeSVG(1, won ? '#7fbf8a' : '#c43a3a')}</div>
@@ -1417,6 +1428,7 @@ export class UI {
         ${cell('ess', `<div class="rcell ess ${coin < 0 ? 'neg' : ''}"><div class="rv" data-to="${coin}">0</div><div class="rk">Essence</div>`)}
         ${cell('fav', `<div class="rcell fav"><div class="rv" data-to="${fav}">0</div><div class="rk">Favour${won && tier ? ` <b>${fmtM(tier.mult)}</b>` : ''}</div>`)}
       </div>
+      ${favBar}
       ${shows('ess') ? `<div class="po-total">Life essence <b class="po-le">${Math.round(rep.leBefore ?? 0)}</b></div>` : '<b class="po-le" hidden></b>'}
       <div class="po-stamp">${won ? (tier ? 'PAID' : broken ? 'BROKEN' : 'SPARED') : 'TAKEN'}</div>
       <div class="acts"><button class="btn big ${won ? 'green' : ''} ${this.game.run?.tutorial ? 'nudge' : ''}" data-act="cont">${btnTxt}</button></div>
@@ -1458,7 +1470,9 @@ export class UI {
       if (st) { st.style.transition = 'none'; st.style.transform = `translateY(${-(strip.length - 1)}em)`; }
       for (const c of cells) { c.classList.add('in'); const v = c.querySelector('.rv'); v.textContent = sign(+v.dataset.to); }
       el.querySelector('.po-le').textContent = Math.round(rep.leAfter ?? 0);
+      favEnd();
     };
+    const favEnd = () => { const f = el.querySelector('.po-fav'); if (!f) return; f.querySelector('.pf-new').style.width = Math.min(100, favTo / goal * 100) + '%'; f.querySelector('.pf-n').textContent = `${Math.round(favTo)} / ${goal}`; f.classList.add('grown', 'told'); };
     wrap.addEventListener('pointerdown', (e) => { if (!e.target.closest('[data-act]')) settle(); });
     this.settleResults = settle;
     // ---- the sequence ----
@@ -1490,6 +1504,20 @@ export class UI {
         else if (Math.abs(nv - ov) && Math.random() < 0.25) SFX.tick(0.5);
       });
     }));
+    // the favour bar grows, then says what is next
+    at(tReel + 450 + cells.length * 520 + 200, () => {
+      const f = el.querySelector('.po-fav'); if (!f) return;
+      f.classList.add('grown'); f.querySelector('.pf-new').style.width = Math.min(100, favTo / goal * 100) + '%';
+      const n = f.querySelector('.pf-n'), t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 1100), v = Math.round(favFrom + (favTo - favFrom) * (1 - Math.pow(1 - k, 3)));
+        n.textContent = `${v} / ${goal}`;
+        if (k < 1 && !done) return raf.add(requestAnimationFrame(step));
+        n.textContent = `${Math.round(favTo)} / ${goal}`; f.classList.add('told');
+        if (favTo >= goal) { SFX.lord?.(); rain(12, true); } else SFX.tick?.(0.8);
+      };
+      raf.add(requestAnimationFrame(step));
+    });
     at(tReel + 450 + cells.length * 520 + 300, () => {
       const le = el.querySelector('.po-le');
       count(le, Math.round(rep.leBefore ?? 0), Math.round(rep.leAfter ?? 0), 900).then(() => { if (!done) { el.classList.add('counted'); if (won) SFX.coin(); done = true; } });

@@ -14,7 +14,8 @@ import { Battle } from './combat.js';
 import { worldToScreen } from './render.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const AMBUSH = ['knight', 'brute', 'knight', 'grunt', 'brute', 'knight', 'ghoul', 'knight', 'brute', 'grunt'];
+// December 18: a bigger ambush, with bug-men and two Great Ones (the Great Ones fall to one blow: this is a show)
+const AMBUSH = ['knight', 'locust', 'brute', 'mantis', 'BOSS:choirColossus', 'knight', 'wasp', 'beetle', 'grunt', 'locust', 'BOSS:bellAbbot', 'brute', 'mantis', 'ghoul', 'knight', 'locust'];
 const LINES = ['YOU WILL ONE DAY BE AS STRONG AS ME, WORM.', 'FOR NOW, BIDE YOUR TIME.'];
 
 // the moment to spring the ambush: the first fight's last wave is out and at most one foe still stands
@@ -32,6 +33,10 @@ export function startRescue(app) {
   const prevAll = g.devAllSpells, prevCd = g.devNoCd;
   const S = app.rescue = { phase: 'ambush', t: 0, pt: 0, n: 0, step: 0, prevAll, prevCd, dom: [] };
   b.nextWave = () => {}; // the show decides when the fight ends
+  b.noFoeIntro = true; // bug-men in the ambush are not "met" yet: their NEW FOE moment waits for a real fight
+  // a Great One killed here gives no XP and does not count as a boss slain
+  const bd = b.bossDeath.bind(b);
+  b.bossDeath = (e) => { const k = b.stats.bossKilled, xp = b.stats.xp; bd(e); b.stats.bossKilled = k; b.stats.xp = xp; };
   b.inputLock = false;
   // the body is beaten down, but cannot die here
   b.hurtHost = (dmg, src) => {
@@ -67,9 +72,17 @@ export function updateRescue(app, dt) {
   if (S.phase === 'ambush') {
     // foes far beyond this body pour in from both sides
     if (S.n < AMBUSH.length && (S.spawnT = (S.spawnT ?? 0) - dt) <= 0) {
-      S.spawnT = 0.32;
-      const e = b.spawnEnemy(AMBUSH[S.n], S.n % 2 ? -1 : 1);
-      e.dmg *= 3; e.hp = e.hpMax = e.hpMax * 1.5; e.entering = 0.2; e.body.setEyes('red');
+      S.spawnT = 0.28;
+      const kind = AMBUSH[S.n], side = S.n % 2 ? -1 : 1;
+      if (kind.startsWith('BOSS:')) {
+        // a Great One, quietly: no banner, bar or tip, no gifts of its own; a sliver of health, so one blow ends it
+        const ui = g.ui, keep = [ui.bossBar, ui.banner, ui.hint]; ui.bossBar = ui.banner = ui.hint = () => {};
+        try { const e = b.spawnBoss(kind.slice(5)); e.pos.x = side * 15; e.facing = -side; e.hp = e.hpMax = 30; e.boss.abilityT = 999; e.boss.summonT = 999; e.dmg *= 1.5; e.body.setEyes?.('red'); }
+        finally { [ui.bossBar, ui.banner, ui.hint] = keep; }
+      } else {
+        const e = b.spawnEnemy(kind, side);
+        e.dmg *= 3; e.hp = e.hpMax = e.hpMax * 1.5; e.entering = 0.2; e.body.setEyes('red');
+      }
       S.n++;
     }
     if (S.pt > 2.2 && !S.said) { S.said = true; app.ui.waveText('TOO MANY'); }

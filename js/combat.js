@@ -225,7 +225,7 @@ export class Battle {
       halo.scale.set(3.2, 3.6, 1); halo.position.set(0, 1.2, -0.2); body.root.add(halo); a.eliteHalo = halo;
       this.game.ui.waveText('ELITE ' + (d.name || type).toUpperCase());
     }
-    if (d.bug && this.game.ui.app?.battle === this && !this.game.run?.metBugs?.[type]) { // first meeting in a real fight: name it
+    if (d.bug && !this.noFoeIntro && this.game.ui.app?.battle === this && !this.game.run?.metBugs?.[type]) { // first meeting in a real fight: name it
       const r = this.game.run; r.metBugs = { ...(r.metBugs || {}), [type]: true };
       setTimeout(() => { this.game.ui.waveText('NEW FOE: ' + d.name.toUpperCase()); if (d.lore) this.game.ui.toast(d.lore, 4500); }, 900);
     }
@@ -869,6 +869,10 @@ export class Battle {
   // ---------- physics of thrown bodies ----------
   updateAirborne(e, dt) {
     e.vel.y -= 26 * dt;
+    // never stuck in the air (December 18: two bodies knocked each other up again and again in the practice yard, and hung
+    // there out of reach): a body aloft for over 4 seconds simply drops
+    if (this.t - (e.whirlT ?? -9) < 0.3) e.airT = 0; // held up by a Vortex on purpose
+    if ((e.airT = (e.airT || 0) + dt) > 4 && !e.grabbed) { e.pos.y = Math.min(e.pos.y, 0); e.vel.set(0, Math.min(0, e.vel.y), 0); }
     if (!e.prop && Math.hypot(e.vel.x, e.vel.y) > 10) hurlTrailFx(e.center.clone().setZ(e.pos.z + 0.6), e.vel); // a streak behind a hurled body
     if (e.prop === 'keg' && !e.gone && (e.fuseT = (e.fuseT || 0) - dt) <= 0) { e.fuseT = 0.045; fuseFx(e.center); } // lit in flight
     e.pos.addScaledVector(e.vel, dt);
@@ -893,11 +897,13 @@ export class Battle {
       const eHeavy = e.weight === 'heavy';
       for (const o of this.enemies) {
         if (o === e || o.grabbed || (o.dead && !o.corpse) || o.lastCrash === e.id && this.t - o.lastCrashT < 0.4) continue;
+        if (e.lastCrash === o.id && this.t - e.lastCrashT < 0.6) continue; // the body that just knocked this one can't be knocked straight back
         const r = 0.75 * (e.scale + o.scale) * (o.weight === 'colossal' ? 0.9 : 1);
         const dx = o.pos.x - e.pos.x, dy = (o.pos.y + 1 * o.scale) - (e.pos.y + 1 * e.scale);
         if (Math.abs(o.pos.z - e.pos.z) > 1.8 + o.scale) continue;
         if (dx * dx + dy * dy < r * r) {
-          o.lastCrash = e.id; o.lastCrashT = this.t;
+          o.lastCrash = e.id; o.lastCrashT = this.t; e.lastCrash = o.id; e.lastCrashT = this.t;
+          const reLaunch = !(o.airborne && (o.knockN || 0) >= 2); // a body already knocked twice in this flight is hurt, not thrown again
           const hurlK = [1, 1, 1.5, 1.5][this.spellTier('hurl')] || 1;
           let dmg = sp * 1.5 * hurlK * this.spellMul() * (e.prop === "stone" ? 1.8 : 1);
           const dir = V(Math.sign(e.vel.x) || 1, 0.3, 0);
@@ -916,14 +922,15 @@ export class Battle {
           } else if (!o.dead) {
             this.damage(o, dmg * 0.8, { cause: 'crash', dir, source: 'spell' });
             const oHeavy = o.weight === 'heavy';
-            if (!o.dead && (!oHeavy || eHeavy)) { this.launch(o, V(e.vel.x * 0.6, Math.abs(e.vel.y) * 0.4 + 5, 0)); if (oHeavy) { floatText(o.center.add(V(0, o.scale * 1.2, 0)), 'HEAVY DOWN', 'green big'); if (e.heavyScored === false) { e.heavyScored = true; this.game.ui.app?.trainingCast?.('heavyHurl'); } } } // knocked down
+            if (!o.dead && (!oHeavy || eHeavy) && !reLaunch) { /* hurt only */ }
+            else if (!o.dead && (!oHeavy || eHeavy)) { o.knockN = (o.knockN || 0) + 1; this.launch(o, V(e.vel.x * 0.6, Math.abs(e.vel.y) * 0.4 + 5, 0)); if (oHeavy) { floatText(o.center.add(V(0, o.scale * 1.2, 0)), 'HEAVY DOWN', 'green big'); if (e.heavyScored === false) { e.heavyScored = true; this.game.ui.app?.trainingCast?.('heavyHurl'); } } } // knocked down
             else if (!o.dead) { // only a heavy can drop a heavy: this one staggers and stands
               o.pos.x += Math.sign(e.vel.x) * 0.5; o.body.setFlash?.(0.6, 0xffffff);
               floatText(o.center.add(V(0, o.scale * 1.2, 0)), 'TOO HEAVY', 'grey');
               stop = true;
             }
-            else if (o.dead && o.corpse) this.launch(o, V(e.vel.x * 0.6, 5, 0));
-          } else this.launch(o, V(e.vel.x * 0.6, 4, 0));
+            else if (o.dead && o.corpse && reLaunch) { o.knockN = (o.knockN || 0) + 1; this.launch(o, V(e.vel.x * 0.6, 5, 0)); }
+          } else if (reLaunch) { o.knockN = (o.knockN || 0) + 1; this.launch(o, V(e.vel.x * 0.6, 4, 0)); }
           this.damage(e, sp * 1.2 * hurlK * this.spellMul(), { cause: 'crash', dir: dir.clone().negate(), source: 'spell' });
           if (e.prop === 'keg') { this.kegBlast(e); break; }
           // a hurled body bowls on through light foes, losing a little speed each time
@@ -957,7 +964,7 @@ export class Battle {
       if (imp > 9) this.impact(e, imp, V(Math.sign(e.vel.x) * 0.5, 1, 0));
       if (Math.abs(e.vel.y) > 5) { e.vel.y = -e.vel.y * 0.22; e.vel.x *= 0.5; }
       else {
-        e.airborne = false; e.weakToss = false; e.spent = false; e.vel.set(0, 0, 0); e.spin = 0;
+        e.airborne = false; e.weakToss = false; e.spent = false; e.vel.set(0, 0, 0); e.spin = 0; e.knockN = 0; e.airT = 0;
         if (!e.dead && !e.prop) { e.down = 0.9; e.fall = 1; }
       }
     }
@@ -986,6 +993,7 @@ export class Battle {
 
   launch(e, v) {
     if (e.weight === 'colossal') return;
+    if (!e.airborne) e.airT = 0;
     e.airborne = true; e.down = 0; e.stun = Math.max(e.stun, 0);
     e.vel.copy(v);
     if (e.pos.y < 0.05) e.pos.y = 0.05;

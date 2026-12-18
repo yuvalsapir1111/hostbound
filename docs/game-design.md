@@ -608,6 +608,20 @@ body on offer is fully affordable, the Go button becomes "Last chance: give all 
 a body whose price it can at least half pay (`Game.lastChance`, `Game.possess`). If not even half of any world's rough
 body price can be paid, the run is lost at the world choice (`Game.canAffordAny`, before: within 40 essence, or under 100).
 
+**December 18 playtest, second round:**
+- **Favour bar:** bigger in the fight HUD (420 px wide). The results screen has its own favour bar that grows from
+  before to after the mission, then says what is next: "Next unlock: The Hook-Choir at 90 favour (20 more)", or
+  "GREAT ONE UNLOCKED: The Hook-Choir" when the goal is reached (`rep.satBefore`, `results` in `js/ui.js`).
+- **Bodies stuck in the air:** two thrown bodies could knock each other up again and again and hang out of reach (it
+  locked a practice yard). Now the body that knocked another can't be knocked straight back for 0.6 s, a body already
+  knocked twice in one flight is only hurt, and anything aloft over 4 s drops (bodies held by a Vortex excepted).
+- **Slower opening:** the first fight's instructions stay up longer (YOUR BODY FIGHTS ON ITS OWN at least 4 s, YOU ARE
+  THE WORM at least 3.5 s, CLEAR THEM 4 s), and the Lord's typed lines run at 50 ms a letter and stay 4 s.
+- **Bigger ambush:** 16 foes instead of 10, with Locust-Children, Mantis-Penitents, a Wasp-Cantor and a Carapace
+  Brother, and two Great Ones (the Choir Colossus and the Bell Abbot) with 30 health, so the caster's blows kill them
+  at once. They show no banner or boss bar, give no XP and don't count as bosses slain. Bug-men met in the ambush
+  still get their NEW FOE moment in a real fight later.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success
