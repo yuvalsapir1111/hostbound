@@ -1,0 +1,202 @@
+// PARAXITICAL — Battle, mouse and keyboard in a fight: clicks, drags and drawn strokes turned into spells.
+// These methods are part of the Battle class (js/battle/combat.js joins them in with mixin).
+import { nearMiss } from '../tutorial/teach.js';
+import { screenToWorld, worldToScreen, addShake } from '../engine/render.js';
+import { blood, floatText } from '../engine/fx.js';
+import { SFX } from '../engine/audio.js';
+import { V } from './parts.js';
+import { classifyStroke, distSeg } from './strokes.js';
+
+export class BattleInput {
+  // ---------- input ----------
+  pointerDown(sx, sy, button) {
+    if (this.result) return;
+    const P = this.pointer;
+    P.x = sx; P.y = sy;
+    if (this.inputLock) return; // the first fight's opening beat: only watch
+    this.game.ui.app?.teach?.strokeStart();
+    P.down = true; P.x = sx; P.y = sy;
+    screenToWorld(sx, sy, P.world);
+    P.hist = [{ t: performance.now(), w: P.world.clone() }];
+    P.stroke = [{ x: sx, y: sy, t: performance.now() }];
+    P.downT = performance.now();
+    P.rev = []; P.lastDirX = 0; P.extremeX = sx; P.graspDenied = false; P.sawE = null; P.sawed = false;
+    // grab hold of your own vortex and stir it
+    const wv = P.world;
+    const vx = this.vortexes.find(v => Math.hypot(wv.x - v.pos.x, wv.y - v.pos.y) < v.radius * 0.8);
+    if (vx) { P.mode = 'stir'; P.stirV = vx; P.stirA = Math.atan2(wv.y - vx.pos.y, wv.x - vx.pos.x); P.stirAcc = 0; this.hostCast = 0.6; this.castAt = vx.pos.clone(); return; }
+    const e = this.pickActor(sx, sy, (o) => !o.boss && !(o.ally > 100));
+    // pumping a body that is already boiling makes it burst sooner
+    if (e && !e.dead && e.boil > 0) {
+      e.boil = Math.max(0.05, e.boil - 0.3);
+      e.body.setFlash(0.7, 0xff4040);
+      blood(e.center, 6, V(0, 1, 0), 4, 0.6);
+      SFX.squelch(1.2);
+      P.down = false; return;
+    }
+    // rapid clicks → Boil
+    if (e && !e.dead) {
+      const now = performance.now();
+      this.clicks = this.clicks.filter(c => now - c.t < 1300 && c.id === e.id);
+      this.clicks.push({ t: now, id: e.id });
+      if (this.clicks.length >= 5 && this.has('boil') && !e.prop) { this.clicks = []; this.castBoil(e); P.down = false; return; }
+      if (this.has('boil') && this.ready('boil', true) && this.clicks.length >= 2 && !e.boss) { e.pump = this.clicks.length * 0.09; e.body.setFlash(0.35, 0xff5050); SFX.squelch(0.4 + this.clicks.length * 0.12); }
+    }
+    P.downOn = e && !e.dead && !e.prop ? e : null;
+    if (e && e.grabbable() && this.has('grasp')) {
+      P.mode = this.startGrab(e) ? 'grab' : 'stroke';
+      P.graspDenied = P.mode === 'stroke';
+    } else if (e && !e.grabbable() && this.has('grasp') && !e.dead) {
+      floatText(e.center.add(V(0, 1.5, 0)), e.weight === 'colossal' ? 'TOO VAST' : this.has('ground') ? 'TOO HEAVY: GROUND IT' : 'TOO HEAVY', 'grey');
+      P.mode = 'stroke';
+    } else P.mode = 'stroke';
+  }
+
+  pointerMove(sx, sy) {
+    const P = this.pointer;
+    P.x = sx; P.y = sy;
+    screenToWorld(sx, sy, P.world);
+    const now = performance.now();
+    P.hist.push({ t: now, w: P.world.clone() });
+    if (P.hist.length > 20) P.hist.shift();
+    if (!P.down) return;
+    if (P.mode === 'stroke') {
+      P.stroke.push({ x: sx, y: sy, t: now });
+      this.game.ui.trail(P.stroke);
+      this.sawMove(sx, sy, now);
+    } else if (P.mode === 'stir') {
+      const v = P.stirV;
+      if (!this.vortexes.includes(v)) { P.mode = 'none'; return; }
+      const a = Math.atan2(P.world.y - v.pos.y, P.world.x - v.pos.x);
+      let dA = a - P.stirA; P.stirA = a;
+      if (dA > Math.PI) dA -= Math.PI * 2; else if (dA < -Math.PI) dA += Math.PI * 2;
+      const ad = Math.abs(dA);
+      if (ad > 0.01) v.spinDir = Math.sign(dA);
+      v.stir = Math.min(2.5, v.stir + ad * 0.3);
+      v.dur = Math.min(v.baseDur + 4, v.dur + ad * 0.15);
+      P.stirAcc += ad;
+      if (P.stirAcc > Math.PI * 2) { P.stirAcc = 0; addShake(0.2); SFX.hurl(); blood(v.pos, 20, null, 10, 1.4); }
+      this.castAt = v.pos.clone(); this.hostCast = 0.4;
+    } else if (P.mode === 'grab' && this.grab) {
+      // shake detection for Rend
+      const dx = sx - P.extremeX;
+      const dir = Math.sign(dx);
+      if (Math.abs(dx) > 28 && dir !== 0) {
+        if (P.lastDirX !== 0 && dir !== P.lastDirX) { P.rev.push(now); }
+        P.lastDirX = dir; P.extremeX = sx;
+      } else if (dir === P.lastDirX && Math.abs(sx - P.extremeX) > 0) P.extremeX = dir > 0 ? Math.max(P.extremeX, sx) : Math.min(P.extremeX, sx);
+      P.rev = P.rev.filter(t => now - t < 750);
+      if (P.rev.length >= 2 && this.has("rend")) {
+        P.rev = [];
+        const victim = this.grab.actors.find(a => !a.dead) || this.grab.actors[0];
+        this.rendTear(victim);
+        if (victim.dead && !victim.corpse) {
+          // the body is gone: drop the grip on it
+          this.grab.actors = this.grab.actors.filter(a => a !== victim);
+          victim.grabbed = false;
+          if (!this.grab.actors.length) { for (const t of this.grab.tendrils) t.dispose(); this.grab = null; this.startCd('grasp'); this.dropRocks(V()); P.mode = 'none'; }
+        }
+      }
+    }
+  }
+
+  pointerUp(sx, sy) {
+    const P = this.pointer;
+    if (!P.down) return;
+    P.down = false;
+    if (P.mode === 'grab') { this.releaseGrab(false); P.mode = 'none'; return; }
+    if (P.mode === 'stir') { P.mode = 'none'; P.stirV = null; return; }
+    if (P.sawed) { P.sawed = false; this.game.ui.trailEnd(P.stroke); P.mode = 'none'; return; }
+    const stroke = P.stroke;
+    this.game.ui.trailEnd(stroke);
+    P.mode = 'none';
+    const T = this.game.ui.app?.teach;
+    if (stroke.length < 4) {
+      if (P.graspDenied) this.ready('grasp');
+      else if (P.downOn && !(this.clicks?.length > 1)) T?.emptyClick(P.downOn); // a click on a foe: the body attacks, not you
+      P.graspDenied = false; return;
+    }
+    P.graspDenied = false;
+    const ui = this.game.ui, castBefore = ui.castN || 0, fizzBefore = this._fizzleT || 0;
+    this.castStroke(stroke);
+    // dragging that does nothing must look like it did nothing (a cooldown already shows its own clock), and say why when it can
+    if ((ui.castN || 0) === castBefore && (this._fizzleT || 0) === fizzBefore) {
+      ui.trailFizzle();
+      T?.fizzle(stroke, nearMiss(stroke, Object.keys(this.run.spells).filter(k => this.run.spells[k] > 0)));
+    }
+  }
+  castStroke(stroke) {
+    const g = classifyStroke(stroke);
+    if (!g) return;
+    if (g.type === 'swipeDown') {
+      const ts = this.enemiesAlong(stroke, 70);
+      if (ts.length) this.castGround(ts);
+    } else if (g.type === 'slash') {
+      if (this.has('sever')) this.castSever(screenToWorld(g.a.x, g.a.y), screenToWorld(g.b.x, g.b.y));
+      else { const ts = this.enemiesAlong(stroke, 60); if (ts.length && g.down) this.castGround(ts); }
+    } else if (g.type === 'swipeUp') {
+      if (this.has('leech')) this.castLeech(this.enemiesAlong(stroke, 70));
+      else if (this.has('sever')) this.castSever(screenToWorld(g.a.x, g.a.y), screenToWorld(g.b.x, g.b.y));
+    } else if (g.type === 'zigzag') {
+      this.castSmite(screenToWorld(g.cx, g.cy));
+    } else if (g.type === 'circle') {
+      this.castVortex(screenToWorld(g.cx, g.cy));
+    } else if (g.type === 'spiral') {
+      const e = this.pickActor(g.cx, g.cy, (o) => !o.dead && !o.boss) || this.nearestTo(screenToWorld(g.cx, g.cy));
+      if (e) this.castPuppet(e);
+    }
+  }
+
+  enemiesAlong(stroke, px) {
+    const out = [];
+    const sc = { x: 0, y: 0 };
+    for (const e of this.enemies) {
+      if ((e.dead && !e.corpse) || e.grabbed) continue;
+      worldToScreen(e.center, sc);
+      let best = 1e9;
+      for (let i = 1; i < stroke.length; i++) best = Math.min(best, distSeg(sc, stroke[i - 1], stroke[i]));
+      if (best < px * Math.max(1, e.scale * 0.8)) out.push([best, e]);
+    }
+    out.sort((a, b) => a[0] - b[0]);
+    return out.map(o => o[1]);
+  }
+
+  nearestTo(w) {
+    let best = null, bd = 4;
+    for (const e of this.enemies) { if (e.dead || e.boss) continue; const d = e.center.distanceTo(w); if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
+
+  key(k, down) {
+    if (this.result) return;
+    const P = this.pointer;
+    const hover = () => this.pickActor(P.x, P.y, (o) => !o.boss) ;
+    if (!down) {
+      if (k === 'q' && this.grab && P.keyGrab) { P.keyGrab = false; this.releaseGrab(false); }
+      return;
+    }
+    if (k !== 'c' && !this.game.devAllSpells) return; // spells are gestures; key casting is a dev shortcut only
+    if (k === 'q') { const e = hover(); if (e && e.grabbable() && !this.grab) { this.startGrab(e); P.keyGrab = true; } }
+    else if (k === 'w') { // Hurl: throw the held body at the nearest foe
+      if (this.grab) {
+        const a = this.grab.actors[0];
+        const foe = this.enemies.filter(o => !o.dead && !o.grabbed && o !== a).sort((x, y) => Math.abs(x.pos.x - a.pos.x) - Math.abs(y.pos.x - a.pos.x))[0];
+        const dir = foe ? Math.sign(foe.pos.x - a.pos.x) : 1;
+        P.hist = [{ t: performance.now() - 50, w: a.center }, { t: performance.now(), w: a.center.add(V(dir * 2.2, 0.3, 0)) }];
+        P.keyGrab = false;
+        this.releaseGrab(false);
+      }
+    }
+    else if (k === 'e') { const e = this.pickActor(P.x, P.y); if (e) this.castGround([e]); }
+    else if (k === 'r') this.castVortex(P.world.clone());
+    else if (k === 'a') { if (this.grab) this.rendTear(this.grab.actors[0]); }
+    else if (k === 's') this.castSever(P.world.clone().add(V(-1, 0, 0)), P.world.clone().add(V(1, 0, 0)));
+    else if (k === 'd') { const e = hover(); if (e) this.castBoil(e); }
+    else if (k === 'f') { const e = hover(); if (e) this.castPuppet(e); }
+    else if (k === 'g') this.castLeech(this.enemies.filter(e => !e.dead).slice(0, 3));
+    else if (k === 'h') this.castSmite(P.world.clone());
+    else if (k === 'c') this.castCocoon();
+  }
+
+  // a kill that the wager contract asked for: count it and say so over the body
+}

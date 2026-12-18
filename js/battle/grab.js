@@ -1,0 +1,265 @@
+// PARAXITICAL — Battle, grab, hurl, rend: holding bodies with the mind, flinging them, tearing limbs, dropped rocks.
+// These methods are part of the Battle class (js/battle/combat.js joins them in with mixin).
+import * as THREE from 'three';
+import { R, worldToScreen, pxPerUnit, addShake, toon, inked } from '../engine/render.js';
+import { LOOK25 } from '../sculpt/flag.js';
+import { propMesh } from '../sculpt/dress25.js';
+import { blood, decal, ring, floatText, hitFx, dustFx, graspFx, graspStartFx, graspHoldFx, hurlReleaseFx, rendFx } from '../engine/fx.js';
+import { TUNE } from '../game/data.js';
+import { SFX } from '../engine/audio.js';
+import { V, clamp, ARENA, Ribbon } from './parts.js';
+
+export class BattleGrab {
+  // ---------- grab, hurl, rend ----------
+  pickActor(sx, sy, pred) {
+    const ppu = pxPerUnit();
+    let best = null, bd = 1e9;
+    const out = { x: 0, y: 0 };
+    for (const e of [...this.enemies, ...(this.props || [])]) {
+      if (e.grabbed || (pred && !pred(e))) continue;
+      // a prop is drawn a step toward the camera (zOff) and low to the ground: aim at where it is seen
+      const at = e.prop ? V(e.pos.x, e.pos.y + 0.6 * e.scale, e.pos.z + (e.body.zOff || 0)) : e.dead ? V(e.pos.x, e.pos.y + 0.35, e.pos.z) : e.center;
+      worldToScreen(at, out);
+      const r = (e.prop ? 1.1 : e.dead ? 0.8 : 0.85 * e.scale) * ppu + 18;
+      const dx = out.x - sx, dy = (out.y - sy) * (e.dead ? 1.6 : 0.75);
+      const d = Math.hypot(dx, dy) * (e.prop ? 0.5 : 1); // a prop is drawn in front of the fighters: a click on it means it
+      if (d < r && d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+
+  startGrab(e) {
+    if (!this.has('grasp') || !this.ready('grasp', true)) return false;
+    const tier = this.spellTier('grasp') || 1;
+    const actors = [e];
+    if (tier >= 2) {
+      const extra = tier >= 3 ? 5 : 2;
+      const near = this.enemies.filter(o => o !== e && !o.grabbed && o.grabbable() && !o.boss && Math.abs(o.pos.x - e.pos.x) < 3).slice(0, extra);
+      actors.push(...near);
+    }
+    const offsets = actors.map(a => V(a.pos.x - e.pos.x, 0, a.pos.z - e.pos.z).multiplyScalar(0.6));
+    for (const a of actors) { a.grabbed = true; a.weakToss = false; a.spent = false; a.slamArm = false; a.airborne = false; a.attackT = -1; a.down = 0; a.vel.set(0, 0, 0); a.fall = 0; }
+    const tendrils = actors.map(() => [new Ribbon(22, 0.07), new Ribbon(22, 0.04), new Ribbon(22, 0.03)]).flat();
+    this.grab = { actors, offsets, tendrils, t: 0 };
+    this.spawnRocks(e.center);
+    for (const a of actors) graspStartFx(a.center.clone().setZ(a.pos.z + 0.8), a.pos);
+    SFX.grab();
+    R.spellLight.intensity = 30;
+    this.game.ui.tutorialDone('grasp');
+    return true;
+  }
+
+  updateGrab(dt) {
+    const g = this.grab;
+    if (!g) return;
+    g.t += dt;
+    const target = this.pointer.world.clone();
+    target.y = Math.max(target.y, 0.6);
+    for (let i = 0; i < g.actors.length; i++) {
+      const a = g.actors[i];
+      if (!a.grabbed) continue;
+      const tp = target.clone().add(g.offsets[i]); tp.y -= 1.0 * a.scale;
+      const k = a.weight === 'heavy' ? 7 : 12;
+      a.vel.set((tp.x - a.pos.x) * k, (tp.y - a.pos.y) * k, (g.offsets[i].z * 0 + (a.pos.z * 0.9) - a.pos.z) * k);
+      a.pos.addScaledVector(a.vel, dt);
+      a.pos.x = clamp(a.pos.x, -ARENA, ARENA);
+      // lift them high enough and the next hit of the floor is a slam
+      if (a.pos.y > 1.3) a.slamArm = true;
+      if (a.pos.y <= 0.2 && a.slamArm && a.vel.y < -7) { a.slamArm = false; this.gripSlam(a, -a.vel.y); }
+      a.pos.y = Math.max(0.2, a.pos.y);
+      a.spin += (-a.vel.x * 0.02 - a.spin) * dt * 4;
+      if (Math.random() < 0.08) blood(a.center, 1, V(0, -1, 0), 1, 0.3);
+    }
+    if (this.grab !== g) return; // a slam may have torn the last body free
+    // tendrils from the host's hand to each held body
+    const hand = this.host.dead ? this.pointer.world.clone() : this.host.body.handPos ? this.host.body.handPos() : this.host.center;
+    for (const a of g.actors) if (a.grabbed) { graspFx(a.center.clone().setZ(a.pos.z + 0.8), hand.clone().setZ(1)); graspHoldFx(a.center.clone().setZ(a.pos.z + 0.9)); }
+    let ti = 0;
+    for (const a of g.actors) {
+      const end = a.center;
+      for (let k = 0; k < 3; k++) {
+        const rb = g.tendrils[ti++];
+        if (!rb) continue;
+        const pts = [];
+        for (let i = 0; i < rb.n; i++) {
+          const u = i / (rb.n - 1);
+          const p = hand.clone().lerp(end, u);
+          const amp = Math.sin(u * Math.PI) * (0.35 + k * 0.25);
+          p.y += Math.sin(u * 9 + this.t * (6 + k * 3) + k * 2) * amp;
+          p.x += Math.cos(u * 7 + this.t * (5 + k) + k) * amp * 0.4;
+          p.z = 1.0;
+          pts.push(p);
+        }
+        // a few coils around the victim
+        rb.set(pts, (u) => 0.4 + Math.sin(u * Math.PI) * 0.8);
+        rb.mesh.material.opacity = 0.6 + Math.sin(this.t * 12 + k) * 0.25;
+      }
+    }
+    R.spellLight.position.copy(g.actors[0].center).add(V(0, 0, 3));
+    R.spellLight.intensity = Math.max(R.spellLight.intensity, 14 + Math.sin(this.t * 14) * 4);
+    // rival steals your grip
+    const boss = this.bossActor;
+    if (boss && !boss.dead && boss.boss.id === 'rivalParasite') {
+      boss.boss.stealT = (boss.boss.stealT ?? 4) - dt;
+      if (boss.boss.stealT <= 0) {
+        boss.boss.stealT = 4;
+        if (Math.random() < 0.45) {
+          const victim = g.actors[0];
+          this.releaseGrab(true);
+          floatText(boss.center.add(V(0, 2, 0)), 'IT TAKES YOUR GRIP', 'red big');
+          this.rivalHurl(boss, victim);
+        }
+      }
+    }
+  }
+
+  // Slamming a held body into the floor, again and again.
+  gripSlam(a, speed) {
+    if (a.prop === 'keg') { this.kegBlast(a); return; }
+    const g = this.grab;
+    const k = clamp(speed / 30, 0.4, 1.6);
+    const tierHurl = this.spellTier('hurl') || 1;
+    const n = (g.slams = (g.slams || 0) + 1);
+    const dmg = (10 + 18 * k) * (1 + Math.min(4, n - 1) * 0.12) * (tierHurl >= 2 ? 1.3 : 1) * this.spellMul();
+    const at = V(a.pos.x, 0.1, a.pos.z);
+    const dir = V((Math.random() - 0.5) * 0.6, 1, 0);
+    if (a.dead) {
+      // corpses come apart under the abuse
+      const l = a.body.nextLimb();
+      if (l) a.body.sever(l, V((Math.random() - 0.5) * 8, 7, 1), 16);
+      else { a.body.explode(V(0, 1, 0), 8); a.corpse = false; this.dropFromGrip(a); }
+      SFX.splatter(0.8);
+    } else {
+      this.damage(a, dmg, { cause: 'impact', dir, source: 'spell' });
+      if (!a.dead && k > 0.9 && Math.random() < 0.35 * TUNE.gore) { const l = a.body.nextLimb(); if (l && l !== 'head') a.body.sever(l, V((Math.random() - 0.5) * 9, 6, 1), 14); }
+      if (a.dead) floatText(a.center.add(V(0, 1.2, 0)), n > 2 ? `PULPED ×${n}` : 'SLAMMED', 'green big');
+    }
+    // what's under them gets crushed too
+    for (const o of this.enemies) if (o !== a && !o.dead && !o.grabbed && !o.boss && Math.abs(o.pos.x - a.pos.x) < 1.4 && Math.abs(o.pos.z - a.pos.z) < 1.6) {
+      this.damage(o, dmg * 0.5, { cause: 'impact', dir: V(Math.sign(o.pos.x - a.pos.x), 0.6, 0), source: 'spell' });
+      if (!o.dead && o.light) { o.down = 0.8; o.fall = 1; o.attackT = -1; }
+    }
+    blood(at.clone().add(V(0, 0.3, 0)), 26 + 14 * k, V(0, 1, 0), 6 + 4 * k, 1.5);
+    decal(a.pos.x, a.pos.z, 0.8 + 0.5 * k);
+    ring(at, 0x9dffb0, 1.6 + k * 1.4, 0.3);
+    hitFx(at.clone().add(V(0, 0.4, 0.6)), V(1, 0, 0), 3 + (k > 0.5 ? 1 : 0), false); dustFx(at, 5 + Math.round(3 * k), 1.6 + k);
+    addShake(0.25 + 0.3 * k);
+    this.hitstop = Math.max(this.hitstop || 0, 0.04 + 0.03 * k);
+    SFX.slam(); SFX.crunch(0.6 + 0.4 * k);
+    a.vel.y = 4; a.pos.y = 0.35; // a little bounce
+    this.game.ui.tutorialDone('slam');
+  }
+
+  dropFromGrip(a) {
+    const g = this.grab;
+    if (!g) return;
+    const i = g.actors.indexOf(a);
+    if (i >= 0) { g.actors.splice(i, 1); g.offsets.splice(i, 1); }
+    a.grabbed = false;
+    if (a.pos.y > 0.05 && !a.gone) { a.airborne = true; a.vel.set(0, 0, 0); } // let go mid-air: it falls, never hangs there
+    if (!g.actors.length) { for (const t of g.tendrils) t.dispose(); this.grab = null; this.startCd('grasp'); this.dropRocks(V()); this.pointer.mode = 'none'; }
+  }
+
+  releaseGrab(drop = false) {
+    const g = this.grab;
+    if (!g) return;
+    const v = drop ? V(0, 0, 0) : this.pointerVelocity();
+    // without Hurl the worm can only let go: the body tumbles out with a weak toss that knocks no one down
+    const weak = !drop && !this.has('hurl');
+    if (weak) v.multiplyScalar(0.25);
+    const speed = v.length();
+    const maxS = 48;
+    if (speed > maxS) v.multiplyScalar(maxS / speed);
+    for (const a of g.actors) {
+      if (!a.grabbed) continue;
+      a.grabbed = false;
+      this.launch(a, v.clone().add(V((Math.random() - 0.5) * 2, 0, 0)));
+      if (!weak && !drop) hurlReleaseFx(a.center.clone().setZ(a.pos.z + 0.9), v);
+      a.thrownT = this.t; a.weakToss = weak; a.heavyScored = false;
+    }
+    for (const t of g.tendrils) t.dispose();
+    this.grab = null;
+    if (drop || g.t > 0.22 || speed > 8) this.startCd('grasp'); // a bare tap costs nothing
+    this.dropRocks(v);
+    if (!drop && speed > 10 && this.has('hurl')) { SFX.hurl(); this.game.ui.tutorialDone('hurl'); }
+  }
+
+  pointerVelocity() {
+    const h = this.pointer.hist;
+    if (h.length < 2) return V();
+    const now = performance.now();
+    let i = h.length - 1;
+    while (i > 0 && now - h[i - 1].t < 90) i--;
+    const a = h[i === h.length - 1 ? Math.max(0, i - 1) : i], b = h[h.length - 1];
+    const dt = Math.max(0.016, (b.t - a.t) / 1000);
+    return V((b.w.x - a.w.x) / dt, (b.w.y - a.w.y) / dt, 0).multiplyScalar(0.9);
+  }
+
+  rendTear(e) {
+    if (e?.prop) return;
+    if (!this.has('rend') || !e || e.dead) return;
+    if (!this.ready('rend', true)) return;
+    this.startCd('rend');
+    const tier = this.spellTier('rend') || 1;
+    const b = e.body;
+    const dir = V((Math.random() - 0.5) * 2, 1, 0);
+    if (tier >= 3 || (!b.nextLimb() || ['legL', 'legR', 'armL', 'armR'].filter(n => b.attached[n]).length === 0)) {
+      b.splitTorso(V(this.pointerVelocity().x * 0.1, 7, 0));
+      this.stats.rends++; this.run.stats.rends++;
+      this.damage(e, 9999, { cause: 'rend', dir, source: 'spell' });
+      this.kill(e, 'rend', dir, 99);
+    } else {
+      const limb = ['armL', 'armR', 'legL', 'legR'].find(n => b.attached[n]);
+      b.sever(limb, V((Math.random() - 0.5) * 12, 8, 2), 18);
+      // each tear takes a big bite: a light body comes apart in two or three shakes
+      const bite = Math.max(18, e.hpMax * 0.45) * this.spellMul();
+      this.stats.rends++; this.run.stats.rends++;
+      floatText(e.center.add(V(0, 1.2, 0)), 'REND', 'green');
+      if (e.hp - bite <= 0) { b.splitTorso(V(0, 7, 0)); this.damage(e, 9999, { cause: 'rend', dir, source: 'spell' }); if (!e.dead) this.kill(e, 'rend', dir, 99); }
+      else this.damage(e, bite, { cause: 'rend', dir, source: 'spell' });
+    }
+    SFX.rip();
+    addShake(0.3);
+    this.hitstop = 0.05;
+    rendFx(e.center.clone().setZ(e.pos.z + 0.9));
+    blood(e.center, 30, dir, 9, 1.4);
+    if (tier >= 2) for (const o of this.enemies) if (o !== e && !o.dead && !o.grabbed && o.center.distanceTo(e.center) < 2.5) this.damage(o, 15 * this.spellMul(), { cause: 'rend', dir: V(Math.sign(o.pos.x - e.pos.x), 0.5, 0), source: 'spell' });
+    this.game.ui.tutorialDone('rend');
+  }
+
+  // floating rubble around a held body (from the reference look)
+  spawnRocks(c) {
+    const geo = new THREE.DodecahedronGeometry(0.18, 0);
+    const mat = toon(0x4a504c, { rimStr: 0.9 });
+    for (let i = 0; i < 7; i++) {
+      let m;
+      if (LOOK25) { m = new THREE.Group(); const r = propMesh('rock' + (i % 4)); r.scale.setScalar(0.32); r.position.y = -0.12; m.add(r); }
+      else m = inked(geo, mat, true, 0.02);
+      m.scale.setScalar(0.6 + Math.random() * 1.2);
+      m.position.copy(c).add(V((Math.random() - 0.5) * 2, -1 + Math.random(), (Math.random() - 0.5) * 1.5));
+      R.fx.add(m);
+      this.rocks.push({ m, a: Math.random() * 6, r: 0.9 + Math.random() * 1.2, h: (Math.random() - 0.5) * 2, vel: null });
+    }
+  }
+  dropRocks(v) {
+    for (const r of this.rocks) if (!r.vel) r.vel = v.clone().multiplyScalar(0.3).add(V((Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 2));
+  }
+  updateRocks(dt) {
+    const c = this.grab ? this.grab.actors[0].center : null;
+    for (let i = this.rocks.length - 1; i >= 0; i--) {
+      const r = this.rocks[i];
+      if (!r.vel && c) {
+        r.a += dt * 1.6;
+        const tgt = V(c.x + Math.cos(r.a) * r.r, c.y + r.h + Math.sin(r.a * 2) * 0.2, c.z + Math.sin(r.a) * r.r * 0.6);
+        r.m.position.lerp(tgt, Math.min(1, dt * 4));
+        r.m.rotation.x += dt * 2; r.m.rotation.y += dt * 1.5;
+      } else {
+        if (!r.vel) r.vel = V(0, 0, 0);
+        r.vel.y -= 20 * dt;
+        r.m.position.addScaledVector(r.vel, dt);
+        if (r.m.position.y < 0.1) { r.m.position.y = 0.1; r.vel.multiplyScalar(0.3); r.vel.y = Math.abs(r.vel.y); r.rest = (r.rest || 0) + dt; }
+        if ((r.rest || 0) > 0.6) { r.m.parent?.remove(r.m); this.rocks.splice(i, 1); }
+      }
+    }
+  }
+}

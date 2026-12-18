@@ -1,0 +1,132 @@
+// PARAXITICAL — the pieces a battle is made of: Actor (anyone on the field), PropBody (kegs, rocks), Ribbon (glowing
+// tendrils and chains), and small shared helpers.
+import * as THREE from 'three';
+import { R, toon, inked } from '../engine/render.js';
+import { LOOK25 } from '../sculpt/flag.js';
+import { propMesh } from '../sculpt/dress25.js';
+export const hasRelic = (run, k) => !!run.relics?.includes(k);
+export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const ARENA = 18.2;
+// ---------- Glowing ribbon (telekinesis tendrils, chains) ----------
+export class Ribbon {
+  constructor(n = 24, width = 0.08, color = 0x8cff9c, additive = true) {
+    this.n = n; this.width = width;
+    const pos = new Float32Array(n * 2 * 3);
+    const idx = [];
+    for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false }));
+    this.mesh.frustumCulled = false;
+    R.fx.add(this.mesh);
+  }
+  set(points, widthFn) {
+    const p = this.mesh.geometry.attributes.position.array;
+    for (let i = 0; i < this.n; i++) {
+      const a = points[i], b = points[Math.min(this.n - 1, i + 1)], c = points[Math.max(0, i - 1)];
+      let dx = b.x - c.x, dy = b.y - c.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const w = this.width * (widthFn ? widthFn(i / (this.n - 1)) : 1);
+      p[i * 6] = a.x - dy * w; p[i * 6 + 1] = a.y + dx * w; p[i * 6 + 2] = a.z;
+      p[i * 6 + 3] = a.x + dy * w; p[i * 6 + 4] = a.y - dx * w; p[i * 6 + 5] = a.z;
+    }
+    this.mesh.geometry.attributes.position.needsUpdate = true;
+  }
+  dispose() { this.mesh.parent?.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}
+
+// ---------- Actor ----------
+let ACTOR_ID = 1;
+export class Actor {
+  constructor(body, opts) {
+    this.id = ACTOR_ID++;
+    this.body = body;
+    this.pos = V(opts.x ?? 0, 0, opts.z ?? 0);
+    this.vel = V();
+    this.facing = opts.facing ?? -1;
+    this.team = opts.team;           // 'host' | 'enemy'
+    this.kind = opts.kind;           // enemy type id, 'host' or boss id
+    this.def = opts.def;
+    this.hpMax = this.hp = opts.hp;
+    this.dmg = opts.dmg; this.speed = opts.speed; this.range = opts.range; this.cd = opts.cd;
+    this.weight = opts.weight;       // light | heavy | colossal
+    this.armor = opts.armor || 0;
+    this.scale = body.scale;
+    this.mode = 'walk'; this.modeT = 0;
+    this.attackT = -1; this.attackCd = Math.random() * 0.8;
+    this.stun = 0; this.down = 0;
+    this.airborne = false; this.grabbed = false;
+    this.dead = false; this.corpse = false; this.corpseT = 0;
+    this.ally = 0;                  // puppet timer
+    this.boil = 0;
+    this.fall = 0;
+    this.spin = 0;
+    this.lastHit = 0;
+    this.rendCount = 0;
+    R.actors.add(body.root);
+    R.actors.add(body.shadow);
+    this.sync();
+  }
+  get center() { return V(this.pos.x, this.pos.y + 1.05 * this.scale, this.pos.z); }
+  get light() { return this.weight === 'light'; }
+  grabbable() {
+    if (this.weight === 'colossal') return false;
+    if (this.dead) return this.corpse;
+    if (this.weight === 'heavy') return this.stun > 0 || this.down > 0 || this.hp < this.hpMax * 0.35 || this.airborne;
+    return true;
+  }
+  sync() {
+    const r = this.body.root;
+    r.position.copy(this.pos);
+    r.position.z += this.body.zOff || 0; // props stand a step toward the camera, so fighters pass behind them, not through
+    r.rotation.z = this.spin + (this.fall * (this.facing > 0 ? 1 : -1) * 1.5);
+    if (this.fall > 0) r.position.y += this.fall * 0.22 * this.scale;
+    const sh = this.body.shadow;
+    sh.position.set(this.pos.x, 0.03, this.pos.z + (this.body.zOff || 0));
+    const k = clamp(1 - this.pos.y / 8, 0.25, 1);
+    sh.scale.setScalar(k * this.scale * (1 + this.fall * 0.8));
+    sh.material.opacity = 0.35 * k;
+  }
+  remove() {
+    this.body.root.parent?.remove(this.body.root);
+    this.body.shadow.parent?.remove(this.body.shadow);
+  }
+}
+
+
+// ---------- Arena objects: things the worm can lift and throw ----------
+export class PropBody {
+  constructor(kind) {
+    this.kind = kind; this.scale = 0.65; this.attached = {}; this.zOff = 1.1;
+    this.root = new THREE.Group();
+    let mesh;
+    if (LOOK25) { // the sculpted keg and boulders, centred so they tumble about their middle when thrown
+      const k = kind === 'keg' ? 'keg' : 'rock' + Math.floor(Math.random() * 4);
+      mesh = new THREE.Group();
+      const m = propMesh(k); mesh.add(m);
+      if (kind === 'keg') {
+        m.scale.setScalar(2.0); m.position.y = -0.68; mesh.position.y = 0.68;
+        // the red band glows: it will go off
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 6, 28), new THREE.MeshBasicMaterial({ color: 0xff4a1a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+        band.rotation.x = Math.PI / 2; band.position.y = 0.0; mesh.add(band);
+      } else {
+        m.scale.setScalar(1.25); m.position.y = -0.45; mesh.position.y = 0.6; mesh.rotation.y = Math.random() * 6;
+      }
+    } else if (kind === 'keg') {
+      mesh = inked(new THREE.CylinderGeometry(0.62, 0.55, 1.35, 14), toon(0x6a3a1a));
+      for (const y of [-0.42, 0.42]) { const b2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 20), toon(0x2a2a2a)); b2.rotation.x = Math.PI / 2; b2.position.y = y; mesh.add(b2); }
+      const skull = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10), toon(0xffd27a, { emissive: 0xff7a1a, emissiveIntensity: 1.2 })); skull.position.set(0, 0.05, 0.63); mesh.add(skull);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.07, 6, 20), toon(0xc0301a, { emissive: 0xff3010, emissiveIntensity: 1.4 }));
+      band.rotation.x = Math.PI / 2; mesh.add(band);
+      mesh.position.y = 0.68;
+    } else {
+      mesh = inked(new THREE.DodecahedronGeometry(0.7, 0), toon(0x6a6a60, { emissive: 0x1a3a22, emissiveIntensity: 0.6 }));
+      mesh.position.y = 0.62; mesh.rotation.set(Math.random(), Math.random(), 0);
+    }
+    this.mesh = mesh; this.root.add(mesh);
+    this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+    this.shadow.rotation.x = -Math.PI / 2;
+  }
+  animate() {} setFlash() {} nextLimb() { return null; } sever() { return false; } splitTorso() { return false; } explode() {}
+}

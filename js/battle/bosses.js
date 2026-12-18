@@ -1,0 +1,171 @@
+// PARAXITICAL — Battle, boss behaviour: their attacks and special abilities (the Rival's hurl, the Mother's brood, chains).
+// These methods are part of the Battle class (js/battle/combat.js joins them in with mixin).
+import { R, addShake } from '../engine/render.js';
+import { blood, ring, timed, floatText, bossAuraFx } from '../engine/fx.js';
+import { TUNE } from '../game/data.js';
+import { SFX } from '../engine/audio.js';
+import { V, Ribbon } from './parts.js';
+
+export class BattleBosses {
+  // ---------- Bosses ----------
+  updateBoss(e, dt) {
+    const B = e.boss;
+    B.t += dt;
+    if (B.vulnerable > 0) B.vulnerable -= dt;
+    const h = this.host;
+    if (!B.phase2 && e.hp < e.hpMax * 0.5) { B.phase2 = true; this.bossPhase2(e); }
+    // casting windup
+    if (e.bossBusy) {
+      B.castT -= dt;
+      e.mode = 'cast';
+      bossAuraFx(e.center.clone().setZ(e.pos.z + 0.5), (e.scale || 1) * 0.7, B.id === 'rivalParasite' ? 0x2a0808 : 0x14080e);
+      if (B.id === 'rivalParasite') { R.spellLight.position.copy(e.center); R.spellLight.color.setHex(0xff4040); R.spellLight.intensity = 30; }
+      if (B.castT <= 0) { e.bossBusy = false; R.spellLight.color.setHex(0x7fbf8a); this.bossAbility(e); }
+      return;
+    }
+    B.abilityT -= dt;
+    B.summonT -= dt;
+    if (B.abilityT <= 0) {
+      e.bossBusy = true;
+      B.castT = { bellAbbot: 1.1, motherHooks: 0.7, choirColossus: 1.3, rivalParasite: 1.1 }[B.id];
+      B.abilityT = { bellAbbot: 8, motherHooks: 6.5, choirColossus: 9, rivalParasite: 6 }[B.id] * (B.phase2 ? 0.75 : 1);
+      if (B.id === 'bellAbbot') floatText(e.center.add(V(0, 3, 0)), 'THE BELL RISES', 'grey');
+      if (B.id === 'rivalParasite') floatText(e.center.add(V(0, 2.5, 0)), this.has('ground') ? 'IT GATHERS POWER: GROUND IT' : 'IT GATHERS POWER', 'red');
+      return;
+    }
+    if (B.summonT <= 0) {
+      B.summonT = 12;
+      const t = { bellAbbot: 'grunt', motherHooks: 'ghoul', choirColossus: 'zealot', rivalParasite: 'grunt' }[B.id];
+      for (let i = 0; i < 2; i++) this.spawnEnemy(t, Math.random() < 0.5 ? 1 : -1);
+    }
+    // Colossus seeks corpses when hurt
+    if (B.id === 'choirColossus' && e.hp < e.hpMax * 0.92) {
+      let best = null, bd = 9;
+      for (const c of this.corpses) { if (!c.corpse || c.airborne || c.grabbed) continue; const d = Math.abs(c.pos.x - e.pos.x); if (d < bd) { bd = d; best = c; } }
+      if (best) {
+        e.facing = Math.sign(best.pos.x - e.pos.x) || e.facing;
+        if (bd > 2.6) { e.pos.x += e.facing * e.speed * 1.3 * dt; e.mode = 'walk'; e.bossBusy = false; e.skipAI = true; return this.skip(e); }
+        // feed
+        e.eating = true;
+        e.mode = 'cast';
+        floatText(e.center.add(V(0, 3, 0)), 'IT FEEDS', 'red big');
+        SFX.chomp();
+        setTimeout(() => {
+          e.eating = false;
+          if (e.dead || !best.corpse) return;
+          best.body.explode(V(-e.facing, 1, 0), 6); best.corpse = false; best.remove();
+          const heal = 80 * TUNE.difficulty;
+          e.hp = Math.min(e.hpMax, e.hp + heal);
+          floatText(e.center.add(V(0, 2, 0)), '+' + Math.round(heal), 'green');
+          this.game.ui.bossBar(null, null, e.hp / e.hpMax);
+        }, 1200);
+        return;
+      }
+    }
+  }
+  skip() { return; }
+
+  bossAbility(e) {
+    const B = e.boss, h = this.host;
+    if (B.id === 'bellAbbot') {
+      SFX.bell(1);
+      ring(e.center, 0xc9a24a, 16, 1.0, false);
+      ring(V(e.pos.x, 0.1, e.pos.z), 0xc9a24a, 14, 0.9);
+      addShake(0.8);
+      if (!h.dead && Math.abs(h.pos.x - e.pos.x) < 13) { h.stun = 1.3; this.hurtHost(8, e); floatText(h.center.add(V(0, 1, 0)), 'STUNNED', 'grey'); }
+      if (this.grab) { this.releaseGrab(true); floatText(e.center.add(V(0, 3, 0)), 'YOUR GRIP BREAKS', 'red'); }
+      for (const v of this.vortexes) v.t = Math.max(v.t, v.dur - 0.3);
+    } else if (B.id === 'motherHooks') {
+      // hook throw: pull the host in
+      const from = e.center.add(V(e.facing * 0.8, 0.8, 0));
+      const rb = new Ribbon(16, 0.05, 0x5d6a6a, false);
+      let t = 0;
+      const startX = h.pos.x;
+      timed(null, 0.9, (ev, dt) => {
+        t += dt;
+        const end = t < 0.35 ? from.clone().lerp(h.center, t / 0.35) : h.center;
+        const pts = []; for (let i = 0; i < 16; i++) { const p = from.clone().lerp(end, i / 15); p.y += Math.sin(i / 15 * Math.PI) * 0.6; p.z = 0.9; pts.push(p); }
+        rb.set(pts);
+        if (ev.t >= 0.88) rb.dispose();
+      });
+      setTimeout(() => {
+        if (h.dead || this.result) return;
+        if (this.cocoon > 0) return;
+        h.pull = { x: e.pos.x - e.facing * -1 * 2.2 + (h.pos.x < e.pos.x ? -2.2 : 2.2) * 0, t: 0.5 };
+        h.pull.x = e.pos.x + (h.pos.x < e.pos.x ? -2.4 : 2.4);
+        this.hurtHost(12, e);
+        blood(h.center, 20, V(Math.sign(e.pos.x - h.pos.x), 0.5, 0), 6, 1);
+        SFX.clink();
+      }, 330);
+    } else if (B.id === 'choirColossus') {
+      SFX.hymn();
+      ring(e.center, 0xd89a9a, 18, 1.2, false);
+      addShake(0.6);
+      if (!h.dead && Math.abs(h.pos.x - e.pos.x) < 10) this.hurtHost(14, e);
+    } else if (B.id === 'rivalParasite') {
+      // hurl a minion or corpse at the host
+      let victim = null, bd = 1e9;
+      for (const o of this.enemies) { if (o === e || o.boss || o.grabbed || (o.dead && !o.corpse) || o.ally > 0) continue; const d = Math.abs(o.pos.x - e.pos.x); if (d < bd) { bd = d; victim = o; } }
+      if (victim) this.rivalHurl(e, victim);
+      else this.spawnEnemy('grunt', 1);
+    }
+  }
+
+  rivalHurl(boss, victim) {
+    const h = this.host;
+    const dx = h.pos.x - victim.pos.x;
+    this.launch(victim, V(Math.sign(dx) * 24, 7 + Math.abs(dx) * 0.2, 0));
+    victim.hostile = true;
+    const rb = new Ribbon(18, 0.06, 0xff4040, true);
+    timed(null, 0.5, (ev) => {
+      const pts = []; for (let i = 0; i < 18; i++) { const p = boss.center.lerp(victim.center, i / 17); p.y += Math.sin(i / 17 * Math.PI + ev.t * 20) * 0.4; p.z = 0.9; pts.push(p); }
+      rb.set(pts);
+      if (ev.t >= 0.48) rb.dispose();
+    });
+    // damage the host if the body passes near it
+    const check = () => {
+      if (this.result || !victim.airborne) return;
+      if (!h.dead && Math.abs(victim.pos.x - h.pos.x) < 1.1 && victim.pos.y < 2.5) {
+        this.hurtHost(18, boss);
+        this.damage(victim, 40, { cause: 'crash', dir: V(Math.sign(victim.vel.x), 0.5, 0) });
+        victim.vel.x *= -0.3;
+        return;
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+    SFX.hurl();
+  }
+
+  bossPhase2(e) {
+    const id = e.boss.id;
+    this.game.ui.lordSay('displeased');
+    floatText(e.center.add(V(0, 3, 0)), 'ENRAGED', 'red big');
+    e.speed *= 1.25;
+    if (id === 'motherHooks') this.motherBrood(e);
+    if (id === 'bellAbbot') for (let i = 0; i < 4; i++) this.spawnEnemy('grunt', i % 2 ? 1 : -1);
+    if (id === 'choirColossus') for (let i = 0; i < 3; i++) this.spawnEnemy('zealot', 1);
+  }
+
+  motherBrood(boss) {
+    for (let i = 0; i < 3; i++) {
+      const m = this.spawnEnemy('ghoul', i === 1 ? -1 : 1);
+      m.pos.x = boss.pos.x + (i - 1) * 3; m.entering = 0;
+      const rb = new Ribbon(14, 0.05, 0x7a8484, false);
+      this.chains.push({ from: boss, to: m, rb, alive: true });
+    }
+    floatText(boss.center.add(V(0, 3, 0)), 'CHAINED TO HER BROOD', 'grey big');
+  }
+
+  updateChains(dt) {
+    for (let i = this.chains.length - 1; i >= 0; i--) {
+      const c = this.chains[i];
+      if (c.to.dead && c.alive) { c.alive = false; floatText(c.to.center, 'CHAIN BREAKS', 'green'); }
+      if (!c.alive) { c.rb.dispose(); this.chains.splice(i, 1); continue; }
+      const a = c.from.center, b = c.to.center;
+      const pts = [];
+      for (let k = 0; k < 14; k++) { const u = k / 13; const p = a.clone().lerp(b, u); p.y -= Math.sin(u * Math.PI) * 0.8; p.z = 0.7; pts.push(p); }
+      c.rb.set(pts);
+    }
+  }
+}

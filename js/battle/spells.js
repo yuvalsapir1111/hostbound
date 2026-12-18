@@ -1,0 +1,536 @@
+// PARAXITICAL — Battle, the cast spells: Ground, Vortex, Leech, Smite, Sever, Boil, Puppet, Cocoon.
+// These methods are part of the Battle class (js/battle/combat.js joins them in with mixin).
+import * as THREE from 'three';
+import { R, R as R_, addShake } from '../engine/render.js';
+import { blood, decal, guts, organs, ring, line, spikes, timed, floatText, dustFx, boltFx, swirlFx, leechDropFx, leechSipFx, groundFx, stompFx, vortexOpenFx, vortexTickFx, leechMarkFx, leechDrinkFx, smiteMarkFx, smiteStrikeFx, severFx, boilBurstFx, puppetFx } from '../engine/fx.js';
+import { TUNE } from '../game/data.js';
+import { SFX } from '../engine/audio.js';
+import { glow } from '../engine/textures.js';
+import { V, clamp, ARENA, Ribbon } from './parts.js';
+import { segIntersect } from './strokes.js';
+
+export class BattleSpells {
+  // ---------- Ground ----------
+  castGround(targets) {
+    if (!this.has('ground')) return;
+    targets = targets.filter(t => !t.dead || t.corpse).slice(0, 3);
+    if (!targets.length) return;
+    // a body still pinned by your last Ground can be stomped again for free
+    const pinned = targets.filter(t => t.pinT > 0 && !t.dead);
+    if (pinned.length) { for (const e of pinned) this.stomp(e); return; }
+    if (!this.ready('ground')) return;
+    this.startCd('ground');
+    const tier = this.spellTier('ground') || 1;
+    for (const e of targets) {
+      this.castFlourish(e.center);
+      const wasAir = e.airborne || e.pos.y > 0.5;
+      if (e.boss) {
+        if (e.boss.id === 'rivalParasite' && e.bossBusy) {
+          e.bossBusy = false; e.boss.castT = 0; e.stun = 3; e.boss.vulnerable = 3;
+          this.damage(e, 120 * this.spellMul(), { cause: 'impact', dir: V(0, -1, 0), source: 'spell' });
+          floatText(e.center.add(V(0, 2.5, 0)), 'INTERRUPTED', 'green big');
+        } else {
+          this.damage(e, 30 * this.spellMul(), { cause: 'impact', dir: V(0, -1, 0), source: 'spell' });
+          e.stun = Math.max(e.stun, 0.6);
+        }
+      } else if (wasAir) {
+        e.airborne = true;
+        e.vel.set(e.vel.x * 0.3, -45, 0);
+      } else {
+        this.damage(e, 18 * this.spellMul(), { cause: 'impact', dir: V(0, -1, 0), source: 'spell' });
+        if (!e.dead) { e.pinT = 2.6; e.stomps = 0; e.stun = e.weight === 'heavy' ? 2.6 : 1.8; e.down = e.light ? 2.6 : 0; if (e.down) e.fall = 1; e.attackT = -1; floatText(e.center.add(V(0, 1.2, 0)), 'PINNED: STOMP AGAIN', 'green'); }
+      }
+      ring(V(e.pos.x, 0.1, e.pos.z), 0x9dffb0, 3.5, 0.45);
+      dustFx(e.pos, 7, 2); groundFx(e.pos);
+      decal(e.pos.x, e.pos.z, 1.2);
+      blood(V(e.pos.x, 0.2, e.pos.z), 14, V(0, 1, 0), 5, 1.4);
+      if (tier >= 2) {
+        spikes(V(e.pos.x, 0, e.pos.z), tier >= 3 ? 9 : 6, 2.2, tier >= 3 ? 6 : 1.1);
+        for (const o of this.enemies) if (o !== e && !o.dead && !o.grabbed && Math.abs(o.pos.x - e.pos.x) < 2.4) this.damage(o, 25 * this.spellMul(), { cause: 'spikes', dir: V(0, 1, 0), source: 'spell' });
+        if (tier >= 3) this.spikeField = 6;
+      }
+    }
+    addShake(0.5);
+    SFX.slam();
+    this.hitstop = 0.06;
+    this.game.ui.tutorialDone('ground');
+  }
+
+  // Stomp a pinned body again (free while the pin holds); each stomp hits harder.
+  stomp(e) {
+    const n = (e.stomps = (e.stomps || 0) + 1);
+    const tier = this.spellTier('ground') || 1;
+    const dmg = (12 + n * 4) * (tier >= 2 ? 1.25 : 1) * this.spellMul();
+    this.castFlourish(e.center);
+    this.damage(e, dmg, { cause: 'impact', dir: V(0, -1, 0), source: 'spell' });
+    if (!e.dead) {
+      e.down = Math.max(e.down, e.light ? Math.min(e.pinT, 1.2) : 0); e.stun = Math.max(e.stun, Math.min(e.pinT, 1.2)); e.attackT = -1;
+      if (n >= 3 && Math.random() < 0.5 * TUNE.gore) { const l = e.body.nextLimb(); if (l) e.body.sever(l, V((Math.random() - 0.5) * 8, 6, 1), 14); }
+    } else floatText(e.center.add(V(0, 1.2, 0)), `STOMPED ×${n}`, 'green big');
+    ring(V(e.pos.x, 0.1, e.pos.z), 0x9dffb0, 2 + n * 0.3, 0.35);
+    stompFx(e.pos, n);
+    dustFx(e.pos, 3 + n, 1.4 + n * 0.15);
+    decal(e.pos.x, e.pos.z, 0.9 + n * 0.15);
+    blood(V(e.pos.x, 0.3, e.pos.z), 16 + n * 4, V(0, 1, 0), 5, 1.4);
+    if (tier >= 2) spikes(V(e.pos.x, 0, e.pos.z), 3, 1.4, 0.8);
+    addShake(0.3 + n * 0.05);
+    this.hitstop = Math.max(this.hitstop || 0, 0.05);
+    SFX.slam(); SFX.crunch(0.7);
+  }
+
+  // ---------- Vortex ----------
+  castVortex(at) {
+    if (!this.has('vortex')) return;
+    if (!this.ready('vortex')) return;
+    this.startCd('vortex');
+    const tier = this.spellTier('vortex') || 1;
+    const pos = V(clamp(at.x, -ARENA + 2, ARENA - 2), clamp(at.y, 1.2, 6), 0);
+    const radius = tier >= 2 ? 5 : 3.6, dur = tier >= 2 ? 4.4 : 3;
+    const g = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0x020403, transparent: true, opacity: 0.85, depthWrite: false }));
+    g.add(disc);
+    const ringsArr = [];
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(1 + i * 0.35, 0.03 + i * 0.01, 4, 48, Math.PI * 1.5), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x9dffb0 : 0x3a8a4a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+      g.add(r); ringsArr.push(r);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: 0x6aff8a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+    g.add(halo);
+    g.position.copy(pos); g.position.z = 0.8;
+    const v = { pos, radius, dur, baseDur: dur, t: 0, tier, g, rings: ringsArr, halo, shredT: 0, stir: 0, spinDir: 1 };
+    this.vortexes.push(v);
+    R.fx.add(g);
+    this.castFlourish(pos);
+    swirlFx(V(pos.x, pos.y, 1.2), radius, dur); vortexOpenFx(pos, radius);
+    SFX.vortex(dur);
+    addShake(0.4);
+    this.game.ui.tutorialDone('vortex');
+  }
+
+  updateVortexes(dt) {
+    for (let i = this.vortexes.length - 1; i >= 0; i--) {
+      const v = this.vortexes[i];
+      v.t += dt;
+      const grow = Math.min(1, v.t / 0.3) * (v.t > v.dur - 0.3 ? Math.max(0, (v.dur - v.t) / 0.3) : 1);
+      v.g.scale.setScalar(v.radius * 0.55 * grow);
+      v.stir = Math.max(0, v.stir - dt * 0.7);
+      if (this.pointer.mode === 'stir' && this.pointer.stirV === v) { v.pos.x = clamp(v.pos.x + (this.pointer.world.x - v.pos.x) * dt * 1.2, -ARENA + 2, ARENA - 2); v.pos.y = clamp(v.pos.y + (this.pointer.world.y - v.pos.y) * dt * 1.2, 1.2, 6); }
+      v.g.position.x = v.pos.x; v.g.position.y = v.pos.y;
+      const fury = 1 + v.stir;
+      v.rings.forEach((r, k) => { r.rotation.z += dt * (6 + k * 3) * (k % 2 ? -1 : 1) * fury * v.spinDir; });
+      v.halo.scale.setScalar(4 * grow);
+      if (grow > 0.5) vortexTickFx(v.pos, v.radius * 0.8, fury);
+      R.spellLight.position.copy(v.pos).add(V(0, 0, 3));
+      R.spellLight.intensity = Math.max(R.spellLight.intensity, 30 * grow);
+      const dmgK = (this.mods.vortexDmg || 1) * this.spellMul() * fury;
+      v.shredT -= dt;
+      for (const e of this.enemies) {
+        if (e.grabbed || e === this.host || e.champion) continue; // the rescuer in the opening story is never caught in his own spell
+        if (e.dead && !e.corpse) continue;
+        const c = e.center;
+        const d = c.distanceTo(v.pos);
+        if (d > v.radius * 1.6) continue;
+        if (e.weight === 'colossal') {
+          if (d < v.radius * 1.2) { this.damage(e, 4 * dmgK * dt, { cause: 'vortex', dir: V(0, 1, 0), source: 'spell' }); e.vel.x *= 0.9; }
+          continue;
+        }
+        // drag in and spin around
+        if (!e.airborne) this.launch(e, V(0, 3, 0));
+        const toC = v.pos.clone().sub(c);
+        const tang = V(-toC.y, toC.x, 0).normalize().multiplyScalar(v.spinDir);
+        const pull = (e.weight === 'heavy' ? 10 : 20) * grow * (1 + v.stir * 0.5);
+        e.vel.lerp(toC.normalize().multiplyScalar(pull * 0.6).add(tang.multiplyScalar(pull)), Math.min(1, dt * 5));
+        e.vel.y += 26 * dt; // cancel gravity
+        e.spin += dt * 12;
+        // a control spell: it holds them helpless and grinds a little; the real harm is what you do to them meanwhile
+        e.whirlT = this.t;
+        if (!e.dead && !e.vortexed && this.contract?.cause === 'vortex') { e.vortexed = true; this.contractKill(e, 'vortex', true); }
+        if (!e.dead) { this.damage(e, (e.weight === 'heavy' ? 4 : 6) * dmgK * dt, { cause: 'vortex', dir: tang, source: 'spell' }); e.stun = Math.max(e.stun || 0, 0.6); e.attackT = -1; }
+        // only the dead are shredded near the core
+        if (e.dead && d < v.radius * 0.55 && v.shredT <= 0) {
+          const l = e.body.nextLimb();
+          if (l) { e.body.sever(l, tang.clone().multiplyScalar(14).add(V(0, 4, 0)), 22); SFX.rip(); }
+          else if (e.corpse) { e.body.explode(tang, 10); e.corpse = false; }
+          blood(c, 25, tang, 12, 1.5);
+          if (Math.random() < 0.4) guts(c, tang, 10);
+        }
+      }
+      if (v.shredT <= 0) v.shredT = 0.28 / fury;
+      // blood spirals out of the vortex
+      if (Math.random() < 0.5) blood(v.pos.clone().add(V((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 0)), 3, V((Math.random() - 0.5) * 2, 1, 0), 9, 1.5);
+      if (v.t >= v.dur) {
+        if (v.tier >= 3) {
+          ring(v.pos, 0x9dffb0, v.radius * 2.5, 0.6, false);
+          for (const e of this.enemies) if (!e.dead && e !== this.host && !e.champion && e.center.distanceTo(v.pos) < v.radius * 1.8) {
+            if (e.weight !== 'colossal') { this.launch(e, e.center.sub(v.pos).normalize().multiplyScalar(26)); }
+            this.damage(e, 20 * dmgK, { cause: 'vortex', dir: V(0, 1, 0), source: 'spell' });
+            e.stun = Math.max(e.stun || 0, 2.5);
+          }
+          blood(v.pos, 120, null, 14, 2.5);
+          organs(v.pos, 6, null, 12);
+          addShake(1);
+          SFX.splatter(1);
+        } else {
+          // let go: dizzy foes drop out of it and stay stunned a while
+          for (const e of this.enemies) if (e.airborne && e.center.distanceTo(v.pos) < v.radius * 1.6) { e.vel.add(e.center.sub(v.pos).normalize().multiplyScalar(10)); if (!e.dead) e.stun = Math.max(e.stun || 0, v.tier >= 2 ? 2 : 1.4); }
+        }
+        v.g.parent?.remove(v.g);
+        this.vortexes.splice(i, 1);
+      }
+    }
+  }
+
+  // ---------- Sever ----------
+  // Leech: an upward swipe hooks a blood line into every enemy on the line. Each line drinks for several seconds and
+  // the host regenerates from it. A line breaks when its foe dies or gets too far away.
+  castLeech(targets) {
+    if (!this.has('leech')) return;
+    const live = targets.filter(e => !e.dead && !e.prop && !(e.ally > 0));
+    if (!live.length || !this.ready('leech')) return;
+    this.startCd('leech');
+    const tier = this.spellTier('leech') || 1, h = this.host;
+    const dur = tier >= 2 ? 9 : 7;
+    for (const e of live.slice(0, tier >= 2 ? 5 : 3)) {
+      const old = this.tethers.find(t => t.e === e);
+      if (old) { old.t = dur; continue; }
+      e.body.setFlash(0.8, 0xff3030);
+      leechMarkFx(e.center.clone().setZ(e.pos.z + 0.9));
+      blood(e.center, 10, V(Math.sign(h.pos.x - e.pos.x), 1, 0), 5, 0.7);
+      this.tethers.push({ e, t: dur, dur, acc: 0, tick: 0, healAcc: 0, rb: new Ribbon(20, 0.15, 0x8a0c14, false), core: new Ribbon(20, 0.05, 0xff3a3a, true), ph: Math.random() * 6 });
+    }
+    floatText(h.center.add(V(0, 1.6, 0)), 'BLOOD LINE', 'red');
+    SFX.squelch(1.1); addShake(0.12);
+    this.castFlourish(live[0].center);
+    this.game.ui.tutorialDone('leech');
+  }
+  updateTethers(dt) {
+    const h = this.host, tier = this.spellTier('leech') || 1;
+    let healed = 0;
+    for (let i = this.tethers.length - 1; i >= 0; i--) {
+      const L = this.tethers[i], e = L.e;
+      L.t -= dt;
+      const broken = e.dead || e.gone || h.dead || this.result || Math.abs(e.pos.x - h.pos.x) > 16;
+      if (broken || L.t <= 0) {
+        if (e.dead && tier >= 3 && !L.paid) { L.paid = true; this.stats.le += 5; floatText(e.center.add(V(0, 1.4, 0)), '+5', 'green'); }
+        for (const D of L.drops || []) D.sp.t = D.sp.life;
+        L.rb.dispose(); L.core.dispose(); this.tethers.splice(i, 1); continue;
+      }
+      // drain: a share of the foe's health per second, felt in half-second gulps
+      const dps = (3 + e.hpMax * (e.boss ? 0.006 : 0.035)) * this.spellMul();
+      L.acc += dps * dt; L.tick += dt;
+      if (L.tick >= 0.5) {
+        L.tick = 0;
+        const d = Math.min(e.hp, L.acc); L.acc = 0;
+        this.damage(e, d, { cause: 'leech', dir: V(0, 1, 0), source: 'spell' });
+        // the host regenerates a share of its own health per line, so the heal is steady whatever it drinks from
+        healed += h.hpMax * (tier >= 2 ? 0.014 : 0.01) * 0.5;
+        blood(e.center, 3, V(Math.sign(h.pos.x - e.pos.x), 0.6, 0), 3, 0.4);
+      }
+      // the line: sags between them, with pulses of blood running toward the host
+      const a = e.center, b = h.center, pts = [], fade = Math.min(1, L.t / 0.6, (L.dur - L.t) / 0.25);
+      for (let k = 0; k < 20; k++) {
+        const u = k / 19, p = a.clone().lerp(b, u);
+        p.y += -Math.sin(u * Math.PI) * 0.5 + Math.sin(u * 9 + this.t * 5 + L.ph) * 0.06;
+        p.z = 0.8; pts.push(p);
+      }
+      L.rb.set(pts, (u) => (0.55 + 0.6 * Math.max(0, Math.sin((u - this.t * 1.6) * Math.PI * 4)) ** 4) * fade);
+      L.rb.mesh.material.opacity = 0.9 * fade;
+      L.core.set(pts.map(p => p.clone().setZ(0.82)), (u) => (0.4 + 1.4 * Math.max(0, Math.sin((u - this.t * 1.6) * Math.PI * 4)) ** 6) * fade);
+      // drops of blood carried down the line into the host
+      L.drops = L.drops || [];
+      if ((L.dropT = (L.dropT || 0) - dt) <= 0 && fade > 0.5) { L.dropT = 0.22 + Math.random() * 0.12; const d = leechDropFx(pts[0].clone().setZ(0.85)); if (d) L.drops.push({ u: 0, sp: d }); }
+      for (let j = L.drops.length - 1; j >= 0; j--) {
+        const D = L.drops[j]; D.u += dt * 1.1;
+        if (D.u >= 1) { D.sp.t = D.sp.life; leechSipFx(b.clone().setZ(0.9)); if (Math.random() < 0.3) leechDrinkFx(b.clone().setZ(0.95)); L.drops.splice(j, 1); continue; }
+        const f = D.u * 19, k0 = Math.floor(f), q = pts[k0].clone().lerp(pts[Math.min(19, k0 + 1)], f - k0);
+        D.sp.obj.position.set(q.x, q.y, 0.86);
+      }
+      L.core.mesh.material.opacity = 0.8 * fade;
+    }
+    if (healed > 0 && !h.dead) {
+      h.hp = Math.min(h.hpMax, h.hp + healed);
+      this.leechShown = (this.leechShown || 0) + healed;
+      if (this.t - (this.leechShownT || 0) > 1) {
+        floatText(h.center.add(V(0, 1.6, 0)), '+' + Math.round(this.leechShown), 'green');
+        this.leechShown = 0; this.leechShownT = this.t;
+      }
+    }
+  }
+
+  // Smite: a zigzag calls green fire down from the Eye
+  castSmite(at) {
+    if (!this.has('smite') || !this.ready('smite')) return;
+    this.startCd('smite');
+    const tier = this.spellTier('smite') || 1;
+    const R = tier >= 2 ? 3.8 : 2.8;
+    // a jagged bolt from the sky to the ground, redrawn each flicker
+    const bolt = (x, w, color, dur) => {
+      let p = V(x + (Math.random() - 0.5) * 3, 18, 0);
+      for (let k = 1; k <= 9; k++) {
+        const q = k === 9 ? V(x, 0.1, 0) : V(x + (Math.random() - 0.5) * (2.4 - k * 0.2), 18 - k * 2, 0);
+        line(p, q, color, w, dur); p = q;
+        if (Math.random() < 0.35 && k < 8) { const f = q.clone().add(V((Math.random() - 0.5) * 4, -1.5 - Math.random() * 2, 0)); line(q, f, color, w * 0.45, dur * 0.8); }
+      }
+    };
+    const strike = (x) => {
+      if (this.result && !this.result.win) return;
+      // 1. the warning: the Eye looks down, a column of light narrows on the spot
+      ring(V(x, 0.1, 0), 0x9dffb0, R * 0.6, 0.38); smiteMarkFx(x, R);
+      line(V(x, 18, 0), V(x, 0.1, 0), 0x9dffb0, 0.06, 0.38);
+      R_.spellLight.position.set(x, 8, 3); R_.spellLight.intensity = 25;
+      SFX.vortex?.(0.4);
+      setTimeout(() => {
+        if (this.result && !this.result.win) return;
+        // 2. the strike
+        const top = V(x, 18, 0), foot = V(x, 0.1, 0);
+        line(top, foot, 0xffffff, 0.5, 0.25); line(top, foot, 0x9dffb0, 1.5, 0.45); line(top, foot, 0x2f8a46, 3, 0.3);
+        boltFx(x, 0); smiteStrikeFx(x, R);
+        for (let f = 0; f < 4; f++) setTimeout(() => { bolt(x, 0.16, f % 2 ? 0xe8ffe8 : 0x9dffb0, 0.12); R_.spellLight.intensity = 90 - f * 15; }, f * 70);
+        ring(foot, 0xe8ffe8, R * 2.2, 0.55); ring(foot, 0x9dffb0, R * 1.4, 0.4); ring(V(x, 1.4, 0), 0x9dffb0, R * 1.2, 0.35, false);
+        decal(x, 0, 2.2); decal(x - 1, 0.4, 1.2); decal(x + 1, -0.3, 1.2);
+        R_.spellLight.position.set(x, 4, 3); R_.spellLight.intensity = 110;
+        addShake(1.1); this.hitstop = Math.max(this.hitstop || 0, 0.13);
+        R_.punchTarget = 0.12; setTimeout(() => { if (!this.result) R_.punchTarget = 0; }, 260);
+        SFX.thud(1.4); SFX.bell(0.6); SFX.splatter(0.8);
+        blood(V(x, 0.4, 0), 16, V(0, 1, 0), 12, 2.2);
+        for (const o of this.enemies) {
+          if (o.dead || o.grabbed || o.ally > 0 || Math.abs(o.pos.x - x) > R * (o.boss ? 1.4 : 1)) continue;
+          const side = Math.sign(o.pos.x - x) || 1, near = 1 - Math.min(1, Math.abs(o.pos.x - x) / R);
+          this.damage(o, (o.boss ? 40 : 55 + 30 * near) * this.spellMul(), { cause: 'smite', dir: V(side * 0.4, 1, 0), source: 'spell' });
+          if (o.dead || o.boss) { if (!o.dead) { o.stun = Math.max(o.stun || 0, 0.8); o.body.setFlash(1, 0x9dffb0); } continue; }
+          // the survivors are thrown into the air, burning, and lose a piece of themselves
+          o.body.setFlash(1, 0x9dffb0);
+          o.stun = Math.max(o.stun || 0, tier >= 2 ? 2.8 : 1.8);
+          if (o.weight !== 'colossal') this.launch(o, V(side * (5 + 6 * near), (o.weight === 'heavy' ? 9 : 15) + 6 * near, 0));
+          o.spin = (o.spin || 0) + side * 6;
+          if (o.weight !== 'heavy' || Math.random() < 0.5) { const l = o.body.nextLimb(); if (l && l !== 'torso') { o.body.sever(l, V(side * 4 + (Math.random() - 0.5) * 6, 14 + Math.random() * 6, (Math.random() - 0.5) * 3), 24); SFX.rip?.(); } }
+          blood(o.center, 30, V(side, 1.4, 0), 10, 1.6);
+        }
+        for (const p of this.props || []) if (p.prop === 'keg' && Math.abs(p.pos.x - x) < R) this.kegBlast(p);
+        // 3. green fire licks the ground for a moment
+        timed(null, 0.9, (ev) => {
+          if (Math.random() < 0.7) { const fx = x + (Math.random() - 0.5) * R * 1.8, h = (1 - ev.t / 0.9) * (1 + Math.random() * 2); line(V(fx, 0.1, 0.4), V(fx + (Math.random() - 0.5) * 0.4, 0.1 + h, 0.4), Math.random() < 0.5 ? 0x9dffb0 : 0x4adf6a, 0.12, 0.18); }
+        });
+      }, 380);
+    };
+    const x0 = clamp(at.x, -ARENA, ARENA);
+    strike(x0);
+    if (tier >= 3) { setTimeout(() => strike(clamp(x0 - 4, -ARENA, ARENA)), 300); setTimeout(() => strike(clamp(x0 + 4, -ARENA, ARENA)), 600); }
+    this.castFlourish(V(x0, 2, 0));
+    this.game.ui.tutorialDone('smite');
+  }
+
+  castSever(a, b, free = false) {
+    if (!this.has('sever')) return;
+    if (!free && !this.ready('sever')) return;
+    if (!free) this.startCd('sever');
+    const tier = this.spellTier('sever') || 1;
+    // extend the line across the arena
+    const dir = b.clone().sub(a).normalize();
+    const A = a.clone().addScaledVector(dir, -30), B = a.clone().addScaledVector(dir, 30);
+    line(A, B, 0xe8ffe8, 0.22, 0.4);
+    line(A, B, 0x8e1b1b, 0.5, 0.6);
+    severFx(a.clone().addScaledVector(dir, -8), a.clone().addScaledVector(dir, 8));
+    SFX.sever();
+    addShake(0.35);
+    this.castFlourish(a.clone().lerp(b, 0.5));
+    const hits = [];
+    for (const e of this.enemies) {
+      if (e.grabbed && false) continue;
+      if (e === this.host || e.champion || (e.dead && !e.corpse)) continue;
+      // line height at the actor's x
+      if (Math.abs(dir.x) < 0.05) { if (Math.abs(e.pos.x - a.x) > 0.6 * e.scale) continue; }
+      const yAt = Math.abs(dir.x) < 0.05 ? e.pos.y + 1.2 * e.scale : a.y + (e.pos.x - a.x) * dir.y / dir.x;
+      const h = (yAt - e.pos.y) / e.scale;
+      if (h < 0 || h > 2.2) continue;
+      hits.push([e, h]);
+    }
+    for (const [e, h] of hits) this.severActor(e, h, dir);
+    // chains
+    for (const c of this.chains) {
+      if (!c.alive) continue;
+      const p1 = c.from.center, p2 = c.to.center;
+      if (segIntersect(A, B, p1, p2)) { c.alive = false; floatText(p1.clone().lerp(p2, 0.5), 'CHAIN SEVERED', 'green big'); SFX.clink(); ring(p1.clone().lerp(p2, 0.5), 0x9dffb0, 3, 0.4, false); }
+    }
+    if (tier >= 2 && !free) setTimeout(() => { if (!this.result) this.castSever(a.clone().add(V(0, -0.5, 0)), b.clone().add(V(0, -0.5, 0)), true); }, 220);
+    if (tier >= 3 && !free) this.burnLines.push({ A, B, dir, t: 1.4, hit: new Set() });
+    this.hitstop = 0.08;
+    this.game.ui.tutorialDone('sever');
+  }
+
+  // Sever, slowly: drag back and forth across one body and saw through it.
+  sawMove(sx, sy, now) {
+    const P = this.pointer;
+    if (!this.has('sever') || !this.ready('sever', true)) return;
+    const e = (P.sawE && !P.sawE.dead && this.pickActor(sx, sy, (o) => o === P.sawE)) || this.pickActor(sx, sy, (o) => !o.dead && !o.grabbed && o.weight !== 'colossal');
+    if (!e) return;
+    if (P.sawE !== e) { P.sawE = e; P.sawLastX = sx; P.sawDir = 0; P.sawN = 0; P.sawRevY = sy; return; }
+    const dx = sx - P.sawLastX, dir = Math.sign(dx);
+    if (Math.abs(dx) < 14 || !dir) return;
+    P.sawLastX = sx;
+    if (dir === P.sawDir) return;
+    const first = P.sawDir === 0 || Math.abs(sy - P.sawRevY) > 45; // circles and spirals are not sawing
+    P.sawRevY = sy;
+    P.sawDir = dir;
+    if (first) return;
+    // one stroke of the saw
+    P.sawN++; P.sawed = true;
+    const h = clamp((P.world.y - e.pos.y) / e.scale, 0.3, 2.0);
+    const dmg = (7 + P.sawN * 3) * (e.weight === 'heavy' ? 0.8 : 1) * this.spellMul();
+    const cut = V(dir, 0, 0);
+    this.castFlourish(P.world.clone());
+    if (e.hp - dmg <= 0 || P.sawN >= (e.weight === 'heavy' ? 7 : 4)) {
+      e.hp = Math.min(e.hp, 1);
+      this.severActor(e, h, cut);
+      if (!e.dead) this.kill(e, 'sever', cut, 80);
+      floatText(P.world.clone().add(V(0, 0.8, 0)), 'SAWN IN HALF', 'green big');
+      SFX.sever(); addShake(0.4); this.hitstop = 0.08;
+      this.startCd('sever');
+      P.sawE = null;
+      this.game.ui.tutorialDone('sever');
+    } else {
+      this.damage(e, dmg, { cause: 'sever', dir: cut, source: 'spell' });
+      e.stun = Math.max(e.stun, 0.35); e.attackT = -1;
+      blood(P.world.clone(), 10 + P.sawN * 3, V(-dir, 0.4, 0), 6, 0.8);
+      line(P.world.clone().add(V(-0.5, 0, 0)), P.world.clone().add(V(0.5, 0, 0)), 0x8e1b1b, 0.18, 0.25);
+      SFX.saw(); addShake(0.12);
+    }
+  }
+
+  severActor(e, h, dir) {
+    const b = e.body;
+    const push = V(dir.y * 3, 6, 0);
+    if (e.dead) { // corpses get cut too
+      if (h < 1) { b.sever('legL', push); b.sever('legR', push); } else b.splitTorso(push);
+      return;
+    }
+    if (e.weight === 'colossal') { this.damage(e, 110 * this.spellMul(), { cause: 'sever', dir: push, source: 'spell' }); return; }
+    const heavy = e.weight === 'heavy';
+    const lethal = !heavy || e.hp < 90 * this.spellMul();
+    if (h < 0.95) { // legs
+      b.sever('legL', push.clone().add(V(-2, 0, 0))); b.sever('legR', push.clone().add(V(2, 0, 0)));
+      if (lethal) this.kill(e, 'sever', push, 80); else { this.damage(e, 70 * this.spellMul(), { cause: 'sever', dir: push, source: 'spell' }); e.down = 2; e.fall = 1; }
+    } else if (h < 1.7) { // torso
+      if (lethal) { b.splitTorso(push); this.kill(e, 'sever', push, 80); }
+      else { b.sever(Math.random() < 0.5 ? 'armL' : 'armR', push); this.damage(e, 70 * this.spellMul(), { cause: 'sever', dir: push, source: 'spell' }); }
+    } else { // head
+      if (lethal) { b.sever('head', push.clone().multiplyScalar(1.4)); this.kill(e, 'sever', push, 80); }
+      else this.damage(e, 70 * this.spellMul(), { cause: 'sever', dir: push, source: 'spell' });
+    }
+    blood(e.center, 40, dir, 10, 1.6);
+  }
+
+  updateBurnLines(dt) {
+    for (let i = this.burnLines.length - 1; i >= 0; i--) {
+      const l = this.burnLines[i];
+      l.t -= dt;
+      if (Math.random() < 0.6) line(l.A, l.B, 0x9dffb0, 0.08, 0.12);
+      for (const e of this.enemies) {
+        if (e.dead || e.grabbed || l.hit.has(e.id)) continue;
+        const yAt = Math.abs(l.dir.x) < 0.05 ? 0 : l.A.y + (e.pos.x - l.A.x) * l.dir.y / l.dir.x;
+        const h = (yAt - e.pos.y) / e.scale;
+        if (h > 0 && h < 2.2 && (Math.abs(l.dir.x) >= 0.05 || Math.abs(e.pos.x - l.A.x) < 0.6)) { l.hit.add(e.id); this.severActor(e, h, l.dir); }
+      }
+      if (l.t <= 0) this.burnLines.splice(i, 1);
+    }
+  }
+
+  // ---------- Boil ----------
+  castBoil(e) {
+    if (!this.has('boil') || !e || e.dead || e.boil > 0) return;
+    if (!this.ready('boil')) return;
+    this.startCd('boil');
+    if (e.boss) { this.damage(e, 70 * this.spellMul(), { cause: 'boil', dir: V(0, 1, 0), source: 'spell' }); SFX.boil(); return; }
+    e.boil = 1.6;
+    e.body.setFlash(0.6, 0xff4040);
+    this.castFlourish(e.center);
+    SFX.boil();
+    this.game.ui.tutorialDone('boil');
+  }
+  boilBurst(e) {
+    const tier = this.spellTier('boil') || 1;
+    e.body.swell = 0;
+    if (e.weight === 'heavy' && e.hp > 90 * this.spellMul()) {
+      this.damage(e, 90 * this.spellMul(), { cause: 'boil', dir: V(0, 1, 0), source: 'spell' });
+      blood(e.center, 60, V(0, 1, 0), 10, 2);
+      return;
+    }
+    const c = e.center;
+    this.kill(e, 'boil', V(0, 1, 0), 99);
+    boilBurstFx(c.clone().setZ(e.pos.z + 0.8));
+    blood(c, 120, V(0, 1, 0), 13, 2.4);
+    addShake(0.6);
+    if (tier >= 2) {
+      const near = this.enemies.filter(o => !o.dead && o !== e && !o.boss && o.boil <= 0 && o.center.distanceTo(c) < 4).slice(0, 2);
+      for (const o of near) { o.boil = 1.6; o.body.setFlash(0.6, 0xff4040); }
+    }
+    if (tier >= 3) for (const o of this.enemies) if (!o.dead && o !== e && o.center.distanceTo(c) < 3.5) this.damage(o, 45 * this.spellMul(), { cause: 'boil', dir: V(Math.sign(o.pos.x - c.x), 1, 0), source: 'spell' });
+  }
+
+  // ---------- Puppet ----------
+  castPuppet(e) {
+    if (!this.has('puppet') || !e || e.dead || e.boss || e.ally > 0) return;
+    if (!this.ready('puppet')) return;
+    this.startCd('puppet');
+    const tier = this.spellTier('puppet') || 1;
+    const targets = [e];
+    if (tier >= 2) targets.push(...this.enemies.filter(o => o !== e && !o.dead && !o.boss && !(o.ally > 0) && Math.abs(o.pos.x - e.pos.x) < 4).slice(0, 2));
+    for (const t of targets) {
+      t.ally = 10 * (this.mods.puppetDur || 1);
+      t.attackT = -1;
+      t.body.setEyes('green');
+      t.body.setFlash(0.8, 0x9dffb0);
+      ring(t.center, 0x9dffb0, 2.5, 0.5, false); puppetFx(t.center.clone().setZ(t.pos.z + 0.9));
+      floatText(t.center.add(V(0, 1, 0)), 'PUPPET', 'green');
+      this.stats.puppets++; this.run.stats.puppets++;
+    }
+    this.castFlourish(e.center);
+    SFX.puppet();
+    this.game.ui.tutorialDone('puppet');
+  }
+  updateSteer(dt) {
+    const P = this.pointer;
+    this.steerTarget = null;
+    if (!P.down || P.mode === 'grab' || P.mode === 'stir') return;
+    if (!this.enemies.some(o => o.ally > 0 && !o.dead)) return;
+    let best = 6;
+    for (const o of this.enemies) {
+      if (o.dead || o.ally > 0 || o.grabbed) continue;
+      const d = Math.hypot(o.center.x - P.world.x, o.center.y - P.world.y);
+      if (d < best) { best = d; this.steerTarget = o; }
+    }
+    const t = this.steerTarget;
+    if (t) {
+      this.steerFx = (this.steerFx || 0) - dt;
+      if (this.steerFx <= 0) { this.steerFx = 0.3; ring(V(t.pos.x, 0.08, t.pos.z), 0x9dffb0, 1.8, 0.3); }
+      if (t !== this._lastSteer) { floatText(t.center.add(V(0, 1.3, 0)), 'KILL HIM', 'green'); this._lastSteer = t; }
+    }
+  }
+
+  unpuppet(e) {
+    e.ally = 0;
+    e.body.setEyes(null);
+    if ((this.spellTier('puppet') || 1) >= 3 && !e.dead) {
+      const c = e.center;
+      this.kill(e, 'boil', V(0, 1, 0), 99);
+      for (const o of this.enemies) if (!o.dead && o.center.distanceTo(c) < 3.5) this.damage(o, 40 * this.spellMul(), { cause: 'puppet', dir: V(Math.sign(o.pos.x - c.x), 1, 0), source: 'spell' });
+      ring(c, 0x9dffb0, 4, 0.5, false);
+    }
+  }
+
+  // ---------- Cocoon ----------
+  castCocoon() {
+    const rank = this.run.passives.cocoon || 0;
+    if (!rank || this.cocoonUsed || this.host.dead) return;
+    const cost = rank >= 2 ? 40 : 80;
+    if (this.run.le < cost) { this.game.ui.toast('Not enough life essence for Cocoon'); return; }
+    this.run.le -= cost;
+    this.cocoonUsed = true;
+    this.cocoon = 3;
+    this.host.hp = Math.min(this.host.hpMax, this.host.hp + this.host.hpMax * 0.5);
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4, 1), new THREE.MeshBasicMaterial({ color: 0x6aff8a, transparent: true, opacity: 0.4, wireframe: true, blending: THREE.AdditiveBlending }));
+    R.fx.add(m); this.cocoonMesh = m;
+    floatText(this.host.center, `COCOON  -${cost} LE`, 'green big');
+    SFX.puppet();
+  }
+}
