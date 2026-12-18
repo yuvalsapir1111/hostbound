@@ -357,10 +357,15 @@ export class Game {
     const waveCount = o.small ? 1 : randi(TT.waves[0], TT.waves[1]);
     // late game: the bug-humans join every roster from their year (earlier on harder jobs), slowly growing in number
     const mix = { ...(T.mix || w.roster) };
-    if (!r.tutorial) for (const [k, E] of Object.entries(ENEMIES)) {
+    // December 18: they trickle in by missions done too (BUG_AT), so a first run meets them before its first Great One;
+    // each kind's first mission brings exactly one of it (see the waves below), then they slowly grow in number
+    const newBug = [];
+    for (const [k, E] of Object.entries(ENEMIES)) {
       if (!E.from) continue;
-      const since = r.year + d * 4 - E.from;
-      if (since >= 0) mix[k] = (mix[k] || 0) + { locust: 2, mantis: 1.2, wasp: 0.8, beetle: 0.7 }[k] * Math.min(1.2, 0.4 + since / 50);
+      const bySteps = (r.missionsDone - Game.BUG_AT[k]) * 3, byYear = r.year + d * 4 - E.from, since = Math.max(bySteps, byYear);
+      if (since < 0) continue;
+      if (!r.metBugs?.[k]) { newBug.push(k); continue; } // not met yet: it comes alone, once
+      mix[k] = (mix[k] || 0) + { locust: 2, mantis: 1.2, wasp: 0.8, beetle: 0.7 }[k] * Math.min(1.2, 0.4 + since / 50);
     }
     const waves = [];
     for (let i = 0; i < waveCount; i++) {
@@ -378,6 +383,8 @@ export class Game {
       }
       waves.push(list);
     }
+    // a bug-man kind never met before: one of it joins the last wave (one new kind per mission)
+    if (newBug.length && !o.small && waves.length) { const k = newBug[0], last = waves[waves.length - 1]; if (last.length > 1) last.pop(); last.push(k); }
     // the longer and deadlier the job, the more it pays: reward, favour and XP all follow tier, danger and years
     const years = o.small ? 1 : randi(TT.years[0], TT.years[1]) + (o.boss ? 1 : 0);
     const yearsF = 0.8 + years * 0.1;
@@ -672,6 +679,8 @@ export class Game {
   }
   // the tutorial lasts this many missions (one pip each on the badge); then it says it is over
   static TUT_END = 8;
+  // missions done before each bug-man kind starts to trickle in (it also comes once its year, ENEMIES[k].from, is reached)
+  static BUG_AT = { locust: 5, wasp: 7, mantis: 9, beetle: 12 };
   endTutorial(skipped = false) {
     const r = this.run; if (!r) return;
     r.tutorial = false; r.tutSkipped = skipped;

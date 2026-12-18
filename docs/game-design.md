@@ -536,12 +536,18 @@ column on the right, each one line with its rank and price.
 Four bug-human hybrids join every world's roster as the years pass, earlier on harder jobs. They come in slowly and
 make up about a third of a late wave at most (`from`, `cost` in `ENEMIES`, the mix in `Game.makeMission`).
 
-| Enemy | From year | Role |
+**Trickling in (December 18 playtest: none were seen before the first Great One).** Before, they were shut out of the
+whole 8-mission first run and came only by year, and rarely. Now each kind also arrives after a number of missions
+(`Game.BUG_AT`), whichever comes first, in the first run too. Its first mission brings exactly one of it, in the last
+wave, and the fight names it ("NEW FOE: LOCUST-CHILD" and its lore line; `run.metBugs`). After that they slowly grow
+in number. In a test run: missions 5–8 had 0–3 bugs per job, missions 12–14 about a quarter of the foes.
+
+| Enemy | From year / mission | Role |
 |---|---|---|
-| **Locust-Child** | 25 | A swarm: fast, fragile, cheap (0.6 of a wave slot). |
-| **Mantis-Penitent** | 45 | Waits, then lunges about 4 m in one leap with its scythes, every 3–4.5 s. |
-| **Wasp-Cantor** | 35 | Flies at about 3.6 m, out of sword reach, and spits arcing acid globs. Every 5–8 s it swoops to 1.1 m for about 2 s to sting: that is when the host can hit it. Grasp, Hurl, Smite and the Vortex reach it at any height, and when stunned it drops to the ground. The host doesn't chase it while it is high. At most 1 per wave (2 from year 80). |
-| **Carapace Brother** | 70 | Heavy. Its shell cuts melee blows from the front to 30%: hit its back, knock it down (Ground), or use spells. |
+| **Locust-Child** | 25 / 5 | A swarm: fast, fragile, cheap (0.6 of a wave slot). |
+| **Mantis-Penitent** | 45 / 9 | Waits, then lunges about 4 m in one leap with its scythes, every 3–4.5 s. |
+| **Wasp-Cantor** | 35 / 7 | Flies at about 3.6 m, out of sword reach, and spits arcing acid globs. Every 5–8 s it swoops to 1.1 m for about 2 s to sting: that is when the host can hit it. Grasp, Hurl, Smite and the Vortex reach it at any height, and when stunned it drops to the ground. The host doesn't chase it while it is high. At most 1 per wave (2 from year 80). |
+| **Carapace Brother** | 70 / 12 | Heavy. Its shell cuts melee blows from the front to 30%: hit its back, knock it down (Ground), or use spells. |
 
 The art is borrowed for now: human enemy sheets tinted like chitin, plus insect parts drawn in code (`js/bugs.js`).
 The painted sheets are requested in `docs/enemy-art-ask.md`.

@@ -225,6 +225,10 @@ export class Battle {
       halo.scale.set(3.2, 3.6, 1); halo.position.set(0, 1.2, -0.2); body.root.add(halo); a.eliteHalo = halo;
       this.game.ui.waveText('ELITE ' + (d.name || type).toUpperCase());
     }
+    if (d.bug && this.game.ui.app?.battle === this && !this.game.run?.metBugs?.[type]) { // first meeting in a real fight: name it
+      const r = this.game.run; r.metBugs = { ...(r.metBugs || {}), [type]: true };
+      setTimeout(() => { this.game.ui.waveText('NEW FOE: ' + d.name.toUpperCase()); if (d.lore) this.game.ui.toast(d.lore, 4500); }, 900);
+    }
     this.enemies.push(a);
     return a;
   }
