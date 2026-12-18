@@ -22,7 +22,7 @@ cd paraxitical
 git config core.hooksPath .githooks
 ```
 
-The hook re-stamps `index.html` on every commit that touches `js/` or `style.css` (see "The version stamp" below).
+The hook re-stamps `index.html` on every commit that touches `js/` or `css/` (see "The version stamp" below).
 
 Run the game with `Play PARAXITICAL.bat`, or `python3 -m http.server 8765` and open http://localhost:8765/.
 
@@ -95,24 +95,69 @@ git add index.html
 
 Then finish the merge with `git commit`. (On Windows, use `python` or `py` if `python3` is not found.)
 
+## Where things are
+
+The code is grouped by feature. Each file starts with a comment saying what it does, and long files are divided by
+`// ---------- section ----------` titles.
+
+```
+index.html            the page: loads the stylesheets and js/main.js
+js/
+  main.js             the App: boot, moving from screen to screen, the frame loop, input routing
+  app-shared.js       constants the App's files share
+  engine/             renderer (render.js), Low/High graphics (gfx.js), sound (audio.js), generated textures,
+                      blood and spell effects (fx.js), mixin.js (lets one class live in several files)
+  game/               the rules: data.js (every number, spell, enemy, item, world) and game.js (a run: money,
+                      missions, hosts, ageing, favour, saving)
+  battle/             a fight. combat.js is its core (setup, update loop, host, enemies, damage, thrown bodies);
+                      grab.js, spells.js, bosses.js and input.js add to the same Battle class; parts.js has
+                      Actor/PropBody/Ribbon; strokes.js reads drawn gestures; actors.js builds bodies; bugs.js the
+                      bug-men; menufight.js the silent fight behind the title
+  world/              scenes.js: the arenas and the 3D town
+  ui/                 every screen. ui.js is the core (title, Settings, How to Play); setup.js (run start, the
+                      Lord, boons), lessons.js, chart.js (worlds and bodies), town.js, panels.js (mission board,
+                      shops, host and worm sheets), tower.js, hud.js (fight HUD), trail.js, results.js add to the
+                      same UI class; common.js has shared helpers; icons, glyphs, portraits, doll, shopview and
+                      spellscenes draw pictures
+  tutorial/           teach.js (lessons in a fight), rescue.js (the opening), practice.js (the practice yard),
+                      firstfight.js (the scripted first fight)
+  art/                loaders for painted art (portraits, backgrounds; the 2D bodies of the classic look)
+  sculpt/             the 3D models: sculpting, baking, the look (also used by tools/art3d)
+  dev/                the ?dev panel
+css/                  one stylesheet per feature, loaded in this order: base, title, chart, town, tower, battle,
+                      tutorial, results, dev, shared (base first; shared last, because its rules must win)
+assets/               art, models, sounds
+docs/                 game-design.md (the GDD) and the art and tutorial specs
+tools/                stamp_version.py, the 3D bake tool (art3d), art helpers
+```
+
+**A class in several files.** `Battle`, `UI` and `App` are each split by feature: a file like `js/battle/spells.js`
+holds `class BattleSpells { castGround() {...} ... }`, and the main file adds those methods to the real class with
+`mixin(Battle, BattleSpells, ...)`. Inside them `this` is the battle (or the UI, or the App) as usual. A method
+name must be unique across the parts; `mixin` stops the game with an error if two parts define the same one.
+
+**Adding a feature:** put it in the folder it belongs to. If it adds methods to the battle or the UI, either add
+them to the matching part, or make a new part file and add it to the `mixin(...)` line. New styles go in the
+matching `css/` file. A brand-new stylesheet also needs a `<link>` in `index.html`.
+
 ## Who works where
 
-The big files (`js/battle/combat.js`, `js/ui/ui.js`, `js/main.js`, `style.css`) are touched by almost everything. Two people
-editing the same part of one of them at the same time is the main source of conflicts, so split the work by area and
-say on Trello what you are on:
+Split the work by area and say on Trello what you are on. Two people editing the same file at the same time is
+the main source of conflicts.
 
-| Area | Main files |
+| Area | Folders |
 | --- | --- |
-| Fights, spells, enemies, bosses | `js/battle/combat.js`, `js/battle/actors.js`, `js/battle/bugs.js`, `js/engine/fx.js` |
-| Town, shops, menus, HUD | `js/ui/ui.js`, `js/world/scenes.js`, `js/ui/shopview.js`, `style.css` |
-| Run rules, economy, missions, data | `js/game/game.js`, `js/game/data.js` |
-| Tutorial and opening | `js/tutorial/teach.js`, `js/tutorial/rescue.js`, `js/main.js` |
-| 3D models and art | `js/sculpt/`, `tools/art3d/`, `assets/` |
+| Fights, spells, enemies, bosses | `js/battle/`, `js/engine/fx.js`, `css/battle.css` |
+| Town, shops, menus, HUD | `js/ui/`, `js/world/`, `css/town.css`, `css/title.css`, `css/chart.css` |
+| Run rules, economy, missions, data | `js/game/` |
+| Tutorial and opening | `js/tutorial/`, `css/tutorial.css` |
+| 3D models and art | `js/sculpt/`, `js/art/`, `tools/art3d/`, `assets/` |
 
 ## The automatic check
 
 Every pull request runs a check on GitHub (the `check` workflow): every script must parse, and `index.html` must be
-stamped. A red ✗ on the pull request means one of those failed; the log says which file.
+stamped, and no script may use a name it never imports or defines (`eslint.config.mjs`). A red ✗ on the pull
+request means one of those failed; the log says which file and line.
 
 ## Also keep up to date
 

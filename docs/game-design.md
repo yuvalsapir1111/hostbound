@@ -639,6 +639,9 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
 - **Auto** starts on Low when the computer looks weak (2 or fewer cores, 2 GB or less memory, or software rendering), and drops to Low by itself after about 6 seconds of a fight below 30 fps, with a toast saying so.
 - **Smaller download:** the 3D look no longer fetches the old 2D body paintings (host sheets and puppets, about 9 MB); they still load with `?look=classic`. Portraits, boss and enemy paintings and backgrounds are WebP (portraits at 768 px): 45 MB of PNG became 1.4 MB. A first fight now downloads about 8 MB instead of 21 MB, and the title shows in about half the time.
 
+### Code layout (Dec 18)
+- The code is grouped by feature for three people working at once: `js/engine`, `js/game`, `js/battle`, `js/world`, `js/ui`, `js/tutorial`, `js/art`, `js/sculpt`, and one stylesheet per feature in `css/`. The Battle, UI and App classes are each split into feature files joined with `js/engine/mixin.js`. The map is in `CONTRIBUTING.md`. Nothing a player sees changed.
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success

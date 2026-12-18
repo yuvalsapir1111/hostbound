@@ -1,7 +1,7 @@
 #!/bin/sh
 # Stamps index.html with the scripts' fingerprints on every commit (tools/stamp_version.py), so nobody has to remember.
 # Turn it on once per clone:   git config core.hooksPath .githooks
-if git diff --cached --name-only | grep -qE '^(js/|style\.css)'; then
+if git diff --cached --name-only | grep -qE '^(js/|css/)'; then
   for py in python3 python py; do
     if command -v "$py" >/dev/null 2>&1 && "$py" -c 'import sys; sys.exit(sys.version_info < (3,))' 2>/dev/null; then
       "$py" tools/stamp_version.py >/dev/null && git add index.html && exit 0

@@ -1,9 +1,9 @@
-# Stamps every script and the stylesheet in index.html with a fingerprint of its contents, so a browser never mixes a
+# Stamps every script and stylesheet in index.html with a fingerprint of its contents, so a browser never mixes a
 # freshly downloaded file with an old cached one after an update (that mix stops the game from starting, which showed
 # up in Chrome: it keeps cached scripts longer than Edge).
 #
-# Run it before every commit that changes js/ or style.css:   python3 tools/stamp_version.py
-# It rewrites the import map between the HB-VERSIONS markers in index.html, and the ?v= on main.js and style.css.
+# Run it before every commit that changes js/ or css/:   python3 tools/stamp_version.py
+# It rewrites the import map between the HB-VERSIONS markers in index.html, and the ?v= on main.js and each css/ file.
 import hashlib, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,9 +31,10 @@ def main():
     if n != 1:
         sys.exit('index.html has no <!-- HB-VERSIONS --> block')
     html = re.sub(r'src="js/main\.js(\?v=[0-9a-f]+)?"', f'src="js/main.js?v={fp("js/main.js")}"', html)
-    html = re.sub(r'href="style\.css(\?v=[0-9a-f]+)?"', f'href="style.css?v={fp("style.css")}"', html)
+    # every stylesheet in css/, linked from index.html
+    html = re.sub(r'href="(css/[\w-]+\.css)(\?v=[0-9a-f]+)?"', lambda m: f'href="{m.group(1)}?v={fp(m.group(1))}"', html)
     open(INDEX, 'w', encoding='utf-8').write(html)
-    print(f'stamped {len(js)} scripts and style.css')
+    print(f'stamped {len(js)} scripts and the stylesheets')
 
 if __name__ == '__main__':
     main()

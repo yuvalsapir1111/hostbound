@@ -1,0 +1,117 @@
+/* PARAXITICAL — choosing where to go and whom to possess: the star chart, body cards, possession close-up. */
+/* ---------- star chart ---------- */
+.chart { position: absolute; inset: 90px 40px 70px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; align-items: center; }
+.world-card { padding: 22px 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; min-height: 470px; }
+.world-card:hover { transform: translateY(-6px); box-shadow: 0 0 40px rgba(127, 191, 138, 0.2), 0 10px 40px rgba(0, 0, 0, 0.6); }
+.planet { width: 190px; height: 190px; border-radius: 50%; position: relative; overflow: hidden; box-shadow: inset -30px -20px 60px rgba(0, 0, 0, 0.85), inset 10px 6px 30px rgba(255, 255, 255, 0.08), 0 0 50px rgba(127, 191, 138, 0.12); }
+.planet svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world-name { font-family: var(--f-head); font-size: 30px; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+.world-epithet { font-style: italic; color: var(--bone2); margin-top: -8px; }
+.whispers { list-style: none; padding: 0; margin: 4px 0 0; width: 100%; }
+.whispers li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid rgba(107, 101, 80, 0.35); font-style: italic; font-size: 17px; }
+.whispers li .wi { width: 22px; height: 22px; flex: none; color: var(--gold); display: flex; align-items: center; justify-content: center; font-style: normal; }
+.world-meta { font-family: var(--f-head); letter-spacing: 0.1em; font-size: 13px; color: var(--bone2); text-transform: uppercase; display: flex; gap: 16px; }
+.world-lore { font-size: 14px; color: var(--dim); text-align: center; font-style: italic; }
+
+/* ---------- vessel selection ---------- */
+.vessel { position: absolute; inset: 0; }
+.vines { position: absolute; inset: 0; pointer-events: none; }
+.vines svg { position: absolute; width: 100%; height: 100%; }
+.vessel-sub { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); padding: 6px 36px; font-style: italic; font-size: 19px; }
+.world-panel { position: absolute; left: 28px; top: 120px; width: 300px; display: flex; flex-direction: column; gap: 14px; }
+.wp-head { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; }
+.wp-head .small { font-family: var(--f-head); font-size: 11px; letter-spacing: 0.2em; color: var(--bone2); }
+.wp-head .name { font-family: var(--f-head); font-size: 28px; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
+.wp-head .meta { font-size: 13px; color: var(--bone2); }
+.wp-planet { align-self: center; width: 230px; height: 230px; }
+.wp-list { padding: 10px 16px; }
+.cards { position: absolute; left: 350px; right: 30px; top: 128px; bottom: 170px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.vcard { position: relative; display: flex; flex-direction: column; cursor: pointer; transition: transform 0.2s, filter 0.2s; }
+.vcard:hover { transform: translateY(-4px); }
+.vcard.sel .vportrait { box-shadow: 0 0 0 2px var(--glow), 0 0 40px rgba(157, 255, 176, 0.35); }
+.vportrait { position: relative; flex: 1; min-height: 180px; border: 1px solid var(--line); border-bottom: none; border-radius: 120px 120px 0 0; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #2a3530, #0c100e 75%); }
+.vportrait .halo { position: absolute; left: 50%; top: 10%; width: 62%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(217, 189, 114, 0.35) 0 2deg, transparent 2deg 9deg), radial-gradient(circle, rgba(217, 189, 114, 0.25) 0 48%, rgba(217, 189, 114, 0.6) 49% 50%, transparent 51%); }
+.vportrait img { position: absolute; left: 50%; bottom: 0; height: 100%; transform: translateX(-50%); object-fit: contain; }
+.vportrait .spires { position: absolute; inset: auto 0 0 0; height: 55%; opacity: 0.55; }
+.vinfo { padding: 0 14px 12px; margin-top: -24px; position: relative; z-index: 2; }
+.vhead { display: flex; align-items: stretch; margin: 0 -14px 6px; }
+.vhead .vt { flex: 1; font-family: var(--f-head); font-size: 22px; letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 14px; color: var(--ink); }
+.vhead .age { font-family: var(--f-head); padding: 8px 12px; color: var(--ink); font-size: 18px; border-left: 1px solid rgba(0, 0, 0, 0.25); }
+.vname { font-size: 15px; color: #4a3a2a; margin: 2px 0 6px; font-style: italic; }
+.omen { display: flex; gap: 10px; font-size: 15px; line-height: 1.25; margin-bottom: 8px; }
+.omen .o-ic { color: var(--red); font-size: 24px; line-height: 1; }
+.cost-banner { display: flex; align-items: center; justify-content: space-between; margin: 0 -8px 8px; padding: 6px 16px; background: linear-gradient(180deg, #7a1c1c, #4a0c0c); color: #f0dccc; font-family: var(--f-head); letter-spacing: 0.12em; text-transform: uppercase; font-size: 14px; clip-path: polygon(0 50%, 10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%); }
+.cost-banner b { font-size: 22px; color: #fff; display: flex; align-items: center; gap: 6px; }
+.statgrid { display: grid; grid-template-columns: 54px 1fr; gap: 6px 10px; align-items: center; background: rgba(0, 0, 0, 0.08); border: 1px solid rgba(60, 40, 20, 0.35); padding: 8px; }
+.statgrid .q { width: 54px; height: 54px; grid-row: span 5; display: flex; align-items: center; justify-content: center; font-family: var(--f-head); font-size: 34px; color: #5a4a3a; border: 1px solid rgba(60, 40, 20, 0.4); }
+.srow { display: grid; grid-template-columns: 62px 1fr 44px; align-items: center; gap: 6px; font-size: 14px; }
+.pips { display: flex; gap: 3px; }
+.pips i { flex: 1; max-width: 24px; min-width: 8px; height: 11px; border: 1px solid #4a3a2a; display: block; transform: skewX(-12deg); }
+.pips i.on { background: #3a2a1a; }
+.pips i.guess { background: rgba(58, 42, 26, 0.55); }
+.pips i.maybe { background: repeating-linear-gradient(135deg, rgba(58, 42, 26, 0.45) 0 2px, transparent 2px 4px); border-style: dashed; }
+.srow.known .pips i.on { background: linear-gradient(180deg, #4a6a3a, #2a3a1a); border-color: #2a3a1a; }
+.srow.known span:first-child { font-weight: bold; }
+.srow .v.est { font-style: italic; color: #6a5a46; font-size: 12px; }
+.srow .v { font-family: var(--f-head); font-size: 13px; text-align: right; }
+.vadv { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.vadv button { flex: 1; font-size: 10px; padding: 5px 4px; letter-spacing: 0.06em; min-width: 70px; }
+.advisors-strip { position: absolute; left: 350px; right: 30px; bottom: 60px; height: 96px; display: flex; align-items: center; gap: 18px; padding: 10px 18px; }
+.adv-label { font-family: var(--f-head); letter-spacing: 0.15em; }
+.adv { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; }
+.adv .face { width: 62px; height: 70px; flex: none; border: 1px solid var(--line); background: #111; overflow: hidden; }
+.adv .face svg { width: 100%; height: 100%; }
+.adv .an { font-family: var(--f-head); font-size: 12px; letter-spacing: 0.16em; color: var(--bone2); text-transform: uppercase; }
+.adv .aq { font-style: italic; font-size: 14px; color: var(--bone); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.adv.locked { opacity: 0.35; }
+
+/* the host card */
+.vhead .vcost { display: flex; align-items: center; gap: 5px; padding: 6px 12px; font-family: var(--f-head); font-size: 20px; color: #fff; background: linear-gradient(180deg, #7a1c1c, #4a0c0c); }
+.vhead .vcost svg.gl { color: var(--glow); }
+.vclass { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; background: rgba(10, 8, 6, 0.82); border: 1px solid var(--gold); border-radius: 20px; color: var(--gold2); font-family: var(--f-head); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; box-shadow: 0 0 14px rgba(217, 189, 114, 0.35); }
+.vclass svg.gl { width: 22px; height: 22px; }
+.lifeline { display: flex; align-items: center; gap: 6px; font-family: var(--f-head); font-size: 14px; color: #2a1e16; margin: 2px 0 6px; }
+.lifeline .la { display: inline-flex; align-items: center; gap: 3px; }
+.lifeline .la svg.gl { width: 16px; height: 16px; }
+.lifeline .lb { flex: 1; height: 9px; border: 1px solid #4a3a2a; background: linear-gradient(90deg, #4a6a3a, #8a7a2a 62%, #8e1b1b); position: relative; overflow: hidden; }
+.lifeline .lb i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(20, 14, 10, 0.78); }
+.lifeline.est .lb { border-style: dashed; opacity: 0.75; }
+.lifeline .ld { color: #6a1a1a; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.chip { font-family: var(--f-head); font-size: 11px; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 10px; color: #f4ecd8; }
+.chip.good { background: #3e6a3a; } .chip.bad { background: #7a1414; }
+.vadv .advb { display: flex; align-items: center; gap: 4px; justify-content: center; padding: 3px 6px; font-size: 13px; min-width: 0; }
+.vadv .advb .af { width: 26px; height: 30px; display: block; overflow: hidden; border: 1px solid var(--line); }
+.vadv .advb .af svg { width: 100%; height: 100%; }
+.vadv .advb svg.gl { width: 14px; height: 14px; color: var(--glow); display: inline-block; vertical-align: -2px; }
+.adv .arev { display: flex; align-items: center; gap: 4px; color: var(--bone); margin-top: 4px; }
+.adv .arev svg.gl { width: 24px; height: 24px; flex: none; }
+.adv .arev span { font-size: 14px; font-style: italic; margin-left: 4px; }
+.adv.mourner .face { box-shadow: 0 0 0 2px #8e1b1b, 0 0 16px rgba(200, 40, 40, 0.45); }
+.vcard.revealed .gtiles { animation: reveal 0.7s ease-out; }
+@keyframes reveal { 0% { filter: brightness(2.2) drop-shadow(0 0 10px #9dffb0); } 100% { filter: none; } }
+.vclass { left: 50%; top: auto; bottom: 34px; transform: translateX(-50%); font-size: 15px; padding: 5px 14px 5px 8px; white-space: nowrap; }
+.vclass svg.gl { width: 26px; height: 26px; }
+.vinfo .gtile .gi { width: 42px; height: 42px; }
+.vinfo .gtile.k-life .gi { width: 40px; height: 44px; }
+.vinfo .arw svg { width: 16px; height: 11px; } .vinfo .arw { height: 12px; }
+.vlegend { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 16px; font-family: var(--f-head); font-size: 13px; letter-spacing: 0.08em; color: var(--bone2); pointer-events: none; }
+.vlegend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.vlegend svg.gl { width: 20px; height: 20px; color: var(--bone); }
+/* portrait: narrower layout */
+body.portrait .world-panel { display: none; }
+body.portrait .cards, body.portrait .advisors-strip { left: 24px; right: 24px; }
+body.portrait .adv .arev span { display: none; }
+body.portrait .vlegend { top: 132px; }
+body.portrait .cards { top: 180px; }
+
+/* ---------- possession close-up (portrait until frame-by-frame host art exists) ---------- */
+.possess-pic { position: absolute; left: 50%; top: 56%; width: min(42vh, 420px); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px rgba(157, 255, 176, 0.25), 0 0 60px rgba(0, 0, 0, 0.8);
+  animation: pp-in 3s ease-out forwards; }
+.possess-pic img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.85); }
+.possess-pic .pp-glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, rgba(157, 255, 176, 0.75), transparent 55%);
+  mix-blend-mode: screen; opacity: 0; animation: pp-glow 3s ease-out forwards; }
+@keyframes pp-in { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.92); } 25% { opacity: 1; } 36% { transform: translate(-50%, -50%) scale(1); }
+  38% { transform: translate(-50%, -50%) scale(1.04) rotate(-1.5deg); } 42% { transform: translate(-50%, -50%) scale(1) rotate(1deg); } 46% { transform: translate(-50%, -50%) scale(1); } 100% { opacity: 1; } }
+@keyframes pp-glow { 0%, 34% { opacity: 0; } 38% { opacity: 1; } 55% { opacity: 0.35; } 100% { opacity: 0.2; } }

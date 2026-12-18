@@ -13,6 +13,7 @@ tree to learn new gesture spells. When your host dies of age or wounds, find a n
 ## Working on it together
 
 See [CONTRIBUTING.md](CONTRIBUTING.md): one branch per task, merged into `main` (the live site) by pull request.
+It also has a map of the code: `js/` and `css/` are grouped by feature (battle, ui, town, tutorial...).
 
 ## Run it locally
 
@@ -40,7 +41,7 @@ Esc pauses. Enter or Space skips the payout count after a mission.
 
 ## Before every commit that changes code
 
-Run `python3 tools/stamp_version.py`. It stamps each script and the stylesheet in `index.html` with a fingerprint of
+Run `python3 tools/stamp_version.py`. It stamps each script and stylesheet in `index.html` with a fingerprint of
 its contents, so a browser that cached an older version never mixes old and new files. That mix stopped the game from
 starting in Chrome after updates, while Edge, with nothing cached, worked.
 

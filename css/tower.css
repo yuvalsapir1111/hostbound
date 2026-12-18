@@ -1,0 +1,49 @@
+/* PARAXITICAL — the Tower. */
+/* ---------- the Tower ---------- */
+.tower-door { margin-top: 14px; display: flex; align-items: center; gap: 18px; padding: 12px 20px; cursor: pointer; background: linear-gradient(90deg, rgba(40, 8, 8, 0.85), rgba(12, 10, 9, 0.9)); border-color: var(--red2); transition: filter 0.15s, transform 0.15s; }
+.tower-door:hover { filter: brightness(1.25); transform: translateY(-2px); }
+.tower-door .td-ic { width: 46px; height: 46px; color: var(--red2); flex: none; }
+.tower-door .td-ic .gl { width: 100%; height: 100%; }
+.tower-door .td-t { font-family: var(--f-head); font-size: 24px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bone); min-width: 170px; }
+.tower-door .td-i { display: flex; gap: 22px; flex: 1; justify-content: flex-end; }
+.tower-door .td-i span { display: flex; align-items: center; gap: 4px; color: var(--bone2); font-family: var(--f-head); }
+.tower-door .td-i .gl { width: 24px; height: 24px; }
+.tower-door .td-i b { font-size: 18px; color: var(--bone); }
+.tower-door .td-i small { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin-left: 3px; }
+.tower-door .td-i .rel { color: #c9a3ff; }
+.tower-door .td-i .bad { color: #e06a5a; }
+.relic-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #8a6ac0; background: rgba(60, 30, 90, 0.35); color: #dcc8ff; font-family: var(--f-head); font-size: 14px; }
+.relic-chip .gl { width: 20px; height: 20px; }
+.tower-panel { width: 900px; text-align: center; }
+.tower-panel h2 { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.tower-panel h2 .gl { width: 36px; height: 36px; color: var(--red2); }
+.t-floors { display: flex; gap: 5px; justify-content: center; margin: 14px 0 20px; }
+.t-floors i { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-style: normal; font-family: var(--f-head); font-size: 14px; border: 1px solid var(--line); color: var(--dim); background: rgba(0, 0, 0, 0.4); }
+.t-floors i.done { background: rgba(127, 191, 138, 0.25); color: var(--glow); border-color: var(--green); }
+.t-floors i.next { border-color: var(--red2); color: #fff; box-shadow: 0 0 12px rgba(181, 42, 42, 0.8); animation: tpulse 1.2s infinite; }
+.t-floors i.rel { color: #c9a3ff; }
+.t-floors i .gl { width: 20px; height: 20px; }
+.t-new { margin: 6px 0 0; display: flex; justify-content: center; align-items: center; gap: 10px; color: #c9a3ff; font-size: 18px; animation: tpulse 1.2s infinite; }
+.t-new > .gl { width: 30px; height: 30px; }
+.t-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; text-align: left; }
+.t-col { border: 1px solid var(--line); background: rgba(0, 0, 0, 0.35); padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.t-lab { font-family: var(--f-head); letter-spacing: 0.2em; text-transform: uppercase; font-size: 13px; color: var(--gold); }
+.t-pot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.tp-i { display: flex; align-items: center; gap: 6px; font-family: var(--f-head); font-size: 26px; color: var(--bone); }
+.tp-i .gl { width: 30px; height: 30px; }
+.tp-i.ess { color: var(--glow); } .tp-i.xp { color: var(--gold2); }
+.t-warn { display: flex; align-items: center; gap: 6px; color: #e06a5a; font-size: 15px; font-style: italic; }
+.t-warn .gl { width: 18px; height: 18px; }
+.t-hp { display: flex; align-items: center; gap: 10px; font-family: var(--f-head); }
+.t-hp > span .gl { width: 26px; height: 26px; color: var(--red2); }
+.t-hp b { font-size: 24px; } .t-hp small { color: var(--dim); }
+.t-hp .bar { flex: 1; height: 12px; border: 1px solid var(--line); background: #1a0a0a; }
+.t-hp .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--red2)); }
+.t-btns { display: flex; gap: 20px; justify-content: center; margin-top: 22px; }
+.t-btns .btn { display: flex; align-items: center; gap: 10px; }
+.t-btns .btn .gl { width: 24px; height: 24px; }
+.t-btns .btn small { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; opacity: 0.85; }
+.t-btns .btn small .gl { width: 16px; height: 16px; }
+.tc-row.lost .tc-i { opacity: 0.55; filter: grayscale(0.7); }
+@keyframes tpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+.keyhints button, .keyhints a, .keyhints [data-act] { pointer-events: auto; }

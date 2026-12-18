@@ -1,0 +1,143 @@
+/* PARAXITICAL — the fight: HUD, boss bar and intro, spell dials, combo, hurt flashes, the worm cursor, the practice yard. */
+/* ---------- battle HUD ---------- */
+.hud-host { position: absolute; top: 16px; left: 18px; display: flex; gap: 14px; align-items: center; pointer-events: none; }
+.hud-portrait { width: 92px; height: 92px; transform: rotate(45deg); border: 2px solid var(--line); overflow: hidden; background: #111; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.7), 0 0 0 5px rgba(184, 154, 82, 0.4); }
+.hud-portrait img { width: 140%; height: 140%; transform: rotate(-45deg) translate(-2%, 6%); object-fit: cover; margin: -20%; }
+.bars { display: flex; flex-direction: column; gap: 6px; width: 340px; }
+.bar-row { display: flex; justify-content: space-between; font-family: var(--f-head); font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 2px 4px #000; }
+.bar { height: 13px; background: rgba(0, 0, 0, 0.7); border: 1px solid var(--line); position: relative; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
+.bar > i { position: absolute; inset: 1px; right: auto; display: block; transition: width 0.15s; }
+.bar.hp > i { background: linear-gradient(180deg, #d04040, #8e1b1b 60%, #5a0d10); }
+.bar.hp > .lag { background: #e8d0b0; opacity: 0.5; transition: width 0.8s 0.25s; }
+.bar.focus > i { background: linear-gradient(180deg, #b8ffc4, #6cc07c 50%, #2e7a44); box-shadow: 0 0 10px rgba(157, 255, 176, 0.6); }
+.hud-center { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.hud-year { font-family: var(--f-head); font-size: 22px; letter-spacing: 0.22em; padding: 2px 40px; border-bottom: 1px solid var(--line); text-shadow: 0 2px 6px #000; position: relative; }
+.hud-year::before, .hud-year::after { content: '◆'; position: absolute; bottom: -8px; font-size: 10px; color: var(--gold); }
+.hud-year::before { left: -4px; } .hud-year::after { right: -4px; }
+.hud-le { font-family: var(--f-head); font-size: 19px; letter-spacing: 0.14em; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 6px #000; }
+.hud-le b { font-size: 24px; color: #fff; font-weight: 600; }
+.hud-sat { position: absolute; top: 14px; right: 20px; display: flex; align-items: center; gap: 14px; pointer-events: none; }
+.eye-icon { width: 82px; height: 50px; }
+.eye-icon svg { width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(157, 255, 176, 0.5)); }
+.sat-wrap { display: flex; flex-direction: column; gap: 6px; }
+.sat-label { font-family: var(--f-head); letter-spacing: 0.2em; font-size: 16px; text-shadow: 0 2px 4px #000; display: flex; justify-content: space-between; gap: 20px; }
+.sat-label small { color: var(--bone2); font-size: 12px; }
+.segbar { display: flex; gap: 3px; width: 300px; height: 14px; padding: 2px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.7); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%); }
+.segbar i { flex: 1; background: #1c2420; }
+.segbar i.on { background: linear-gradient(180deg, #b8ffc4, #5aaa6a); box-shadow: 0 0 6px rgba(157, 255, 176, 0.5); }
+.segbar i.part { background: linear-gradient(90deg, #5aaa6a var(--p), #1c2420 var(--p)); }
+.spellbar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 34px; align-items: flex-end; pointer-events: none; }
+.spell { display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative; }
+.spell .dia { overflow: hidden; position: relative; width: 64px; height: 64px; transform: rotate(45deg); border: 1.5px solid var(--bone2); background: radial-gradient(circle, rgba(40, 46, 42, 0.95), rgba(10, 12, 11, 0.95)); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6); transition: box-shadow 0.2s, border-color 0.2s; }
+.spell .dia svg { width: 42px; height: 42px; transform: rotate(-45deg); color: var(--bone); }
+.spell.ready .dia { border-color: var(--glow); box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6), 0 0 18px rgba(157, 255, 176, 0.45), inset 0 0 14px rgba(157, 255, 176, 0.2); }
+.spell.ready .dia svg { color: var(--glow); filter: drop-shadow(0 0 4px var(--glow)); }
+.spell.low .dia { opacity: 0.45; }
+.spell .sl { font-family: var(--f-head); font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; display: flex; align-items: center; text-shadow: 0 2px 4px #000; white-space: nowrap; }
+.spell.ready .sl { color: var(--glow); }
+.spell .cost { position: absolute; top: -12px; right: -14px; font-family: var(--f-head); font-size: 11px; color: var(--glow); }
+.hud-brand { position: absolute; left: 22px; bottom: 22px; font-family: var(--f-deco); font-size: 26px; letter-spacing: 0.1em; color: var(--bone2); text-shadow: 0 2px 8px #000; pointer-events: none; }
+.hud-brand::before { content: '✦ '; color: var(--gold); font-size: 16px; } .hud-brand::after { content: ' ✦'; color: var(--gold); font-size: 16px; }
+.hud-wager { position: absolute; right: 22px; bottom: 26px; font-family: var(--f-head); letter-spacing: 0.12em; font-size: 14px; color: var(--bone2); text-align: right; pointer-events: none; text-shadow: 0 2px 4px #000; }
+.hud-wager b { color: #f0c0b0; }
+.wave-text { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%); font-family: var(--f-head); font-size: 46px; letter-spacing: 0.3em; color: var(--bone); text-shadow: 0 0 30px rgba(0, 0, 0, 0.9), 0 0 6px #000; pointer-events: none; opacity: 0; white-space: nowrap; }
+.wave-text.show { animation: waveIn 2.2s forwards; }
+@keyframes waveIn { 0% { opacity: 0; letter-spacing: 0.6em; } 15% { opacity: 1; letter-spacing: 0.3em; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.boss-bar { position: absolute; top: 104px; left: 50%; transform: translateX(-50%); width: 560px; text-align: center; pointer-events: none; }
+.boss-bar .bn { font-family: var(--f-head); font-size: 20px; letter-spacing: 0.2em; color: #f0d8c8; text-shadow: 0 2px 6px #000; }
+.boss-bar .bt { font-style: italic; font-size: 13px; color: var(--bone2); margin-bottom: 4px; }
+.boss-bar .bar { height: 16px; }
+.boss-bar .bar > i { background: linear-gradient(180deg, #c84040, #6e1010); }
+.combo { position: absolute; right: 40px; top: 42%; font-family: var(--f-head); text-align: right; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.combo .n { font-size: 64px; color: #e8d8c0; line-height: 1; text-shadow: 0 0 20px rgba(142, 27, 27, 0.8), 0 3px 6px #000; }
+.combo .w { font-size: 16px; letter-spacing: 0.3em; color: var(--red2); text-shadow: 0 2px 4px #000; }
+.lord-say { position: absolute; top: 150px; left: 50%; transform: translateX(-50%); font-family: var(--f-head); font-size: 28px; letter-spacing: 0.3em; color: #d8f0d8; text-shadow: 0 0 20px rgba(157, 255, 176, 0.6), 0 2px 4px #000; pointer-events: none; opacity: 0; white-space: nowrap; }
+.lord-say.show { animation: lordIn 2.6s forwards; }
+@keyframes lordIn { 0% { opacity: 0; filter: blur(6px); } 15% { opacity: 1; filter: blur(0); } 80% { opacity: 1; } 100% { opacity: 0; filter: blur(4px); } }
+.hint { position: absolute; top: 160px; left: 50%; transform: translateX(-50%); max-width: 560px; padding: 14px 22px; display: flex; gap: 16px; align-items: center; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+.hint.show { opacity: 1; }
+.hint .ht { font-size: 18px; line-height: 1.3; }
+.hint .ht b { font-family: var(--f-head); letter-spacing: 0.12em; color: var(--glow); font-weight: 600; }
+.hint svg { width: 90px; height: 70px; flex: none; }
+.ftext { position: absolute; left: 0; top: 0; font-family: var(--f-head); font-weight: 700; font-size: 20px; color: #f0e6d0; text-shadow: 0 2px 0 #000, 0 0 8px #000; white-space: nowrap; will-change: transform; }
+.ftext.red { color: #ff6a5a; }
+.ftext.green { color: var(--glow); }
+.ftext.crit { color: #ffd070; font-size: 28px; }
+.ftext.grey { color: #b8b0a0; font-size: 15px; letter-spacing: 0.1em; }
+.ftext.big { font-size: 26px; letter-spacing: 0.12em; }
+
+/* ---------- painted bosses and enemies ---------- */
+.boss-bar .bb-img { position: absolute; left: -74px; top: -6px; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: 2px solid #8e1b1b; box-shadow: 0 0 0 3px rgba(0,0,0,.7), 0 0 24px rgba(200,40,40,.45); }
+.boss-intro { position: absolute; left: 24px; top: 50%; width: 420px; display: flex; gap: 0; transform: translate(-120%, -50%); transition: transform .55s cubic-bezier(.2,.9,.25,1.15); pointer-events: none; background: linear-gradient(90deg, rgba(10,4,4,.96), rgba(20,8,8,.9)); border: 1px solid #6e1a1a; box-shadow: 0 0 0 4px rgba(0,0,0,.6), 0 0 60px rgba(140,20,20,.35); }
+.boss-intro.show { transform: translate(0, -50%); }
+.boss-intro .bi-art { width: 170px; flex: none; overflow: hidden; border-right: 1px solid #6e1a1a; }
+.boss-intro .bi-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
+.boss-intro .bi-text { padding: 16px 18px; }
+.boss-intro .bi-kicker { font-family: var(--f-head); font-size: 11px; letter-spacing: .3em; color: #c43a3a; }
+.boss-intro .bi-name { font-family: var(--f-deco); font-size: 26px; color: #f0d8c8; line-height: 1.1; margin-top: 6px; }
+.boss-intro .bi-title { font-style: italic; color: var(--bone2); margin: 2px 0 10px; }
+.boss-intro .bi-desc { font-size: 14px; color: var(--bone); line-height: 1.35; }
+.poster .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; filter: sepia(.35) contrast(1.05); }
+img.unknown { filter: grayscale(1) brightness(.22) contrast(1.8) !important; }
+.bestiary { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 10px; }
+.bestiary .beast { border: 1px solid var(--line); background: rgba(0,0,0,.35); }
+.bestiary .beast.boss { grid-column: span 1; }
+.bestiary .beast img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 20%; display: block; }
+.bestiary .bn { font-family: var(--f-head); font-size: 12px; letter-spacing: .1em; color: var(--bone); padding: 6px 6px 0; }
+.bestiary .bd { font-size: 12px; color: var(--dim); padding: 2px 6px 8px; line-height: 1.3; }
+.bestiary.bosses { grid-template-columns: repeat(4, 1fr); }
+
+/* spell recharge dials (cooldowns replace Focus) */
+.spell .cdv { position: absolute; inset: -30%; transform: rotate(-45deg); pointer-events: none;
+  background: conic-gradient(rgba(4, 6, 5, 0.82) var(--p, 0%), transparent 0); }
+.spell.held .cdv { background: conic-gradient(rgba(157, 255, 176, 0.0) var(--p, 0%), rgba(157, 255, 176, 0.22) 0); }
+.spell.held .dia { border-color: var(--glow); animation: heldPulse 0.5s ease-in-out infinite alternate; }
+@keyframes heldPulse { to { box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6), 0 0 26px rgba(157, 255, 176, 0.75); } }
+.spell .dia svg { position: relative; z-index: 0; }
+.spell .cdn { position: absolute; top: 20px; left: 0; right: 0; text-align: center; font-family: var(--f-head); font-size: 22px; color: var(--bone); text-shadow: 0 0 6px #000, 0 2px 3px #000; pointer-events: none; }
+.spell.cooling .dia svg { opacity: 0.55; }
+.spell.low .dia { opacity: 0.8; }
+.spell.flash .dia { animation: cdReady 0.45s ease-out; }
+@keyframes cdReady { 0% { box-shadow: 0 0 0 3px rgba(0,0,0,.6), 0 0 40px 10px rgba(157, 255, 176, 0.9); } }
+
+/* combo counter thumps on every kill and heats up with the streak */
+.combo.bump .n { animation: comboBump 0.32s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes comboBump { 0% { transform: scale(1.7) rotate(-6deg); color: #fff; } 100% { transform: none; } }
+.combo .n { display: inline-block; transform-origin: 80% 60%; }
+.combo[data-tier="1"] .n { color: #f0c8a0; }
+.combo[data-tier="2"] .n { color: #ff9a7a; font-size: 76px; }
+.combo[data-tier="3"] .n { color: #ff5a4a; font-size: 88px; text-shadow: 0 0 30px rgba(220, 30, 30, 0.9), 0 3px 6px #000; }
+
+/* the last moments of a battle grade the whole picture */
+#gl { transition: filter 1.4s ease; }
+body.dying #gl { filter: saturate(0.25) brightness(0.75) contrast(1.15) sepia(0.35) hue-rotate(-20deg); }
+body.dying #vignette { background: radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(60, 0, 0, 0.65) 75%, rgba(0, 0, 0, 0.95) 100%); }
+body.victory #gl { filter: saturate(1.15) brightness(1.08); }
+
+/* ---------- practice yard ---------- */
+#train-bar { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 16px;
+  padding: 8px 18px; background: rgba(12, 8, 6, 0.82); border: 1px solid rgba(157, 255, 176, 0.35); border-radius: 10px; color: var(--bone, #e8dcc4); pointer-events: auto; }
+#train-bar .tb-t { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.08em; }
+#train-bar .tb-t svg { width: 26px; height: 26px; }
+#train-bar .tb-p { display: flex; gap: 8px; }
+#train-bar .tb-p i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(157, 255, 176, 0.6); transition: background 0.25s, transform 0.25s; }
+#train-bar .tb-p i.on { background: #9dffb0; transform: scale(1.15); box-shadow: 0 0 10px #9dffb0; }
+#train-bar .tb-later { font-size: 0.8em; padding: 4px 10px; opacity: 0.75; }
+
+/* the worm cursor (drawn on the trail canvas) replaces the arrow in a fight; buttons keep a hand */
+body.worm-cursor, body.worm-cursor #gl { cursor: none; }
+body.worm-cursor .btn, body.worm-cursor button, body.worm-cursor [data-act] { cursor: pointer; }
+/* a heavy blow on the host: dark red floods in from the edges and pulls back */
+#hurt-big { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0; --k: 1;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(120, 0, 0, 0.55) 70%, rgba(60, 0, 0, 0.95) 100%);
+  box-shadow: inset 0 0 120px 40px rgba(170, 0, 0, 0.8); }
+#hurt-big.on { animation: bigHurt 0.7s ease-out; }
+@keyframes bigHurt { 0% { opacity: var(--k); transform: scale(1.04); } 15% { opacity: var(--k); transform: scale(1); } 100% { opacity: 0; } }
+/* several gifts practised together: their icons side by side */
+.practice-ask .pa-ics { display: flex; justify-content: center; gap: 10px; }
+#train-bar .tb-later { opacity: 0.9; }
+/* December 18: a bigger favour bar in the fight HUD */
+.eye-icon { width: 96px; height: 58px; }
+.sat-label { font-size: 19px; }
+.sat-label small { font-size: 15px; color: var(--bone); }
+.segbar { width: 420px; height: 22px; }
