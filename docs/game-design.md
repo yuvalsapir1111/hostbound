@@ -603,6 +603,11 @@ whispers are always true now (`Game.gate('lies')` returns false; the Some whispe
 The Eye Swarm parasite, whose perk was true whispers, now sees two hidden stats of every body instead, and Deep Scry
 only reveals stats.
 
+**Last chance body** (December 18 playtest: a player with 266 essence faced bodies at 312–330 and was stuck). When no
+body on offer is fully affordable, the Go button becomes "Last chance: give all N": the worm pays everything it has for
+a body whose price it can at least half pay (`Game.lastChance`, `Game.possess`). If not even half of any world's rough
+body price can be paid, the run is lost at the world choice (`Game.canAffordAny`, before: within 40 essence, or under 100).
+
 ## Implementation gaps
 
 ### Spell teaching ends after one success

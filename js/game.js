@@ -211,9 +211,15 @@ export class Game {
     return text;
   }
 
-  possess(cand) {
-    if (this.run.le < cand.cost) return false;
-    this.run.le -= cand.cost;
+  // Last chance (December 18 playtest: a player was stuck with too little essence for any body): when no body on offer is
+  // fully affordable, the worm may give everything it has for one whose price it can at least half pay.
+  lastChance(cand, cands) {
+    const le = this.run.le;
+    return le < cand.cost && le >= Math.ceil(cand.cost * 0.5) && !(cands || []).some(c => le >= c.cost);
+  }
+  possess(cand, cands) {
+    if (this.run.le < cand.cost && !this.lastChance(cand, cands)) return false;
+    this.run.le = Math.max(0, this.run.le - cand.cost);
     this.host = cand;
     this.host.possessedYear = this.run.year;
     this.host.hp = null;
@@ -664,7 +670,7 @@ export class Game {
     return null;
   }
   // When choosing a new host: can we afford any?
-  canAffordAny(offers) { return offers.some(o => this.run.le >= o.cost - 40); }
+  canAffordAny(offers) { return offers.some(o => this.run.le >= Math.ceil(o.cost * 0.5)); } // half a body's price buys a last chance
 
   // ---------- tutorial: the hamlet opens one place at a time ----------
   // missions finished before each part of the hamlet opens

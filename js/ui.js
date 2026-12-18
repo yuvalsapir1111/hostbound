@@ -454,7 +454,11 @@ export class UI {
       sel = i;
       this.root.querySelectorAll('.vcard').forEach((c, k) => c.classList.toggle('sel', k === sel));
       const pb = this.root.querySelector('[data-act=possess] .pn'); if (pb) pb.textContent = cands[sel].title;
+      const gl = this.root.querySelector('[data-act=possess] .gl'); if (gl) gl.innerHTML = goLabel();
     };
+    // nothing affordable: the Go button offers the last chance (all the essence for a body at least half paid for)
+    const goLabel = () => { const c = cands[sel], le = g.run.le;
+      return g.lastChance(c, cands) ? `▶ Last chance: give all <span class="flame"></span> ${le}` : le < c.cost ? '✕ Too dear' : '▶ Go'; };
     this.act('selc', (i) => { if (+i !== sel) { select(+i); } });
     this.act('consult', (arg) => {
       const [ci, id] = arg.split(':');
@@ -529,7 +533,7 @@ export class UI {
         </div>
         <div class="cards">${cardsHtml}</div>
         <div class="advisors-strip frame" ${g.isOpen("advisors") ? "" : "style=\"display:none\""}><div class="adv-label plaque">Advisors</div>${advStrip}</div>
-        <div class="keyhints"><span><button class="btn" data-act="backChart">← World</button></span><span><button class="btn green big ${g.run.tutorial ? "nudge" : ""}" data-act="possess">▶ Go <span class="pn" style="display:none">${esc(cands[sel].title)}</span></button></span></div>
+        <div class="keyhints"><span><button class="btn" data-act="backChart">← World</button></span><span><button class="btn green big ${g.run.tutorial ? "nudge" : ""}" data-act="possess"><span class="gl">${goLabel()}</span> <span class="pn" style="display:none">${esc(cands[sel].title)}</span></button></span></div>
       </div>`;
     };
     this.refreshPlaques = () => { const p = this.root.querySelector('#v-plaques'); if (p) p.innerHTML = this.plaques(); };

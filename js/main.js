@@ -240,7 +240,7 @@ class App {
     R.camTargetX = R.camX = 0;
     this.setMusic('menu');
     this.offers = g.offerWorlds();
-    if (!g.canAffordAny(this.offers) && g.run.le < 100) return this.endRun({ win: false, cause: 'host' });
+    if (!g.canAffordAny(this.offers)) return this.endRun({ win: false, cause: 'host' }); // not even half a body's price anywhere
     this.ui.chart(this.offers);
     // (the HINTS LIE card that popped up here was removed on December 18 at the player's request)
   }
@@ -259,7 +259,12 @@ class App {
 
   possess(cand) {
     const g = this.game;
-    if (!g.possess(cand)) { this.ui.toast('Not enough life essence to possess this body'); SFX.deny(); return; }
+    const last = g.lastChance(cand, this.cands), le0 = g.run.le;
+    if (!g.possess(cand, this.cands)) {
+      const half = (this.cands || []).some(c => g.run.le >= Math.ceil(c.cost * 0.5));
+      this.ui.toast(half ? 'Not enough life essence. Pick a body you can at least half pay for.' : 'Not even half the price of any body here. Try another world.', 3200); SFX.deny(); return;
+    }
+    if (last) setTimeout(() => this.ui.toast(`Last chance: the worm gave all ${le0} essence for ${cand.title}`, 4000), 400);
     this.state = 'possess';
     this.ui.missions = null;
     // cutscene: the body stands in the void, the worm burrows in, its eyes turn green
