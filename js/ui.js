@@ -579,7 +579,7 @@ export class UI {
     };
     // the 3D hamlet (scenes.js buildTown3D): the places are where its buildings fall on screen, back ones first
     const T3 = SCENE.kind === 'town3d' ? townRects() : null;
-    const SPOTS = T3 ? ['worm', 'apothecary', 'weaponsmith', 'armourer', 'ledger', 'missions', 'leave'].filter(id => T3[id] && !g.constructor.HIDDEN?.has(id)).map(id => ({ id, ...T3[id], name: TXT[id][0], verb: TXT[id][1] }))
+    const SPOTS = T3 ? ['worm', 'apothecary', 'weaponsmith', 'armourer', 'missions', 'leave'].filter(id => T3[id] && !g.constructor.HIDDEN?.has(id)).map(id => ({ id, ...T3[id], name: TXT[id][0], verb: TXT[id][1] }))
       : Object.entries(LAY.spots).filter(([id]) => TXT[id] && !g.constructor.HIDDEN?.has(id)).map(([id, p]) => ({ id, l: p.rect[0], t: p.rect[1], w: p.rect[2], h: p.rect[3], lx: p.label[0], ly: p.label[1], name: TXT[id][0], verb: TXT[id][1] }));
     const TW = T3?.tower ? { rect: [T3.tower.l, T3.tower.t, T3.tower.w, T3.tower.h], label: [T3.tower.lx, T3.tower.ly], drawn: false } : LAY.tower || DEFAULT_TOWN.tower;
     const crop = (s) => T3 ? '' : `background-image:url('${art}');background-size:${10000 / s.w}% ${10000 / s.h}%;background-position:${s.l / (100 - s.w || 1) * 100}% ${s.t / (100 - s.h || 1) * 100}%`;
@@ -682,6 +682,9 @@ export class UI {
   relayoutTown3D() {
     if (!this.root.querySelector('.hamlet.h3d')) return;
     const T = townRects(), pct = (v) => v.toFixed(2) + '%';
+    const sig = Object.values(T).map(r => `${r.l.toFixed(1)},${r.t.toFixed(1)},${r.lx.toFixed(1)},${r.ly.toFixed(1)}`).join('|');
+    if (sig === this._townSig && this.root.querySelector('.hamlet.h3d')?.dataset.laid) return; // nothing moved
+    this._townSig = sig; const H = this.root.querySelector('.hamlet.h3d'); if (H) H.dataset.laid = '1';
     for (const [id, r] of Object.entries(T)) {
       const box = id === 'tower' ? this.root.querySelector('.tower-spot') : this.root.querySelector(`.hspot[data-arg="${id}"], .hshut[data-id="${id}"]`);
       const lab = id === 'tower' ? this.root.querySelector('.tower-label') : document.getElementById('hl-' + id);
@@ -690,17 +693,18 @@ export class UI {
       const s = this.town3dSpots?.find(x => x.id === id); if (s) Object.assign(s, r);
     }
     this.placeNudge?.();
+    this.fitLabels?.();
   }
   // town labels sit on the painting, whose edges are cropped on narrow screens: slide any label back inside
   fitLabels() {
-    const m = 10, vw = innerWidth;
+    // measured from layout (offsetLeft/offsetWidth), never from the screen box: while the town zooms in, the screen box is
+    // scaled, and every label looked off-screen and was pushed toward the middle (December 18 playtest)
+    const m = 10;
     document.querySelectorAll('.hlabel').forEach(el => {
-      el.style.transition = 'none'; el.style.setProperty('--dx', '0px'); // measure the resting place, not a transition frame
-      const r = el.getBoundingClientRect(); let dx = 0;
-      if (r.left < m) dx = m - r.left; else if (r.right > vw - m) dx = vw - m - r.right;
-      const s = r.width / (el.offsetWidth || r.width) || 1; // the UI is zoomed: convert screen px to the label's own px
-      el.style.setProperty('--dx', (dx / s).toFixed(1) + 'px');
-      void el.offsetWidth; el.style.transition = '';
+      const W = el.offsetParent?.clientWidth || innerWidth, w = el.offsetWidth;
+      const left = el.offsetLeft - w / 2; let dx = 0; // the label is centred on its anchor
+      if (left < m) dx = m - left; else if (left + w > W - m) dx = W - m - (left + w);
+      el.style.setProperty('--dx', dx.toFixed(1) + 'px');
     });
   }
   openTab(t) {

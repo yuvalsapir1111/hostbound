@@ -379,6 +379,10 @@ class App {
   rebuildHost() { if (this.state === 'town') this.ui.refreshTown(); }
   updateTown(dt) {
     const g = this.game;
+    // the labels follow the 3D buildings on screen every few frames: worked out once, they were placed for a camera that
+    // had not settled yet and sat over the wrong buildings (December 18 playtest)
+    if ((this.labelT = (this.labelT || 0) - dt) <= 0) { this.labelT = 0.1; this.ui.relayoutTown3D?.(); }
+    if (!g.host) return;
     g.host.realTime += dt; // the body wears out in town too
     this.refreshT = (this.refreshT || 0) + dt;
     if (this.refreshT > 0.5) { this.refreshT = 0; this.ui.refreshTown(); }

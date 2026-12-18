@@ -651,7 +651,7 @@ export function buildVoid(palette) {
 
 // ---------- The hamlet in 3D (the town painting, assets/town/hamlet3.jpg, built as a scene) ----------
 // Left to right as painted: the Black Well, the Mission Board, the Apothecary, the Cathedral with the Lord's eye
-// over it, the Weaponsmith's forge, the Armourer's stall, the Scriptorium tower; the chained Tower on its crag behind.
+// over it, the Weaponsmith's forge, the Armourer's stall; the chained Tower on its crag behind.
 // Returns { places: id -> { g: group, box: [min, max] world box for clicking, glow: sprite } }.
 const TOWN_PAL = { fog: 0x16231f, skyTop: 0x0b1513, skyBot: 0x2a4a40, accent: 0x8cff9c, ground: 0x3a3226, stone: 0x5d615c };
 function triPrism(w, h, d) { // a gable roof: a triangle w wide, h high, run d deep along z
@@ -871,25 +871,7 @@ export function buildTown3D(world) {
     put(g, G.cyl8, steel, 3.1, 3.2, 2.36, 0.5, 0.6, 0.12);
     lantern(11.2 + 1.6, 3.7, -3.2 + 1.9, false).scale.setScalar(0.6);
   }
-  // ---- the Scriptorium (ledger): a round tower, green windows, books under its arch ----
-  {
-    const g = place('ledger', 17.2, -4.5, [[-2.8, 0, -2.6], [2.8, 18, 3.6]], [0.5, 13, 2.6]);
-    put(g, new THREE.CylinderGeometry(2.2, 2.4, 12, 18), stone, 0, 6, 0);
-    put(g, new THREE.CylinderGeometry(2.6, 2.6, 0.5, 18), stoneLt, 0, 12.1, 0);
-    put(g, new THREE.ConeGeometry(2.9, 6.2, 18), shingle, 0, 15.4, 0);
-    box(g, iron, 0, 18.4, 0, 0.12, 1.2, 0.12);
-    for (const [a, y] of [[0.2, 9.6], [-0.5, 9.6], [0.9, 6]]) win(g, Math.sin(a) * 2.28, y, Math.cos(a) * 2.28, 0.55, 1.4, greenWin, a);
-    banner(17.2 + 1.3, 8.3, -4.5 + 2.1, 0.9, 3.2, '#7a1c1c', 'cross');
-    // the arch, books, a lectern with the open ledger
-    box(g, stoneLt, 0, 0, 2.6, 3.4, 4.4, 0.6);
-    const ar = put(g, new THREE.CircleGeometry(1.3, 14), black, 0, 2.1, 2.92, 1, 1.4, 1, 0, false); ar.renderOrder = 1;
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) box(g, toon([0x6a1a1a, 0x2a3a5a, 0x4a3a1a, 0x2a4a2a][(i + r) % 4]), -0.75 + i * 0.3, 0.6 + r * 0.75, 2.94, 0.22, 0.55 + (i % 3) * 0.06, 0.06);
-    box(g, woodDk, 1.6, 0, 3.6, 0.3, 1.3, 0.3);
-    const bk = box(g, parch, 1.6, 1.3, 3.6, 0.9, 0.08, 0.6); bk.rotation.x = -0.4;
-    // a house leaning on it to the right
-    box(g, plaster, 3.6, 0, -0.5, 3, 6, 4.2); roof(g, shingle, 3.6, 6, -0.5, 3.4, 2.2, 4.6).rotation.y = Math.PI / 2;
-    win(g, 3.0, 3.4, 1.62, 0.6, 1.0, new THREE.MeshBasicMaterial({ color: 0xd8c070 }));
-  }
+  // (the Scriptorium tower that stood at the right end was removed on December 18: the Goal button does its job)
   // loose stones and barrels about the square
   const rk = grungeMat(p.stone, 0.6, 0.3);
   for (let i = 0; i < 18; i++) { const r = put(W, G.rock, rk, (rng() - 0.5) * 38, 0.1, 5 + rng() * 9, 0.4 + rng() * 0.6, 0.25 + rng() * 0.3, 0.4 + rng() * 0.5); r.rotation.y = rng() * 6; }

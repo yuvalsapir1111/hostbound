@@ -187,13 +187,13 @@ mission. The Tonic cures plague for good.
 - **The Weaponsmith** (the forge, left half of the smithy) sells weapons. It opens after mission 3, one mission after the Armourer (December 18: armour comes first, so the first host is not sent out bare).
 - **The Armourer** (the right half of the smithy) sells all armour, with tabs: Helmets, Pauldrons, Chestplates, Leggings, Footwear.
   It opens after mission 3.
-- **The Apothecary** (the shop under the Scriptorium tower) sells potions. It opens after mission 5.
+- **The Apothecary** (the stall left of the Cathedral) sells potions. It opens after mission 5.
 Each one shows a picture card the first time it opens on the first run.
 
 **The town in 3D (December 16)** - The hamlet is now a 3D scene built from the town painting (`buildTown3D` in
 `js/scenes.js`), with the same places in the same order: the Black Well, the Mission Board, the Apothecary, the
-Cathedral under the Lord's eye, the Weaponsmith's forge, the Armourer's stall (a sculpted Templar on display), the
-Scriptorium, and the chained Tower on its crag. You click the buildings themselves; their places and labels are worked
+Cathedral under the Lord's eye, the Weaponsmith's forge, the Armourer's stall (a sculpted Templar on display), and
+the chained Tower (the Scriptorium was removed on December 18) on its crag. You click the buildings themselves; their places and labels are worked
 out from where each building falls on screen, and a hovered building glows. The painting below is the classic look
 (`?look=classic`).
 
@@ -621,6 +621,10 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
   Brother, and two Great Ones (the Choir Colossus and the Bell Abbot) with 30 health, so the caster's blows kill them
   at once. They show no banner or boss bar, give no XP and don't count as bosses slain. Bug-men met in the ambush
   still get their NEW FOE moment in a real fight later.
+- **Town labels in the wrong places:** they were pushed toward the middle of the screen, because their fit-to-screen
+  step measured them while the town was still zooming in (`fitLabels` now uses layout sizes), and they were placed only
+  once, before the camera settled (they now follow the buildings, `relayoutTown3D` from `updateTown`).
+- **The Scriptorium is gone** from the 3D town; the Goal button in the bottom bar opens the same goal page.
 
 ## Implementation gaps
 
