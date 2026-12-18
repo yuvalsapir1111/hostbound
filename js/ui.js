@@ -169,7 +169,8 @@ export class UI {
       <div class="kv">
         <div class="k">The gamble</div><div>Pick a world by its whispers, then a body by its omen. You only see faint truths.</div>
         <div class="k">Life essence</div><div>Your only currency. Possessing costs essence, riding a host costs essence every year, and you can wager essence on missions. At zero, you are dragged to eternal torment.</div>
-        <div class="k">Missions</div><div>Your host fights on its own. You fight with your mind: the mouse is telekinesis. Win, and the Lord's satisfaction grows, multiplied by your wager.</div>
+        <div class="k">Missions</div><div>Your host fights on its own. You fight with your mind: the mouse is telekinesis. Win, and the Lord's favour grows.</div>
+        <div class="k">Contracts</div><div>Optional bets on the Mission Board. Pay a card's stake, then win the way it asks (for example "Slam 3 foes to death"): you get the stake back with profit, and more favour. Fail, and the stake is lost.</div>
         <div class="k">Aging</div><div>Every mission costs years. Hosts grow, peak and decline, then die of age. No host lasts more than about 15 minutes of play. Leave a host in town, at the Black Well, for a partial refund.</div>
         <div class="k">The Decree</div><div>Reach the Lord's satisfaction thresholds to unlock Decree missions. Fulfil all three before year 250.</div>
         <div class="k">Growth</div><div>Gear from the Weaponsmith and Armourer dies with the host; the Apothecary's draughts last one mission. Worm XP buys spell tiers and passives that last the whole run. Finished runs unlock new parasites.</div>
@@ -782,7 +783,7 @@ export class UI {
         <div class="posters ${g.needsCoach('tier') && ms.length > 1 ? 'coach' : ''}" data-tag="Pick one">${posters}</div>
         ${advice() ? `<div class="ready-advice">${advice()}</div>` : ''}
         <div class="wager frame ${g.needsCoach('wager') && wagerOpen ? 'coach' : ''}" data-tag="Bet on how you win">
-          ${wagerOpen ? `<div><div class="wt"><span class="ic">${GLYPH.stake}</span>The Lord's contracts <small>Bet on how you win. Break it, lose the stake.</small></div><div class="contracts">${contracts()}</div></div>` : '<div class="wt"></div>'}
+          ${wagerOpen ? `<div><div class="wt"><span class="ic">${GLYPH.stake}</span>The Lord's contracts <small>Bet on how you win. Break it, lose the stake.</small><button class="cc-help" data-act="contractHelp" data-tip="What are contracts?">?</button></div><div class="contracts">${contracts()}</div></div>` : '<div class="wt"></div>'}
           <button class="btn red big go-btn ${g.run.tutorial ? "nudge" : ""}" data-act="embark">⚔ Fight</button>
         </div>`);
     };
@@ -790,7 +791,33 @@ export class UI {
     this.act('msel', (i) => { g.touch('tier'); this.over.querySelector('.posters')?.classList.remove('coach'); if (+i === sel) return; sel = +i; this.over.querySelectorAll('.poster').forEach((p, k) => p.classList.toggle('sel', k === sel)); pick = -1; refreshContracts(); });
     this.act('embark', () => { this.over.innerHTML = ''; this.app.embark(ms[sel], offers[sel]?.[pick] || null); });
     this.act('tower', () => { this.over.innerHTML = ''; this.app.startTower(); });
+    const example = () => offers[sel]?.find(c => c.kind !== 'elite') || offers.flat().find(c => c.kind !== 'elite') || offers.flat()[0];
+    this.act('contractHelp', () => this.explainContracts(example()));
     draw();
+    // the first time contracts are on the board, explain them in words, with a real card from the board as the example
+    const seen = g.meta.seenTips = g.meta.seenTips || {};
+    if (wagerOpen && !seen.contractHow) { seen.contractHow = true; g.saveMeta(); setTimeout(() => this.explainContracts(example()), 350); }
+  }
+  // The Lord's contracts, explained (December 18 playtest: "not explained at all"). c: a contract card to use as the example.
+  explainContracts(c) {
+    document.querySelector('.contract-how')?.remove();
+    const F = `<span class="flame"></span>`;
+    const ex = c && c.kind !== 'elite' ? c : null;
+    const el = document.createElement('div'); el.className = 'tut-skip-ask contract-how';
+    el.innerHTML = `<div class="tsa frame">
+      <div class="tsa-t">The Lord's contracts</div>
+      <div class="ch-sub">An optional bet on <b>how</b> you win the mission.</div>
+      <div class="ch-steps">
+        <div class="ch-step"><i>1</i><div>Pick a card under the missions. It asks for one thing in the fight${ex ? `, for example <b>"${esc(ex.text)}"</b>` : ''}.</div></div>
+        <div class="ch-step"><i>2</i><div>You pay its <b>stake</b> now${ex ? `: ${F} ${ex.stake}` : ''}.</div></div>
+        <div class="ch-step good"><i>3</i><div><b>Do it</b> and win: the stake comes back with profit${ex ? ` (${F} ${ex.stake + ex.profit})` : ''}, and the mission's favour is multiplied${ex ? ` (×${ex.fav})` : ''}.</div></div>
+        <div class="ch-step bad"><i>✕</i><div><b>Don't do it</b>, or lose the fight: the stake is gone. Winning still pays the mission's own reward.</div></div>
+      </div>
+      <div class="ch-note"><b>No contract</b> is always free: just win the fight. <b>Elite</b> cards are different: they add one big red-eyed foe to the last wave. Kill it to be paid.</div>
+      <div class="tc-btns"><button class="btn green" data-k="y">Got it</button></div></div>`;
+    document.body.appendChild(el);
+    SFX.lord?.();
+    el.addEventListener('click', (e) => { if (e.target.closest('button') || e.target === el) el.remove(); });
   }
 
   // The market: three swords-and-sandals sellers (weapons, armour, potions). An armourer keeps a tab per body part;

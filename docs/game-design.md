@@ -625,6 +625,11 @@ body price can be paid, the run is lost at the world choice (`Game.canAffordAny`
   step measured them while the town was still zooming in (`fitLabels` now uses layout sizes), and they were placed only
   once, before the camera settled (they now follow the buildings, `relayoutTown3D` from `updateTown`).
 - **The Scriptorium is gone** from the 3D town; the Goal button in the bottom bar opens the same goal page.
+- **Contracts explained:** the first time contracts are on the Mission Board, a box explains them in words, using a
+  real card on the board as the example: pick a card, pay its stake now, do what it asks and win to get the stake back
+  with profit and more favour, fail and the stake is gone (the mission still pays if won); No contract is free; Elite
+  cards add one big foe instead (`explainContracts` in `js/ui.js`, `meta.seenTips.contractHow`). A "?" next to "The
+  Lord's contracts" reopens it any time, and How to Play has a Contracts line.
 
 ## Implementation gaps
 

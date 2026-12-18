@@ -1282,3 +1282,16 @@ body.menu-fight #fs-btn, #boot:not(.gone) ~ #fs-btn { opacity: 0.4; }
 .po-fav.told .pf-next { opacity: 1; transform: none; }
 .po-fav.full.told .pf-next { color: #1d5a2c; font-size: 18px; }
 .po-fav.full.told .pf-bar { box-shadow: 0 0 18px rgba(157, 255, 176, 0.9); }
+/* the Lord's contracts, explained (December 18) */
+.wt .cc-help { margin-left: 10px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold); background: rgba(0, 0, 0, 0.5); color: var(--gold2); font-family: var(--f-head); font-size: 14px; cursor: pointer; vertical-align: middle; }
+.wt .cc-help:hover { background: rgba(201, 162, 74, 0.25); }
+.contract-how .tsa { max-width: 620px; text-align: left; }
+.contract-how .tsa-t { text-align: center; }
+.contract-how .ch-sub { text-align: center; color: var(--bone2); margin: 4px 0 14px; font-size: 17px; }
+.contract-how .ch-steps { display: flex; flex-direction: column; gap: 10px; }
+.contract-how .ch-step { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.35; }
+.contract-how .ch-step i { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--gold); display: flex; align-items: center; justify-content: center; font-style: normal; font-family: var(--f-head); color: var(--gold2); }
+.contract-how .ch-step.good i { border-color: var(--glow); color: var(--glow); }
+.contract-how .ch-step.bad i { border-color: #c43a3a; color: #ff7a6a; }
+.contract-how .ch-note { margin-top: 14px; font-size: 14px; color: var(--bone2); font-style: italic; }
+.contract-how .tc-btns { justify-content: center; }
