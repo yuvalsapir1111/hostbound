@@ -99,6 +99,7 @@ export class Game {
   // Learning curve gates.
   gate(what) {
     const r = this.run;
+    if (what === 'lies') return false; // December 18: the advisors who told the truth are gone, so whispers never lie now
     if (!r.tutorial) return true;
     const m = r.missionsDone;
     switch (what) {
@@ -120,7 +121,7 @@ export class Game {
   offerWorlds() {
     const worlds = shuffle(WORLDS).slice(0, 3);
     const accBase = clamp(TUNE.whisperAccuracy + (this.run.passives.deepScry || 0) * 0.1, 0, 1);
-    const truthful = this.parasiteMods().trueWhispers || !this.gate('lies');
+    const truthful = !this.gate('lies');
     return worlds.map(w => {
       const attrs = shuffle(w.attrs).slice(0, 2);
       const whispers = attrs.map(a => {
@@ -175,7 +176,7 @@ export class Game {
       });
     }
     // Deep Scry reveals stats for free
-    const ds = this.run.passives.deepScry || 0;
+    const ds = (this.run.passives.deepScry || 0) + (this.parasiteMods().reveal || 0); // Deep Scry ranks, plus the Eye Swarm's sight
     for (const h of out) { const ks = shuffle(STAT_KEYS).slice(0, ds); for (const k of ks) h.revealed[k] = true; }
     return out;
   }

@@ -598,7 +598,10 @@ chasing a foe it could not reach. Now a foe the host chases for 2.5 seconds with
 and pulled back inside the field, a body let go mid-air always falls, and the host's walk stays inside the field.
 
 **HINTS LIE card removed** (December 18, player's request): the card that popped up on the body choice after
-mission 6 is gone. Hints still start lying from mission 6 (`Game.gate('lies')`); only the warning card is removed.
+mission 6 is gone, and so are the lies themselves: with the advisors removed there is no way to learn the truth, so
+whispers are always true now (`Game.gate('lies')` returns false; the Some whispers lie legend is hidden with it).
+The Eye Swarm parasite, whose perk was true whispers, now sees two hidden stats of every body instead, and Deep Scry
+only reveals stats.
 
 ## Implementation gaps
 

@@ -320,7 +320,7 @@ export const SKILL_TREE = {
 export const PASSIVES = {
   focusWell: { name: 'Quick Mind', max: 3, cost: [40, 120, 240], desc: '-12% spell cooldowns per rank.' },
   thrift:    { name: 'Thrift of Rot', max: 3, cost: [50, 150, 300], desc: '-15% upkeep per rank.' },
-  deepScry:  { name: 'Deep Scry', max: 3, cost: [40, 120, 240], desc: '+10% whisper accuracy and one stat revealed per rank.' },
+  deepScry:  { name: 'Deep Scry', max: 3, cost: [40, 120, 240], desc: 'One stat of every body revealed per rank.' },
   embalm:    { name: 'Embalm', max: 3, cost: [60, 180, 360], desc: 'Hosts age 10% slower per rank.' },
   cocoon:    { name: 'Cocoon', max: 2, cost: [70, 210], desc: 'Press C to save a dying host once per mission (costs LE). Rank 2 halves the cost.' },
   fleshward: { name: 'Fleshward', max: 3, cost: [50, 150, 300], desc: 'Hosts gain +10% health per rank.' },
@@ -374,8 +374,8 @@ export const PARASITES = {
     unlock: 'Earn 400 LE from wagers in one run.', mods: { killHeal: 4, killLE: 2, vortexDmg: 1.25 },
   },
   eyeSwarm: {
-    name: 'Eye Swarm', where: 'Behind the eyes', style: 'Whispers are always true. Host health -20%.',
-    unlock: 'Wear 8 hosts in one run.', mods: { trueWhispers: true, advisorCost: 0.5, hostHp: 0.8 },
+    name: 'Eye Swarm', where: 'Behind the eyes', style: 'Sees two hidden stats of every body. Host health -20%.',
+    unlock: 'Wear 8 hosts in one run.', mods: { reveal: 2, hostHp: 0.8 }, // December 18: whispers never lie now, so the swarm sees stats instead
   },
 };
 export const PARASITE_ORDER = ['vermis', 'heartwyrm', 'graftedHand', 'crown', 'spineLeech', 'gutMother', 'eyeSwarm'];
