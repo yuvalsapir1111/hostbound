@@ -14,6 +14,7 @@
  "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "./js/app-shared.js": "./js/app-shared.js?v=88a4963a5f",
   "./js/art/art.js": "./js/art/art.js?v=65290c8c93",
   "./js/art/gearlook.js": "./js/art/gearlook.js?v=315a7adb12",
   "./js/art/hostart.js": "./js/art/hostart.js?v=d58a5f284f",
@@ -37,7 +38,7 @@
   "./js/engine/textures.js": "./js/engine/textures.js?v=b56cc49d06",
   "./js/game/data.js": "./js/game/data.js?v=c74d5bd525",
   "./js/game/game.js": "./js/game/game.js?v=43ba35dce0",
-  "./js/main.js": "./js/main.js?v=5290bd89b8",
+  "./js/main.js": "./js/main.js?v=898ff6689f",
   "./js/sculpt/cast2.js": "./js/sculpt/cast2.js?v=1f456bf624",
   "./js/sculpt/dress25.js": "./js/sculpt/dress25.js?v=81b24604b9",
   "./js/sculpt/flag.js": "./js/sculpt/flag.js?v=c8421a85d6",
@@ -47,6 +48,8 @@
   "./js/sculpt/pack.js": "./js/sculpt/pack.js?v=cdadf94515",
   "./js/sculpt/post.js": "./js/sculpt/post.js?v=8d60ace0d4",
   "./js/sculpt/sdf.js": "./js/sculpt/sdf.js?v=c9b5e4a534",
+  "./js/tutorial/firstfight.js": "./js/tutorial/firstfight.js?v=2c51b27f61",
+  "./js/tutorial/practice.js": "./js/tutorial/practice.js?v=024be1ca9f",
   "./js/tutorial/rescue.js": "./js/tutorial/rescue.js?v=9f81e81d6f",
   "./js/tutorial/teach.js": "./js/tutorial/teach.js?v=fa13181177",
   "./js/ui/chart.js": "./js/ui/chart.js?v=1383d0e25c",
@@ -129,6 +132,6 @@
   var cyc = setInterval(function () { var b = document.getElementById('boot'); if (!b || b.classList.contains('gone')) return clearInterval(cyc); var s = b.querySelector('.boot-sub'); if (!s || s.style.cssText) return clearInterval(cyc); li = (li + 1) % LINES.length; s.style.opacity = 0; setTimeout(function () { s.textContent = LINES[li]; s.style.opacity = ''; }, 300); }, 2200);
 })();
 </script>
-<script type="module" src="js/main.js?v=5290bd89b8"></script>
+<script type="module" src="js/main.js?v=898ff6689f"></script>
 </body>
 </html>
