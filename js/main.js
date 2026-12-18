@@ -591,6 +591,7 @@ class App {
       if (e.repeat && this.keys[k]) return;
       this.keys[k] = true;
       this.wakeAudio();
+      if (k === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey && !this.game.devAllSpells) { this.ui.toggleFullscreen(); return; }
       if (this.state === 'battle' && this.battle && !this.intro) this.battle.key(k, true);
       else if (this.state === 'town') {
         if (k === 'escape' && this.ui.panelOpen) this.ui.actions.closeOver?.();

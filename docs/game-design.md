@@ -38,6 +38,10 @@ Young players are in the target audience: the tutorial has been tuned from child
 (commits `74e6d99`, `cfeecad`). A player should feel that they *command* their spells, and
 that they can repeat a gesture on purpose rather than land it once by luck.
 
+**Full screen** (December 18): a small button in the top-right corner of every screen, the F key, and a
+"Full screen" toggle in Settings all switch it (`toggleFullscreen` / `initFullscreen` in `js/ui.js`). The HUD's
+top-right parts sit 60px in from the edge to leave the button room; a click on it never starts a cast.
+
 ## Mechanics and progression
 
 ### Learning a spell

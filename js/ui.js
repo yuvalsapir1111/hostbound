@@ -31,6 +31,7 @@ export class UI {
     this.trails = [];
     this.resizeTrail();
     window.addEventListener('resize', () => { this.resizeTrail(); this.relayoutTown3D(); this.fitLabels(); });
+    this.initFullscreen();
     // one shared hover tip for anything with data-tip, kept inside the screen
     const tip = document.createElement('div'); tip.id = 'tipbox'; document.body.appendChild(tip); let tipEl = null;
     setInterval(() => { if (tipEl && !tipEl.isConnected) { tipEl = null; tip.classList.remove('on'); } }, 250); // the screen changed under the tip
@@ -115,21 +116,46 @@ export class UI {
       </div>`;
   }
 
+  // ---------- full screen: a corner button on every screen, the F key, and a line in Settings ----------
+  fsSupported() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); }
+  isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  toggleFullscreen() {
+    const d = document.documentElement;
+    try {
+      const done = () => setTimeout(() => this.fsSync?.(), 50);
+      if (this.isFullscreen()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); p?.then ? p.then(done, done) : done(); }
+      else { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' }); p?.then ? p.then(done, () => { done(); this.toast('Full screen is not allowed here', 2500); }) : done(); }
+    } catch (e) { this.toast('Full screen is not allowed here', 2500); }
+  }
+  initFullscreen() {
+    if (!this.fsSupported()) return;
+    const ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+    const OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+    const b = document.createElement('button'); b.id = 'fs-btn'; b.type = 'button';
+    const sync = () => { const on = this.isFullscreen(); b.innerHTML = on ? OFF : ON; b.dataset.tip = on ? 'Leave full screen (F)' : 'Full screen (F)'; document.body.classList.toggle('is-fs', on); const c = $('#s-fs'); if (c) c.checked = on; };
+    b.addEventListener('pointerdown', (e) => e.stopPropagation()); // never a grab or a stroke in a fight
+    b.addEventListener('click', (e) => { e.stopPropagation(); SFX.click?.(); this.toggleFullscreen(); b.blur(); });
+    this.fsSync = sync;
+    document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync); window.addEventListener('resize', sync);
+    document.body.appendChild(b); sync();
+  }
   settings() {
     this.act('closeOver', () => this.over.innerHTML = '');
     this.over.innerHTML = `<div class="panel-wrap"><div class="panel frame" style="width:520px">
       <button class="btn close" data-act="closeOver">✕</button>
-      <h2>Settings</h2><div class="sub">Sound and gore</div>
+      <h2>Settings</h2><div class="sub">Sound, screen and gore</div>
       <div class="kv" style="grid-template-columns:160px 1fr">
         <div class="k">Master volume</div><input type="range" min="0" max="1" step="0.05" value="${AUDIO.volume}" id="s-vol">
         <div class="k">Music</div><input type="range" min="0" max="1" step="0.05" value="${AUDIO.music}" id="s-mus">
         <div class="k">Effects</div><input type="range" min="0" max="1" step="0.05" value="${AUDIO.sfx}" id="s-sfx">
+        ${this.fsSupported() ? `<div class="k">Full screen</div><label class="fs-row"><input type="checkbox" id="s-fs" ${this.isFullscreen() ? 'checked' : ''}> <span>F key or the corner button</span></label>` : ''}
         <div class="k">Gore</div><select id="s-gore" class="btn" style="padding:6px"><option value="1">Full</option><option value="0.4">Reduced</option><option value="0">Off</option></select>
       </div>
       <p style="color:var(--dim);font-style:italic;margin-top:18px">PARAXITICAL contains explicit dismemberment. Recommended for ages 18 and over.</p>
     </div></div>`;
     const bind = (id, k) => $('#' + id).addEventListener('input', (e) => { AUDIO[k] = +e.target.value; setVolumes(); });
     bind('s-vol', 'volume'); bind('s-mus', 'music'); bind('s-sfx', 'sfx');
+    $('#s-fs')?.addEventListener('change', (e) => { if (e.target.checked !== this.isFullscreen()) this.toggleFullscreen(); });
     const gs = $('#s-gore'); gs.value = TUNE.gore >= 1 ? '1' : TUNE.gore > 0 ? '0.4' : '0';
     gs.addEventListener('change', (e) => { TUNE.gore = +e.target.value; });
   }
