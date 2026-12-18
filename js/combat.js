@@ -399,7 +399,10 @@ export class Battle {
       if (h.pull.t <= 0) h.pull = null;
       return;
     }
-    const foes = this.enemies.filter(e => !e.dead && !(e.ally > 0) && !e.grabbed && !(e.entering > 0.3));
+    // a foe the host has chased for seconds without closing in is out of its reach (thrown past the wall, left hanging
+    // after a grab...): skip it for a while, so the host never walks on the spot at the edge of the field
+    const now = this.t;
+    const foes = this.enemies.filter(e => !e.dead && !(e.ally > 0) && !e.grabbed && !(e.entering > 0.3) && !(e.skipUntil > now));
     let target = null, best = 1e9;
     for (const e of foes) {
       const d = Math.abs(e.pos.x - h.pos.x) + Math.abs(e.pos.z - h.pos.z) * 0.5 + (e.airborne ? 6 : 0) + (e.def?.flying && e.pos.y > 2.4 ? 8 : 0);
@@ -439,13 +442,23 @@ export class Battle {
     const reach = h.range * (this.hostData.traits.includes('longArm') ? 1.35 : 1) + (target.weight === 'colossal' ? target.scale * 0.45 : 0);
     if (target.def?.flying && target.pos.y > 2.4) { h.mode = (this.grab || this.hostCast > 0) ? 'grip' : 'idle'; return; } // out of reach: wait for it to swoop, or pull it down
     if (Math.abs(dx) > reach) {
-      h.pos.x += h.facing * h.speed * dt;
+      const C = h.chase && h.chase.e === target ? h.chase : (h.chase = { e: target, best: Math.abs(dx), t: 0 });
+      if (Math.abs(dx) < C.best - 0.3) { C.best = Math.abs(dx); C.t = 0; } else if ((C.t += dt) > 2.5) { target.skipUntil = now + 4; h.chase = null; this.unstick(target); }
+      h.pos.x = clamp(h.pos.x + h.facing * h.speed * dt, -ARENA + 0.5, ARENA - 0.5);
       h.pos.z += clamp(target.pos.z - h.pos.z, -1, 1) * dt * 1.5;
       h.mode = 'walk';
     } else if (h.attackCd <= 0) {
       h.attackT = 0; h.hitDone = false;
       SFX.swing();
     } else h.mode = (this.grab || this.hostCast > 0) ? 'grip' : 'idle';
+  }
+
+  // a living foe out of place: pull it back inside the field and let it fall to the ground
+  unstick(e) {
+    if (e.dead || e.grabbed) return;
+    e.pos.x = clamp(e.pos.x, -ARENA + 1, ARENA - 1);
+    e.pos.z = clamp(e.pos.z, -2, 2);
+    if (!e.def?.flying && e.pos.y > 0.05 && !e.airborne) { e.airborne = true; e.vel.set(0, 0, 0); }
   }
 
   hostStrike() {
@@ -505,6 +518,7 @@ export class Battle {
     }
     if (e.grabbed) { e.mode = 'flail'; return; }
     if (e.airborne) { this.updateAirborne(e, dt); return; }
+    if (!e.def?.flying && e.pos.y > 0.05) { e.airborne = true; e.vel.set(0, 0, 0); return; } // never left hanging in the air
     if (e.def?.flying && (e.down > 0 || e.getup > 0 || e.stun > 0) && e.pos.y > 0) e.pos.y = Math.max(0, e.pos.y - 6 * dt); // stunned wings: it drops
     if (e.down > 0) { e.down -= dt; e.mode = 'down'; e.fall = Math.min(1, e.fall + dt * 6); if (e.down <= 0) { e.getup = 0.45; } return; }
     if (e.getup > 0) { e.getup -= dt; e.fall = Math.max(0, e.fall - dt * 3); e.mode = 'stun'; return; }
@@ -1219,6 +1233,7 @@ export class Battle {
     const i = g.actors.indexOf(a);
     if (i >= 0) { g.actors.splice(i, 1); g.offsets.splice(i, 1); }
     a.grabbed = false;
+    if (a.pos.y > 0.05 && !a.gone) { a.airborne = true; a.vel.set(0, 0, 0); } // let go mid-air: it falls, never hangs there
     if (!g.actors.length) { for (const t of g.tendrils) t.dispose(); this.grab = null; this.startCd('grasp'); this.dropRocks(V()); this.pointer.mode = 'none'; }
   }
 

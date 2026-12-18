@@ -745,7 +745,8 @@ export class UI {
     const advice = () => {
       const lv = ms.map((m, i) => ({ m, l: ready(i).level }));
       const dec = lv.find(x => x.m.decree), hard = lv.find(x => x.m.tier === 'hard');
-      if (dec) return dec.l === 'deadly' ? `<b>Not ready for the Great One.</b> Buy better gear and learn spells, then come back.` : `<b>You may be ready for the Great One.</b>`;
+      if (dec) return dec.l === 'deadly' ? `<b>Not ready for the Great One.</b> Buy better gear (armour first) and learn spells, then come back.`
+        : dec.l === 'fight' ? `<b>The Great One would be a close fight.</b> More armour would make it safer.` : `<b>You are ready for the Great One.</b>`;
       if (hard && hard.l !== 'deadly') return `<b>${esc(g.host.name)} is strong enough for harder work.</b> Hard jobs pay far more.`;
       if (hard) return `Hard jobs would likely kill ${esc(g.host.name)}. Grow stronger first: gear, spells.`;
       if (!g.run.tutorial && !g.hardOpen()) { const N = g.constructor.HARD_NEEDS, mw = Math.min(N.medium, g.run.mediumWins || 0), ub = Math.min(N.upgrades, g.run.upgradesBought || 0);
@@ -800,7 +801,14 @@ export class UI {
       && g.gearOf(h)[GEAR[id].slot] !== id && !(GEAR[id].slot === 'potion' && (h.potion || (GEAR[id].stats.cure && h.cured)))
       && (GEAR[id].slot === 'potion' || (GEAR[g.gearOf(h)[GEAR[id].slot]]?.cost || 0) < GEAR[id].cost))
       .sort((a, b) => GEAR[a].cost - GEAR[b].cost);
-    const rec = recs[Math.floor((recs.length - 1) / 2)] || null;
+    // December 18 playtest: a host died with no armour on. So on the first run the Armourer opens first and points at the
+    // piece that protects most for its price (Armour, then Health), and the Weaponsmith points at the cheapest blade,
+    // so some essence is left for armour.
+    const prot = (id) => { const st = GEAR[id].stats; return ((st.guard || 0) * 2 + (st.hp || 0)) / Math.max(30, GEAR[id].cost); };
+    const pr = (id) => (GEAR[id].stats.guard || 0) * 2 + (GEAR[id].stats.hp || 0);
+    const armourPick = seller !== 'armourer' ? null : recs.filter(id => pr(id) > 0 && GEAR[id].cost <= r.le * 0.6).sort((a, b) => pr(b) - pr(a) || GEAR[a].cost - GEAR[b].cost)[0]
+      || recs.filter(id => prot(id) > 0).sort((a, b) => prot(b) - prot(a))[0]; // the most protection for at most 60% of the purse
+    const rec = seller === 'weaponsmith' ? recs[0] || null : armourPick || recs[Math.floor((recs.length - 1) / 2)] || null;
     if (tut && !rec) g.touch(seller); // nothing affordable: don't keep pointing here
     if (rec) { slot = GEAR[rec].slot; sel = rec; } // first run: the shop opens on the best buy, the rest is locked
     let bought = false, picked = false;

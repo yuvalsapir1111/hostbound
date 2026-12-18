@@ -184,7 +184,7 @@ of words and up/down marks, never numbers. Buying puts the piece on at once and 
 mission. The Tonic cures plague for good.
 
 **Three sellers, not seven stalls (creator's call)** - The town has three shops (`SELLERS` in `js/data.js`):
-- **The Weaponsmith** (the forge, left half of the smithy) sells weapons. It opens after mission 2.
+- **The Weaponsmith** (the forge, left half of the smithy) sells weapons. It opens after mission 3, one mission after the Armourer (December 18: armour comes first, so the first host is not sent out bare).
 - **The Armourer** (the right half of the smithy) sells all armour, with tabs: Helmets, Pauldrons, Chestplates, Leggings, Footwear.
   It opens after mission 3.
 - **The Apothecary** (the shop under the Scriptorium tower) sells potions. It opens after mission 5.
@@ -455,8 +455,8 @@ the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard fo
 | Start | (opening) | The first fight, then the ambush, the fall and the saviour from the green beam; the Lord's words in the hamlet, the loop and goal cards. (No Grasp yard: the first fight teaches it.) |
 | 0 | Mission Board | One small, easy job. |
 | 1 | Host, Cathedral, a second poster | The payout introduces XP. |
-| 2 | Weaponsmith | WEAPONS card. The payout introduces essence. |
-| 3 | Armourer | ARMOUR and BODIES GET OLD cards. |
+| 2 | Armourer | ARMOUR card. The payout introduces essence. |
+| 3 | Weaponsmith | WEAPONS and BODIES GET OLD cards. |
 | 4 | Goal | GREEN FIRE card. The payout introduces favour. Hurl's yard if Hurl was learned. |
 | 5 | Contracts, a Hard poster | DANGER FOR YOU (the three colours) and CONTRACTS cards. Contracts offer one simple Request only until mission 7. Boons come as favour crosses each 90. |
 | 6 | Apothecary, leaving a body | POTIONS and LEAVE A BODY cards. The Ground yard, then the heavy-into-heavy yard. |
@@ -467,7 +467,9 @@ the next place to visit (`Game.TUT_OPEN`, `showNews` in `js/main.js`). A yard fo
 - A shop counts as visited only once the player buys something there, or when there is nothing they can afford.
   The arrow stays on it until then.
 - In the first run each shop marks one piece **BEST BUY**: of the pieces the player can afford that beat what
-  they wear, the one in the middle of the price range (December 17: the dearest piece as BEST BUY felt wrong in play). The shop opens on it, and a line above the cards explains it ("You have N essence...").
+  they wear, the one in the middle of the price range (December 17: the dearest piece as BEST BUY felt wrong in play).
+  From December 18 the Armourer marks the piece with the most Armour and Health that costs at most 60% of the purse, and the
+  Weaponsmith marks the cheapest better blade, so essence is left for armour. The shop opens on it, and a line above the cards explains it ("You have N essence...").
   After buying, the line says to close the shop and follow the arrow.
 - The town arrow moves as soon as a panel closes. It carries a short label: the next shop to visit, then
   "You have enough XP: learn a new gift" (Cathedral) when a gift is affordable, else "Ready. Pick your next fight."
@@ -579,6 +581,15 @@ walk behind them instead of through them.
 | The advisors are not relevant for now | The Advisor Shrine is removed from the town, the menu, the body choice and the tutorial cards (`Game.HIDDEN`). It may return later at the body choice. The Eye Swarm parasite now unlocks by wearing 8 hosts in one run. |
 | Body cards show too many stats | A card shows only the stats (and lifespan) that are above or below average; average ones are left off. A body with nothing unusual reads "An ordinary body". The advisor buttons on the cards are gone with the advisors. |
 | New town painting | In the game: `assets/town/hamlet3.jpg` with `hamlet3-layout.json`. Separate Weaponsmith and Armourer, the chained Tower on its crag, no shrine or bestiary. |
+
+**Danger rating** (`Game.readiness`): since December 18 it adds up the damage of the whole mission, because health
+carries from wave to wave (only 10% comes back between waves). It used to rate only the single worst wave, so a long
+mission (the Great One's) could say "You may be ready" for a host that then died before the boss came. The board now
+says "ready" only on green, "a close fight" on amber.
+
+**Host stuck at the edge** (December 18 playtest): after a grab the host could keep walking at the edge of the field,
+chasing a foe it could not reach. Now a foe the host chases for 2.5 seconds without closing in is skipped for 4 seconds
+and pulled back inside the field, a body let go mid-air always falls, and the host's walk stays inside the field.
 
 ## Implementation gaps
 

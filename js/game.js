@@ -307,16 +307,20 @@ export class Game {
       waves.push([{ hp: d.hp * kb * 0.8, dps: d.dmg * (0.6 + 0.4 * kb) / d.cd }]); // bosses have a weak point: count 80% of the health
     }
     if (m.elite) { const d = ENEMIES[m.elite]; const f = foe(m.elite); waves[Math.max(0, m.waves.length - 1)]?.push({ hp: f.hp * CONTRACT_KINDS.elite.hpMul, dps: f.dps * CONTRACT_KINDS.elite.dmgMul }); }
-    let worst = Infinity;
+    // health carries over between waves (Battle.nextWave heals only 10%), so add up the damage of the whole mission:
+    // the share of max health each wave takes, minus the 10% heal, at its worst point. (Before December 18 only the single
+    // worst wave counted, so a long mission could say "ready" for a host that died before the boss.)
+    let lost = 0, peak = 0;
     for (const w of waves) {
       if (!w.length) continue;
       const hp = w.reduce((a, f) => a + f.hp, 0);
       const byDps = [...w].sort((a, b) => b.dps - a.dps), engaged = Math.min(3, w.length);
-      const incoming = byDps.slice(0, engaged).reduce((a, f) => a + f.dps, 0) * e.dmgTaken * (1 - Math.min(0.5, e.lifesteal * 3)) - e.thorns * 0;
-      const last = e.hpMax / Math.max(0.1, incoming), clear = hp / Math.max(0.1, dps);
-      worst = Math.min(worst, last / clear);
+      const incoming = byDps.slice(0, engaged).reduce((a, f) => a + f.dps, 0) * e.dmgTaken * (1 - Math.min(0.5, e.lifesteal * 3));
+      const clear = hp / Math.max(0.1, dps);
+      lost += incoming * clear * 0.7 / e.hpMax; peak = Math.max(peak, lost); // 0.7: foes fall during the wave, so the blows thin out
+      lost = Math.max(0, lost - 0.1);
     }
-    const ratio = worst === Infinity ? 9 : worst;
+    const ratio = peak <= 0 ? 9 : 1 / peak;
     const level = ratio >= READY.safe ? 'safe' : ratio >= READY.fight ? 'fight' : 'deadly';
     return { ratio, level };
   }
@@ -656,7 +660,7 @@ export class Game {
 
   // ---------- tutorial: the hamlet opens one place at a time ----------
   // missions finished before each part of the hamlet opens
-  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, weaponsmith: 2, armourer: 3, apothecary: 6, advisors: 4, ledger: 4, leave: 6 };
+  static TUT_OPEN = { missions: 0, host: 1, worm: 1, wager: 5, tier: 1, armourer: 2, weaponsmith: 3, apothecary: 6, advisors: 4, ledger: 4, leave: 6 };
   // places taken out of the game for now (the advisors may return at the body choice)
   static HIDDEN = new Set(['advisors']);
   isOpen(id) {

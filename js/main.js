@@ -322,7 +322,7 @@ class App {
     for (const n of news) if (n.lord) lines.push(n.lord);
     const cards = [];
     if (r.tutorial) {
-      const at = { 1: ['years'], 2: ['weaponsmith'], 3: ['armourer', 'aging'], 4: ['essence'], 5: ['ready', 'wager'], 6: ['apothecary', 'leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
+      const at = { 1: ['years'], 2: ['armourer'], 3: ['weaponsmith', 'aging'], 4: ['essence'], 5: ['ready', 'wager'], 6: ['apothecary', 'leave'], 8: ['boss'] }[r.missionsDone] || []; // one picture per return
       for (const k of at) if (!seen['town_' + k]) { seen['town_' + k] = true; cards.push(k); }
       if (cards.length) g.saveMeta();
     }
